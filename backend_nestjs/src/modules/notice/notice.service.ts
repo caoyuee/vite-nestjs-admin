@@ -117,7 +117,7 @@ export class NoticeService {
     }
 
     await this.prisma.notice.updateMany({
-      where: { id, deleteTime: null },
+      where: { id, status: 1, deleteTime: null },
       data: { viewCount: { increment: 1 } },
     });
 
@@ -158,7 +158,11 @@ export class NoticeService {
   /**
    * 编辑公告
    */
-  async updateNotice(id: number, updateNoticeDto: UpdateNoticeDto, user: CurrentUser) {
+  async updateNotice(
+    id: number,
+    updateNoticeDto: UpdateNoticeDto,
+    user: CurrentUser,
+  ) {
     const notice = await this.prisma.notice.findFirst({
       where: { id, deleteTime: null },
     });
@@ -180,10 +184,7 @@ export class NoticeService {
     // 状态变化：若编辑后为已发布且原状态非已发布，补充发布人/时间
     if (updateNoticeDto.status !== undefined) {
       updateData.status = updateNoticeDto.status;
-      if (
-        updateNoticeDto.status === 1 &&
-        notice.status !== 1
-      ) {
+      if (updateNoticeDto.status === 1 && notice.status !== 1) {
         const publish = await this.getPublisher(user);
         updateData.publisherId = publish.publisherId;
         updateData.publisherName = publish.publisherName;
@@ -220,8 +221,8 @@ export class NoticeService {
 
     const updateData: Prisma.NoticeUpdateManyMutationInput = { status };
 
-    // 发布时写入发布人/发布时间
-    if (status === 1) {
+    // 发布时写入发布人/发布时间（仅当原状态非已发布，避免覆盖原发布人）
+    if (status === 1 && notice.status !== 1) {
       const publish = await this.getPublisher(user);
       updateData.publisherId = publish.publisherId;
       updateData.publisherName = publish.publisherName;
