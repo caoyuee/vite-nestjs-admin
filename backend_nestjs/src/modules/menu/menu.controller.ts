@@ -34,6 +34,8 @@ import { MenuListQueryDto } from './dto/menu-list-query.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 // 当前用户装饰器，获取当前登录用户信息
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+// 操作日志装饰器，标记需要记录操作日志的写操作
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 
 /**
@@ -76,6 +78,7 @@ export class SystemMenuController {
    * 新增菜单
    */
   @Post()
+  @OperationLog('菜单管理')
   @ApiOperation({ summary: '新增菜单' })
   async createMenu(@Body() createMenuDto: CreateMenuDto) {
     return this.menuService.createMenu(createMenuDto);
@@ -85,6 +88,7 @@ export class SystemMenuController {
    * 编辑菜单
    */
   @Put(':id')
+  @OperationLog('菜单管理')
   @ApiOperation({ summary: '编辑菜单' })
   async updateMenu(
     @Param('id') id: string,
@@ -97,6 +101,7 @@ export class SystemMenuController {
    * 删除菜单
    */
   @Delete(':id')
+  @OperationLog('菜单管理')
   @ApiOperation({ summary: '删除菜单' })
   async deleteMenu(@Param('id') id: string) {
     return this.menuService.deleteMenu(id);

@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentListQueryDto } from './dto/department-list-query.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
@@ -44,12 +45,14 @@ export class DepartmentController {
   }
 
   @Post()
+  @OperationLog('部门管理')
   @ApiOperation({ summary: '创建部门' })
   createDepartment(@Body() createDepartmentDto: CreateDepartmentDto) {
     return this.departmentService.createDepartment(createDepartmentDto);
   }
 
   @Put(':id')
+  @OperationLog('部门管理')
   @ApiOperation({ summary: '编辑部门' })
   updateDepartment(
     @Param('id') id: string,
@@ -62,6 +65,7 @@ export class DepartmentController {
   }
 
   @Delete(':id')
+  @OperationLog('部门管理')
   @ApiOperation({ summary: '删除部门' })
   deleteDepartment(@Param('id') id: string) {
     return this.departmentService.deleteDepartment(Number(id));

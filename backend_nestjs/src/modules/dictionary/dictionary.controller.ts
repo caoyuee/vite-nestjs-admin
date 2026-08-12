@@ -27,6 +27,7 @@ import { CreateDictionaryDto } from './dto/create-dictionary.dto';
 import { UpdateDictionaryDto } from './dto/update-dictionary.dto';
 import { DictionaryListQueryDto } from './dto/dictionary-list-query.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 
 /**
  * 字典控制器
@@ -68,6 +69,7 @@ export class SystemDictionaryController {
    * 创建字典项
    */
   @Post()
+  @OperationLog('字典管理')
   @ApiOperation({ summary: '创建字典项' })
   async createDictionary(@Body() createDictionaryDto: CreateDictionaryDto) {
     return this.dictionaryService.createDictionary(createDictionaryDto);
@@ -77,6 +79,7 @@ export class SystemDictionaryController {
    * 编辑字典项
    */
   @Put(':id')
+  @OperationLog('字典管理')
   @ApiOperation({ summary: '编辑字典项' })
   async updateDictionary(
     @Param('id') id: string,
@@ -92,6 +95,7 @@ export class SystemDictionaryController {
    * 删除字典项
    */
   @Delete(':id')
+  @OperationLog('字典管理')
   @ApiOperation({ summary: '删除字典项' })
   async deleteDictionary(@Param('id') id: string) {
     return this.dictionaryService.deleteDictionary(Number(id));

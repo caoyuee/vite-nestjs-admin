@@ -34,6 +34,7 @@ import { RolePermissionDto } from './dto/role-permission.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 
 /**
@@ -67,6 +68,7 @@ export class SystemRoleController {
    * 新增角色
    */
   @Post()
+  @OperationLog('角色管理')
   @ApiOperation({ summary: '新增角色' })
   async createRole(@Body() createRoleDto: CreateRoleDto) {
     return this.roleService.createRole(createRoleDto);
@@ -76,6 +78,7 @@ export class SystemRoleController {
    * 编辑角色
    */
   @Put(':id')
+  @OperationLog('角色管理')
   @ApiOperation({ summary: '编辑角色' })
   async updateRole(
     @Param('id') id: string,
@@ -88,6 +91,7 @@ export class SystemRoleController {
    * 删除角色
    */
   @Delete(':id')
+  @OperationLog('角色管理')
   @ApiOperation({ summary: '删除角色' })
   async deleteRole(@Param('id') id: string) {
     return this.roleService.deleteRole(id);
@@ -106,6 +110,7 @@ export class SystemRoleController {
    * 更新角色权限
    */
   @Put(':id/permissions')
+  @OperationLog('角色管理')
   @ApiOperation({ summary: '更新角色权限' })
   async setRolePermission(
     @Param('id') id: string,

@@ -35,6 +35,7 @@ import { UserListQueryDto } from './dto/user-list-query.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 
 /**
@@ -79,6 +80,7 @@ export class SystemUsersController {
    * 注意：必须声明在 @Put(':id') 之前，避免路由 'me' 被 ':id' 捕获。
    */
   @Put('me')
+  @OperationLog('个人中心')
   @ApiOperation({ summary: '更新当前用户资料' })
   async updateProfile(
     @CurrentUser() user: JwtPayload,
@@ -91,6 +93,7 @@ export class SystemUsersController {
    * 创建用户
    */
   @Post()
+  @OperationLog('用户管理')
   @ApiOperation({ summary: '创建用户' })
   async createUser(@Body() createUserDto: CreateUserDto) {
     return this.userService.createUser(createUserDto);
@@ -100,6 +103,7 @@ export class SystemUsersController {
    * 编辑用户
    */
   @Put(':id')
+  @OperationLog('用户管理')
   @ApiOperation({ summary: '编辑用户' })
   async updateUser(
     @Param('id') id: string,
@@ -112,6 +116,7 @@ export class SystemUsersController {
    * 删除用户
    */
   @Delete(':id')
+  @OperationLog('用户管理')
   @ApiOperation({ summary: '删除用户' })
   async deleteUser(@Param('id') id: string) {
     return this.userService.deleteUser(id);
@@ -121,6 +126,7 @@ export class SystemUsersController {
    * 当前用户重置密码
    */
   @Put('me/reset-password')
+  @OperationLog('个人中心')
   @ApiOperation({ summary: '当前用户重置密码' })
   async resetPassword(
     @CurrentUser() user: JwtPayload,
