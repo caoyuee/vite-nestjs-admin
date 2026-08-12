@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Dictionary, Department, Post } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Dictionary, Department, Post, Notice } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -176,4 +176,37 @@ export const editPost = (data: Post.UpdatePost) => {
 //删除岗位
 export const delPost = (id: number | string) => {
   return http.delete<void>(PORT1 + `/posts/${id}`);
+};
+
+//通知公告列表（管理端）
+export const getNoticeList = (params: Notice.QueryNotice) => {
+  return http.get<ResPage<Notice.NoticeItem>>(PORT1 + `/notices`, params);
+};
+//新增公告
+export const addNotice = (data: Notice.CreateNotice) => {
+  return http.post<void>(PORT1 + `/notices`, data);
+};
+//编辑公告
+export const editNotice = (data: Notice.UpdateNotice) => {
+  return http.put<void>(PORT1 + `/notices/${data.id}`, data);
+};
+//删除公告
+export const delNotice = (id: number | string) => {
+  return http.delete<void>(PORT1 + `/notices/${id}`);
+};
+//切换公告状态
+export const changeNoticeStatus = (id: number | string, status: number) => {
+  return http.put<void>(PORT1 + `/notices/${id}/status`, { status });
+};
+//切换公告置顶
+export const changeNoticeTop = (id: number | string, isTop: boolean) => {
+  return http.put<void>(PORT1 + `/notices/${id}/top`, { isTop });
+};
+//用户端已发布公告列表
+export const getPublicNotices = (params: Notice.PublicQueryNotice) => {
+  return http.get<ResPage<Notice.NoticeItem>>(PORT1 + `/notices/public`, params);
+};
+//用户端已发布公告详情
+export const getPublicNoticeDetail = (id: number | string) => {
+  return http.get<Notice.NoticeItem>(PORT1 + `/notices/public/${id}`);
 };

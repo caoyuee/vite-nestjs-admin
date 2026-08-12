@@ -369,6 +369,42 @@ export namespace Post {
   }
 }
 
+//通知公告模块
+export namespace Notice {
+  export interface BaseNotice {
+    title: string;        // 标题
+    content: string;      // 富文本内容
+    type: string;         // 类型：notice=公告 info=通知
+    isTop: boolean;       // 是否置顶
+    status: number;       // 状态：0=草稿 1=已发布 2=已下线
+  }
+
+  export interface QueryNotice extends ReqPage {
+    title?: string;
+    type?: string;
+    status?: number;
+    [key: string]: unknown;
+  }
+
+  export interface PublicQueryNotice extends ReqPage { }
+
+  export interface CreateNotice extends BaseNotice { }
+
+  export interface UpdateNotice extends Partial<BaseNotice> {
+    id: number;
+  }
+
+  export interface NoticeItem extends BaseNotice {
+    id: number;
+    publisherName: string;
+    publisherId?: number | null;
+    publishTime?: Date | string | null;
+    viewCount: number;
+    createTime: Date | string;
+    updateTime: Date | null | string;
+  }
+}
+
 export namespace Auth {
   export interface AuthDataList {
     id: string;
