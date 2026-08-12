@@ -33,6 +33,7 @@ import { DictionaryModule } from './modules/dictionary/dictionary.module';
 import { DemoUserModule } from './modules/demo-user/demo-user.module';
 import { DepartmentModule } from './modules/department/department.module';
 import { PostModule } from './modules/post/post.module';
+import { NoticeModule } from './modules/notice/notice.module';
 
 // 导入全局过滤器、拦截器、守卫
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -88,6 +89,7 @@ import { PrismaModule } from './common/prisma.module';
     DemoUserModule, // 演示用户模块：ProTable 和组件示例数据
     DepartmentModule, // 部门模块：组织部门树管理
     PostModule, // 岗位模块：岗位管理
+    NoticeModule, // 通知公告模块：公告发布与用户查看
   ],
   providers: [
     WinstonLoggerService,
