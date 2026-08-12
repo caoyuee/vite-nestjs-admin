@@ -28,7 +28,10 @@ export class CreateNoticeDto {
   @IsNotEmpty({ message: '内容不能为空' })
   content: string;
 
-  @ApiPropertyOptional({ description: '类型：notice=公告 info=通知', default: 'notice' })
+  @ApiPropertyOptional({
+    description: '类型：notice=公告 info=通知',
+    default: 'notice',
+  })
   @IsOptional()
   @IsString()
   @IsIn(['notice', 'info'])
@@ -39,7 +42,10 @@ export class CreateNoticeDto {
   @IsBoolean()
   isTop?: boolean = false;
 
-  @ApiPropertyOptional({ description: '状态：0=草稿 1=已发布 2=已下线', default: 0 })
+  @ApiPropertyOptional({
+    description: '状态：0=草稿 1=已发布 2=已下线',
+    default: 0,
+  })
   @IsOptional()
   @IsInt()
   @IsIn([0, 1, 2])
