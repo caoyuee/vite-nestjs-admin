@@ -167,6 +167,7 @@ export namespace SystemUser {
     password?: string;
     name: string;
     departmentId: number;
+    postId?: number;       // 岗位ID（可选，单岗位）
     email: string;
     phone: string;
     avatar: string;
@@ -206,6 +207,7 @@ export namespace SystemUser {
   export interface UserItem extends BaseUser {
     id: string;
     departmentName?: string;
+    postName?: string;     // 岗位名称（列表冗余展示）
     createTime: Date | string;
     updateTime: Date | null | string;
   }
@@ -334,6 +336,36 @@ export namespace Department {
     createTime: Date | string;
     updateTime: Date | null | string;
     children?: DepartmentItem[];
+  }
+}
+
+//岗位管理模块
+export namespace Post {
+  export interface BasePost {
+    name: string;       // 岗位名称
+    code: string;       // 岗位编码
+    sort: number;       // 排序
+    status: boolean;    // 状态
+    remark?: string;    // 备注
+  }
+
+  export interface QueryPost extends ReqPage {
+    name?: string;
+    code?: string;
+    status?: boolean;
+    [key: string]: unknown;
+  }
+
+  export interface CreatePost extends BasePost { }
+
+  export interface UpdatePost extends Partial<BasePost> {
+    id: number;
+  }
+
+  export interface PostItem extends BasePost {
+    id: number;
+    createTime: Date | string;
+    updateTime: Date | null | string;
   }
 }
 

@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Dictionary, Department } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Dictionary, Department, Post } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -159,4 +159,21 @@ export const editDepartment = (data: Partial<Department.UpdateDepartment>) => {
 //删除部门
 export const delDepartment = (id: number | string) => {
   return http.delete<void>(PORT1 + `/departments/${id}`);
+};
+
+//岗位列表
+export const getPostList = (params: Post.QueryPost) => {
+  return http.get<ResPage<Post.PostItem>>(PORT1 + `/posts`, params);
+};
+//新增岗位
+export const addPost = (data: Post.CreatePost) => {
+  return http.post<void>(PORT1 + `/posts`, data);
+};
+//编辑岗位
+export const editPost = (data: Post.UpdatePost) => {
+  return http.put<void>(PORT1 + `/posts/${data.id}`, data);
+};
+//删除岗位
+export const delPost = (id: number | string) => {
+  return http.delete<void>(PORT1 + `/posts/${id}`);
 };
