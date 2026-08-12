@@ -83,7 +83,7 @@ export class NoticeController {
    * 管理端：创建公告
    */
   @Post()
-  @OperationLog('通知公告')
+  @OperationLog('通知公告管理')
   @ApiOperation({ summary: '创建公告' })
   createNotice(
     @Body() createNoticeDto: CreateNoticeDto,
@@ -96,7 +96,7 @@ export class NoticeController {
    * 管理端：编辑公告
    */
   @Put(':id')
-  @OperationLog('通知公告')
+  @OperationLog('通知公告管理')
   @ApiOperation({ summary: '编辑公告' })
   updateNotice(
     @Param('id') id: string,
@@ -110,7 +110,7 @@ export class NoticeController {
    * 管理端：切换公告状态
    */
   @Put(':id/status')
-  @OperationLog('通知公告')
+  @OperationLog('通知公告管理')
   @ApiOperation({ summary: '切换公告状态' })
   updateStatus(
     @Param('id') id: string,
@@ -128,7 +128,7 @@ export class NoticeController {
    * 管理端：切换公告置顶
    */
   @Put(':id/top')
-  @OperationLog('通知公告')
+  @OperationLog('通知公告管理')
   @ApiOperation({ summary: '切换公告置顶' })
   updateTop(
     @Param('id') id: string,
@@ -141,7 +141,7 @@ export class NoticeController {
    * 管理端：删除公告
    */
   @Delete(':id')
-  @OperationLog('通知公告')
+  @OperationLog('通知公告管理')
   @ApiOperation({ summary: '删除公告' })
   deleteNotice(@Param('id') id: string) {
     return this.noticeService.deleteNotice(Number(id));
