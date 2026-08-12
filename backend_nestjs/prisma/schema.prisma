@@ -19,6 +19,7 @@ model User {
   avatar       String?   @db.VarChar(255)
   status       Boolean   @default(true)
   departmentId Int?      @map("department_id")
+  postId       Int?      @map("post_id")
   createTime   DateTime? @default(now()) @map("create_time") @db.DateTime(6)
   updateTime   DateTime? @updatedAt @map("update_time") @db.DateTime(6)
   deleteTime   DateTime? @map("delete_time") @db.Timestamp(6)
@@ -156,4 +157,18 @@ model OperationLog {
   createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
 
   @@map("operation_log")
+}
+
+model Post {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(100)
+  code       String    @unique @db.VarChar(100)
+  sort       Int       @default(0)
+  status     Boolean   @default(true)
+  remark     String?   @db.VarChar(500)
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("post")
 }
