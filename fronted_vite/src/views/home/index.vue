@@ -6,7 +6,7 @@
     <div class="home-notice card">
       <div class="notice-header">
         <span class="notice-title">通知公告</span>
-        <el-button type="primary" link @click="loadMore">查看更多</el-button>
+        <el-button v-if="notices.length < total" type="primary" link @click="loadMore">查看更多</el-button>
       </div>
       <el-empty v-if="notices.length === 0" description="暂无公告" :image-size="80" />
       <ul v-else class="notice-list">
@@ -32,17 +32,20 @@ import type { Notice } from "@/api/interface";
 import NoticeDetailDialog from "@/views/system/noticeManage/components/NoticeDetailDialog.vue";
 
 const notices = ref<Notice.NoticeItem[]>([]);
+const total = ref(0);
 const detailRef = ref<InstanceType<typeof NoticeDetailDialog> | null>(null);
 
 const loadNotices = async () => {
   const result = await getPublicNotices({ pageNum: 1, pageSize: 5 });
   notices.value = result.data.list ?? [];
+  total.value = result.data.total;
 };
 
 const loadMore = async () => {
   const result = await getPublicNotices({ pageNum: 1, pageSize: 50 });
   const list = result.data.list ?? [];
-  ElMessage.info(`共 ${result.data.total} 条公告`);
+  total.value = result.data.total;
+  ElMessage.info(`共 ${total.value} 条公告`);
   notices.value = list;
 };
 
