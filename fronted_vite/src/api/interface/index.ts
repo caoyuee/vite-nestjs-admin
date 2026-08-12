@@ -400,4 +400,62 @@ export namespace System {
     total: number;       // 总数
     pageNumber: number;  // 当前页码
   }
+
+  /**
+   * 登录日志查询参数
+   */
+  export interface LoginLogParams {
+    pageNumber?: number;  // 页码
+    pageSize?: number;    // 每页数量
+    username?: string;    // 用户名
+    status?: boolean;     // 登录结果：true=成功 false=失败
+    startTime?: string;   // 开始时间（yyyy-MM-dd）
+    endTime?: string;     // 结束时间（yyyy-MM-dd）
+  }
+
+  /**
+   * 登录日志条目
+   */
+  export interface LoginLogItem {
+    id: number;
+    username: string;      // 登录用户名
+    ip: string;            // 登录 IP
+    location?: string | null; // 归属地（预留）
+    browser?: string | null;  // 浏览器
+    os?: string | null;       // 操作系统
+    status: boolean;          // 登录结果
+    message?: string | null;  // 结果描述
+    createTime: Date | string; // 登录时间
+  }
+
+  /**
+   * 操作日志查询参数
+   */
+  export interface OperationLogParams {
+    pageNumber?: number;  // 页码
+    pageSize?: number;    // 每页数量
+    module?: string;      // 操作模块
+    username?: string;    // 用户名
+    status?: boolean;     // 操作结果：true=成功 false=失败
+    startTime?: string;   // 开始时间（yyyy-MM-dd）
+    endTime?: string;     // 结束时间（yyyy-MM-dd）
+  }
+
+  /**
+   * 操作日志条目
+   */
+  export interface OperationLogItem {
+    id: number;
+    userId?: number | null;    // 操作人 ID
+    username?: string | null;  // 操作人用户名
+    module: string;            // 操作模块（如：用户管理）
+    method: string;            // 请求方法
+    url: string;               // 请求路径
+    params?: unknown;          // 请求参数（已脱敏）
+    status: boolean;           // 操作结果
+    message?: string | null;   // 结果描述
+    duration?: number | null;  // 耗时（ms）
+    ip?: string | null;        // 操作 IP
+    createTime: Date | string; // 操作时间
+  }
 }

@@ -99,6 +99,26 @@ export const clearSystemLogs = (params?: System.ClearLogsParams) => {
   );
 };
 
+// 登录日志列表
+export const getLoginLogs = (params: System.LoginLogParams) => {
+  return http.get<ResPage<System.LoginLogItem>>(PORT1 + `/logs/login`, params);
+};
+
+// 清空登录日志
+export const clearLoginLogs = () => {
+  return http.delete<void>(PORT1 + `/logs/login`);
+};
+
+// 操作日志列表
+export const getOperationLogs = (params: System.OperationLogParams) => {
+  return http.get<ResPage<System.OperationLogItem>>(PORT1 + `/logs/operation`, params);
+};
+
+// 清空操作日志
+export const clearOperationLogs = () => {
+  return http.delete<void>(PORT1 + `/logs/operation`);
+};
+
 //字典列表
 export const getDictionaryList = (params: Dictionary.QueryDictionary) => {
   return http.get<ResPage<Dictionary.DictionaryItem>>(PORT1 + `/dictionaries`, params);
