@@ -172,3 +172,21 @@ model Post {
 
   @@map("post")
 }
+
+model Notice {
+  id            Int       @id @default(autoincrement())
+  title         String    @db.VarChar(200)
+  content       String    @db.Text
+  type          String    @default("notice") @db.VarChar(20)
+  isTop         Boolean   @default(false)
+  status        Int       @default(0)
+  publisherName String    @db.VarChar(100)
+  publisherId   Int?
+  publishTime   DateTime? @db.DateTime(6)
+  viewCount     Int       @default(0)
+  createTime    DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime    DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime    DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("notice")
+}
