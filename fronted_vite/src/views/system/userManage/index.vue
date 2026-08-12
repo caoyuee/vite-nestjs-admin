@@ -33,10 +33,11 @@ import {
   createSystemUser,
   updateSystemUser,
   deleteSystemUser,
-  getDepartmentList
+  getDepartmentList,
+  getPostList
 } from "@/api/modules/system";
 import { useHandleData } from "@/hooks/useHandleData";
-import type { SystemUser, Department } from "@/api/interface";
+import type { SystemUser, Department, Post } from "@/api/interface";
 import type { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import UserDrawer from "@/views/system/userManage/components/UserDrawer.vue";
 import BindDialog from "./components/BindDialog.vue";
@@ -44,6 +45,19 @@ import BindDialog from "./components/BindDialog.vue";
 const proTable = ref<ProTableInstance>();
 const departmentOptions = ref<Department.DepartmentItem[]>([]);
 type UserForm = Partial<SystemUser.CreateUser> & Partial<SystemUser.UpdateUser>;
+
+const postOptions = ref<Post.PostItem[]>([]);
+
+const getPostOptions = async () => {
+  const result = await getPostList({ pageNum: 1, pageSize: 999 });
+  postOptions.value = result.data.list ?? [];
+  return postOptions.value;
+};
+
+const ensurePostOptions = async () => {
+  if (postOptions.value.length > 0) return;
+  await getPostOptions();
+};
 
 const getDepartmentOptions = async () => {
   const result = await getDepartmentList({ pageNum: 1, pageSize: 999 });
@@ -70,6 +84,15 @@ const columns: ColumnProps<SystemUser.UserItem>[] = [
     search: { el: "tree-select", props: { filterable: true, checkStrictly: true } },
     render: scope => scope.row.departmentName || "未分配"
   },
+  {
+    prop: "postId",
+    label: "岗位",
+    enum: getPostOptions,
+    fieldNames: { label: "name", value: "id" },
+    isFilterEnum: false,
+    search: { el: "select", props: { filterable: true, clearable: true, placeholder: "请选择岗位" } },
+    render: scope => scope.row.postName || "未分配"
+  },
   { prop: "roles", label: "角色", search: { el: "input" } },
   {
     prop: "status", label: "状态", enum: [
@@ -93,6 +116,7 @@ const drawerRef = ref<InstanceType<typeof UserDrawer> | null>(null);
  */
 const openDrawer = async (title: string, row: Partial<SystemUser.UserItem> = {}) => {
   await ensureDepartmentOptions();
+  await ensurePostOptions();
   const rowData = title === "编辑" ? row : { password: "", status: true };
   const submitApi = title === "新增"
     ? (params: UserForm) => createSystemUser(params as SystemUser.CreateUser)
@@ -105,7 +129,8 @@ const openDrawer = async (title: string, row: Partial<SystemUser.UserItem> = {})
     row: rowData,
     api: submitApi,
     getTableList: proTable.value?.getTableList,
-    departmentOptions: departmentOptions.value
+    departmentOptions: departmentOptions.value,
+    postOptions: postOptions.value
   };
   drawerRef.value?.acceptParams(params);
 };

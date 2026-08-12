@@ -44,6 +44,11 @@
           style="width: 100%"
         />
       </el-form-item>
+      <el-form-item label="岗位" prop="postId">
+        <el-select v-model="drawerProps.row.postId" clearable filterable placeholder="请选择岗位" style="width: 100%">
+          <el-option v-for="item in postOptions" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="名称" prop="name">
         <el-input v-model="drawerProps.row!.name" placeholder="请填写名称" clearable></el-input>
       </el-form-item>
@@ -77,7 +82,7 @@
 import { ref, reactive } from "vue";
 import { ElMessage, type FormInstance, type FormRules } from "element-plus";
 import UploadImg from "@/components/Upload/Img.vue";
-import type { SystemUser, Department } from "@/api/interface";
+import type { SystemUser, Department, Post } from "@/api/interface";
 
 type UserForm = Partial<SystemUser.CreateUser> & Partial<SystemUser.UpdateUser>;
 
@@ -88,7 +93,8 @@ const createDefaultUser = (): UserForm => ({
   password: "",
   email: "",
   phone: "",
-  status: true
+  status: true,
+  postId: undefined,
 });
 
 const rules = reactive<FormRules<UserForm>>({
@@ -109,20 +115,24 @@ interface DrawerProps {
   api?: (params: UserForm) => Promise<unknown>;
   getTableList?: () => void;
   departmentOptions: Department.DepartmentItem[];
+  postOptions: Post.PostItem[];
 }
 
 const drawerVisible = ref(false);
 const departmentOptions = ref<Department.DepartmentItem[]>([]);
+const postOptions = ref<Post.PostItem[]>([]);
 const drawerProps = ref<DrawerProps>({
   isView: false,
   title: "",
   row: createDefaultUser(),
-  departmentOptions: []
+  departmentOptions: [],
+  postOptions: []
 });
 
 // 接收父组件传过来的参数
 const acceptParams = (params: DrawerProps) => {
   departmentOptions.value = params.departmentOptions;
+  postOptions.value = params.postOptions;
   drawerProps.value = {
     ...params,
     row: {
