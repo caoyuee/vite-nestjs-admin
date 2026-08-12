@@ -70,6 +70,7 @@ const columns: ColumnProps<Notice.NoticeItem>[] = [
   { prop: "publisherName", label: "发布人", width: 100 },
   { prop: "publishTime", label: "发布时间", width: 170 },
   { prop: "viewCount", label: "浏览数", width: 90 },
+  { prop: "createTime", label: "创建时间", width: 170 },
   { prop: "operation", label: "操作", width: 260, fixed: "right" }
 ];
 
@@ -93,15 +94,23 @@ const openDetail = (row: Notice.NoticeItem) => {
 };
 
 const handleTop = async (row: Notice.NoticeItem, isTop: boolean) => {
-  await changeNoticeTop(row.id, isTop);
-  ElMessage.success(isTop ? "已置顶" : "已取消置顶");
-  proTable.value?.getTableList?.();
+  try {
+    await changeNoticeTop(row.id, isTop);
+    ElMessage.success(isTop ? "已置顶" : "已取消置顶");
+    proTable.value?.getTableList?.();
+  } catch {
+    ElMessage.error(isTop ? "置顶失败" : "取消置顶失败");
+  }
 };
 
 const handleStatus = async (row: Notice.NoticeItem, status: number) => {
-  await changeNoticeStatus(row.id, status);
-  ElMessage.success(status === 1 ? "发布成功" : "已下线");
-  proTable.value?.getTableList?.();
+  try {
+    await changeNoticeStatus(row.id, status);
+    ElMessage.success(status === 1 ? "发布成功" : "已下线");
+    proTable.value?.getTableList?.();
+  } catch {
+    ElMessage.error(status === 1 ? "发布失败" : "下线失败");
+  }
 };
 
 const handleDelNotice = async (row: Partial<Notice.NoticeItem>) => {
