@@ -7,33 +7,36 @@
  * - 类似于 Vue 的 Store（Pinia/Vuex）中的 actions
  * - 被 Controller 调用，不直接处理 HTTP 请求
  *
- * 类比前端：
- * - 类似于 Pinia Store 的 actions
- * - 类似于 API 请求封装层
- * - 类似于业务逻辑处理函数
- *
- * @Injectable() 装饰器：
- * - 标记这个类可以被依赖注入
- * - 类似于 Vue 的 provide
+ * 【Prisma 访问说明】
+ * - 通过全局注入的 PrismaService 访问数据库
+ * - 软删除由 Prisma 手动实现：查询带 deleteTime: null 过滤
+ * - roles 为 simple-array 列，读取后用 parseCsvArray 转数组
  */
 
 import {
   Injectable,
   UnauthorizedException,
   NotFoundException,
+  Inject,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import Redis from 'ioredis';
-import { Inject } from '@nestjs/common';
 
-import { User } from '../../entities/user.entity';
+import { PrismaService } from '../../common/services/prisma.service';
+import { parseCsvArray } from '../../utils/prisma-array.util';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from '../../common/interfaces/response.interface';
 import { REDIS_CLIENT } from '../../config/redis.config';
 import { CaptchaService } from './captcha.service';
+import { LogService } from '../log/log.service';
+
+/** 登录元信息（来自请求头） */
+export interface LoginMeta {
+  ip?: string;
+  browser?: string;
+  os?: string;
+}
 
 /**
  * 认证服务
@@ -52,22 +55,19 @@ export class AuthService {
   /**
    * 构造函数 - 依赖注入
    *
-   * @param {Repository<User>} userRepository - 用户数据仓库
+   * @param {PrismaService} prisma - Prisma 数据库服务（全局模块提供）
    * @param {JwtService} jwtService - JWT 服务
    * @param {Redis} redis - Redis 客户端
-   *
-   * @InjectRepository(User) 注入 User 实体的 Repository
-   * Repository 类似于前端的 API 封装，用于操作数据库
    *
    * @Inject(REDIS_CLIENT) 注入自定义的 Redis 客户端
    */
   constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     @Inject(REDIS_CLIENT)
     private readonly redis: Redis,
     private readonly captchaService: CaptchaService,
+    private readonly logService: LogService,
   ) {}
 
   /**
@@ -86,18 +86,25 @@ export class AuthService {
    * @throws {NotFoundException} 用户不存在
    * @throws {UnauthorizedException} 密码错误
    */
-  async login(loginDto: LoginDto) {
+  async login(loginDto: LoginDto, meta?: LoginMeta) {
     // 步骤 0：先校验验证码，避免无效请求继续查询用户。
     this.captchaService.assertCaptcha(loginDto.captchaId, loginDto.captchaCode);
 
     // 步骤 1：根据用户名查询用户
-    // findOne 类似于 SQL 的 SELECT * FROM user WHERE username = ?
-    const user = await this.userRepository.findOne({
-      where: { username: loginDto.username },
+    const user = await this.prisma.user.findFirst({
+      where: { username: loginDto.username, deleteTime: null },
     });
 
-    // 如果用户不存在，抛出 404 异常
+    // 如果用户不存在，抛出 404 异常（并记录失败日志）
     if (!user) {
+      await this.logService.recordLoginLog({
+        username: loginDto.username,
+        ip: meta?.ip || '未知',
+        browser: meta?.browser,
+        os: meta?.os,
+        status: false,
+        message: '用户不存在',
+      });
       throw new NotFoundException('用户不存在，请先注册');
     }
 
@@ -106,15 +113,24 @@ export class AuthService {
     // 返回 true 表示密码正确，false 表示密码错误
     const passwordMatch = bcrypt.compareSync(loginDto.password, user.password);
     if (!passwordMatch) {
+      await this.logService.recordLoginLog({
+        username: loginDto.username,
+        ip: meta?.ip || '未知',
+        browser: meta?.browser,
+        os: meta?.os,
+        status: false,
+        message: '密码错误',
+      });
       throw new UnauthorizedException('密码错误');
     }
 
     // 步骤 3：生成 JWT token
     // payload 是 token 中携带的数据
+    // roles 为 simple-array 列（逗号分隔字符串），用 parseCsvArray 转数组
     const payload: JwtPayload = {
       sub: String(user.id), // sub (subject) 通常是用户 ID
       username: user.username,
-      roles: user.roles || [],
+      roles: parseCsvArray(user.roles),
     };
 
     // 使用 JwtService 生成 token
@@ -127,7 +143,17 @@ export class AuthService {
     const sevenDaysInSeconds = 7 * 24 * 60 * 60;
     await this.redis.set(`token_${user.id}`, token, 'EX', sevenDaysInSeconds);
 
-    // 步骤 5：返回 token
+    // 步骤 5：记录登录成功日志（失败在抛出异常前已记录）
+    await this.logService.recordLoginLog({
+      username: user.username,
+      ip: meta?.ip || '未知',
+      browser: meta?.browser,
+      os: meta?.os,
+      status: true,
+      message: '登录成功',
+    });
+
+    // 步骤 6：返回 token
     return {
       code: 200,
       message: 'success',

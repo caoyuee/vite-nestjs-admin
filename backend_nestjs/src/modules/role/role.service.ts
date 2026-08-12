@@ -13,6 +13,11 @@
  * - 一个用户可以有多个角色
  * - 一个角色可以有多个权限
  * - 用户的权限 = 所有角色的权限并集
+ *
+ * 【Prisma 访问说明】
+ * - 通过全局注入的 PrismaService 访问数据库
+ * - 软删除由 Prisma 手动实现：查询带 deleteTime: null 过滤，删除用 updateMany 置 deleteTime
+ * - useMenus/useProTable/authButton 等 simple-array 列存为逗号分隔字符串，经 parseCsvArray/toCsvArray 双向转换
  */
 
 import {
@@ -20,11 +25,9 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In, FindOptionsWhere } from 'typeorm';
-import { Role } from '../../entities/role.entity';
-import { User } from '../../entities/user.entity';
-import { Auth } from '../../entities/auth.entity';
+import { PrismaService } from '../../common/services/prisma.service';
+import { Prisma } from '../../generated/prisma/client';
+import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { RoleListQueryDto } from './dto/role-list-query.dto';
 import { RolePermissionDto } from './dto/role-permission.dto';
@@ -38,20 +41,11 @@ import { extractAndMergeAuthDataAdvanced } from '../../utils/menu-tree.util';
 @Injectable()
 export class RoleService {
   /**
-   * 构造函数 - 注入三个数据库仓库
+   * 构造函数 - 注入 PrismaService
    *
-   * @param roleRepository - 角色仓库
-   * @param userRepository - 用户仓库
-   * @param authRepository - 权限仓库
+   * @param prisma - Prisma 数据库服务（全局模块提供）
    */
-  constructor(
-    @InjectRepository(Role)
-    private readonly roleRepository: Repository<Role>,
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
-    @InjectRepository(Auth)
-    private readonly authRepository: Repository<Auth>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * 创建角色
@@ -60,21 +54,24 @@ export class RoleService {
    * @returns 创建结果
    */
   async createRole(createRoleDto: CreateRoleDto) {
-    // 创建新的角色实体
-    const role = new Role();
-
-    // 设置角色字段
-    role.sort = createRoleDto.sort ?? 0; // 排序序号
-    role.role = createRoleDto.role; // 角色标识符（如 admin、editor）
-    role.name = createRoleDto.name; // 角色名称（如 管理员、编辑员）
-    role.description = createRoleDto.description; // 角色描述
-    role.status = createRoleDto.status ?? true; // 状态
-    role.useProTable = createRoleDto.useProTable || []; // 表格权限
-    role.authButton = createRoleDto.authButton || []; // 按钮权限
-    role.useMenus = (createRoleDto.useMenus || []).map((id) => String(id)); // 菜单权限
+    // 写入时 simple-array 列转为逗号分隔字符串（空数组存 ''，读取时 parseCsvArray('') 得到 []）
+    const useProTable = toCsvArray(createRoleDto.useProTable || []);
+    const authButton = toCsvArray(createRoleDto.authButton || []);
+    const useMenus = toCsvArray((createRoleDto.useMenus || []).map(String));
 
     // 保存到数据库
-    const result = await this.roleRepository.save(role);
+    const result = await this.prisma.role.create({
+      data: {
+        sort: createRoleDto.sort ?? 0, // 排序序号
+        role: createRoleDto.role, // 角色标识符（如 admin、editor）
+        name: createRoleDto.name, // 角色名称（如 管理员、编辑员）
+        description: createRoleDto.description, // 角色描述
+        status: createRoleDto.status ?? true, // 状态
+        useProTable, // 表格权限
+        authButton, // 按钮权限
+        useMenus, // 菜单权限
+      },
+    });
     if (!result) {
       throw new BadRequestException('角色创建失败');
     }
@@ -97,19 +94,22 @@ export class RoleService {
     const { pageNum = 1, pageSize = 10, ...filters } = query;
 
     // 构建查询条件
-    const where: FindOptionsWhere<Role> = {};
+    const where: Prisma.RoleWhereInput = { deleteTime: null };
     if (filters.role) where.role = filters.role;
     if (filters.name) where.name = filters.name;
     if (filters.status !== undefined) where.status = filters.status;
 
     // 查询角色列表和总数
-    // findAndCount 返回 [列表, 总数]
-    const [list, total] = await this.roleRepository.findAndCount({
+    // findMany + count 替代 findAndCount
+    // skip: 跳过的记录数，用于分页
+    // take: 获取的记录数，即每页数量
+    const list = await this.prisma.role.findMany({
       where,
       skip: (pageNum - 1) * pageSize, // 跳过前面的记录
       take: pageSize, // 取 pageSize 条记录
-      order: { sort: 'ASC', createTime: 'DESC' }, // 排序：先按 sort 升序，再按创建时间降序
+      orderBy: [{ sort: 'asc' }, { createTime: 'desc' }], // 排序：先按 sort 升序，再按创建时间降序
     });
+    const total = await this.prisma.role.count({ where });
 
     return {
       code: 200,
@@ -127,15 +127,15 @@ export class RoleService {
    */
   async updateRole(id: string, updateRoleDto: UpdateRoleDto) {
     // 查询角色是否存在，避免静默更新不存在的数据
-    const role = await this.roleRepository.findOne({
-      where: { id: Number(id) },
+    const role = await this.prisma.role.findFirst({
+      where: { id: Number(id), deleteTime: null },
     });
     if (!role) {
       throw new NotFoundException('角色不存在');
     }
 
     // 仅更新前端提交的字段，避免覆盖未修改数据
-    const updateData: Partial<Role> = {};
+    const updateData: Prisma.RoleUpdateManyMutationInput = {};
     if (updateRoleDto.sort !== undefined) updateData.sort = updateRoleDto.sort;
     if (updateRoleDto.role !== undefined) updateData.role = updateRoleDto.role;
     if (updateRoleDto.name !== undefined) updateData.name = updateRoleDto.name;
@@ -144,20 +144,22 @@ export class RoleService {
     if (updateRoleDto.status !== undefined)
       updateData.status = updateRoleDto.status;
     if (updateRoleDto.useMenus !== undefined) {
-      updateData.useMenus = updateRoleDto.useMenus.map((menuId) =>
-        String(menuId),
+      updateData.useMenus = toCsvArray(
+        updateRoleDto.useMenus.map((menuId) => String(menuId)),
       );
     }
     if (updateRoleDto.authButton !== undefined)
-      updateData.authButton = updateRoleDto.authButton;
+      updateData.authButton = toCsvArray(updateRoleDto.authButton);
     if (updateRoleDto.useProTable !== undefined)
-      updateData.useProTable = updateRoleDto.useProTable;
+      updateData.useProTable = toCsvArray(updateRoleDto.useProTable);
 
-    const result = await this.roleRepository.update(
-      { id: Number(id) },
-      updateData,
-    );
-    if (result.affected === 0) {
+    // 执行更新
+    // updateMany 返回 { count }，count 表示受影响的行数
+    const result = await this.prisma.role.updateMany({
+      where: { id: Number(id), deleteTime: null },
+      data: updateData,
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('角色更新失败');
     }
 
@@ -189,15 +191,15 @@ export class RoleService {
    */
   async getRoleInfo(userId: string) {
     // 查询用户信息
-    const user = await this.userRepository.findOne({
-      where: { id: Number(userId) },
+    const user = await this.prisma.user.findFirst({
+      where: { id: Number(userId), deleteTime: null },
     });
     if (!user) {
       throw new NotFoundException('用户不存在');
     }
 
-    // 获取用户的角色 ID 列表
-    const roleIds = user.roles || [];
+    // 获取用户的角色 ID 列表（roles 列存逗号分隔字符串，解析为数组）
+    const roleIds = parseCsvArray(user.roles);
     if (roleIds.length === 0) {
       // 用户没有角色，返回空权限
       return {
@@ -209,8 +211,8 @@ export class RoleService {
 
     // 查询用户的所有角色
     const stringRoleIds = roleIds.map((id) => String(id));
-    const roles = await this.roleRepository.findBy({
-      id: In(stringRoleIds.map(Number)),
+    const roles = await this.prisma.role.findMany({
+      where: { id: { in: stringRoleIds.map(Number) }, deleteTime: null },
     });
 
     if (!roles || roles.length === 0) {
@@ -224,32 +226,40 @@ export class RoleService {
     // 提取并合并所有角色的权限数据
     // extractAndMergeAuthDataAdvanced 是一个工具函数
     // 它会合并多个角色的权限，并去重
+    // 传入前把 CSV 字符串列还原为数组
     const { useMenus, authButtonIds, useProTableIds } =
       extractAndMergeAuthDataAdvanced(
         roles.map((r) => ({
           id: String(r.id),
-          useProTable: r.useProTable,
-          authButton: r.authButton,
-          useMenus: r.useMenus,
+          useProTable: parseCsvArray(r.useProTable),
+          authButton: parseCsvArray(r.authButton),
+          useMenus: parseCsvArray(r.useMenus),
         })),
       );
 
     // 根据 ID 查询按钮权限的标识符
     // authButton 存储的是权限 ID，需要转换为权限标识符
+    // 判空避免 Prisma `in: []` 抛错
+    const buttonIds = (authButtonIds || []).map(Number);
     const authButtonPermissions =
-      (
-        await this.authRepository.findBy({
-          id: In((authButtonIds || []).map(Number)),
-        })
-      )?.map((item) => item.permission) || [];
+      buttonIds.length > 0
+        ? (
+            await this.prisma.auth.findMany({
+              where: { id: { in: buttonIds }, deleteTime: null },
+            })
+          )?.map((item) => item.permission) || []
+        : [];
 
     // 根据 ID 查询表格权限的标识符
+    const proTableIds = (useProTableIds || []).map(Number);
     const useProTablePermissions =
-      (
-        await this.authRepository.findBy({
-          id: In((useProTableIds || []).map(Number)),
-        })
-      )?.map((item) => item.permission) || [];
+      proTableIds.length > 0
+        ? (
+            await this.prisma.auth.findMany({
+              where: { id: { in: proTableIds }, deleteTime: null },
+            })
+          )?.map((item) => item.permission) || []
+        : [];
 
     // 返回用户的权限信息
     return {
@@ -271,16 +281,20 @@ export class RoleService {
    */
   async deleteRole(id: string) {
     // 查询角色是否存在
-    const role = await this.roleRepository.findOne({
-      where: { id: Number(id) },
+    const role = await this.prisma.role.findFirst({
+      where: { id: Number(id), deleteTime: null },
     });
     if (!role) {
       throw new NotFoundException('该角色不存在');
     }
 
     // 执行软删除
-    const result = await this.roleRepository.softDelete({ id: Number(id) });
-    if (!result) {
+    // updateMany 将 deleteTime 置为当前时间，而不是真正删除记录
+    const result = await this.prisma.role.updateMany({
+      where: { id: Number(id), deleteTime: null },
+      data: { deleteTime: new Date() },
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('角色删除失败');
     }
 
@@ -312,27 +326,29 @@ export class RoleService {
     }
 
     // 查询角色是否存在
-    const role = await this.roleRepository.findOne({
-      where: { id: Number(id) },
+    const role = await this.prisma.role.findFirst({
+      where: { id: Number(id), deleteTime: null },
     });
     if (!role) {
       throw new NotFoundException('角色不存在');
     }
 
-    // 构建更新数据
-    const updateData: Partial<Role> = {};
+    // 构建更新数据（simple-array 列转为逗号分隔字符串）
+    const updateData: Prisma.RoleUpdateManyMutationInput = {};
     if (useMenus !== undefined)
-      updateData.useMenus = useMenus.map((id) => String(id));
-    if (useProTable !== undefined) updateData.useProTable = useProTable;
-    if (authButton !== undefined) updateData.authButton = authButton;
+      updateData.useMenus = toCsvArray(useMenus.map((id) => String(id)));
+    if (useProTable !== undefined)
+      updateData.useProTable = toCsvArray(useProTable);
+    if (authButton !== undefined)
+      updateData.authButton = toCsvArray(authButton);
 
     // 执行更新
-    // update 方法返回 { affected: 影响的行数 }
-    const result = await this.roleRepository.update(
-      { id: Number(id) },
-      updateData,
-    );
-    if (result.affected === 0) {
+    // updateMany 返回 { count }，count 表示受影响的行数
+    const result = await this.prisma.role.updateMany({
+      where: { id: Number(id), deleteTime: null },
+      data: updateData,
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('授权失败，未更新任何记录');
     }
 

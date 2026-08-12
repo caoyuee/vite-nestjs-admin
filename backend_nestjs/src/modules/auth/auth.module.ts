@@ -7,28 +7,21 @@
  * - 类似于 Vue 的组件，但用于后端
  * - 每个模块包含相关的 Controller、Service、Provider 等
  *
- * 类比前端：
- * - 类似于 Vue 的组件模块化
- * - 类似于一个功能模块（如 user 模块、order 模块）
- * - imports 类似于 Vue 组件的 components 导入
- * - providers 类似于 Vue 组件的 setup 返回的数据和方法
- * - exports 类似于 Vue 组件的 expose
+ * 【Prisma 访问说明】
+ * PrismaModule 为全局模块，无需在此重复导入，依赖通过 PrismaService 注入。
  */
 
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
 // 导入本模块的 Controller 和 Service
-import { AuthController, SystemAuthController } from './auth.controller';
+import { SystemAuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
-
-// 导入需要的实体
-import { User } from '../../entities/user.entity';
+import { LogModule } from '../log/log.module';
 
 // 导入配置
 import { getJwtConfig } from '../../config/jwt.config';
@@ -55,9 +48,6 @@ import { REDIS_CLIENT, createRedisClient } from '../../config/redis.config';
   /**
    * imports: 导入其他模块
    *
-   * - TypeOrmModule.forFeature([User]): 注册 User 实体
-   *   类似于 Vue 组件中导入子组件
-   *
    * - PassportModule: 认证框架
    *   defaultStrategy: 'jwt' 表示默认使用 JWT 认证
    *
@@ -65,9 +55,8 @@ import { REDIS_CLIENT, createRedisClient } from '../../config/redis.config';
    *   registerAsync 表示异步配置（从环境变量读取密钥）
    */
   imports: [
-    // 注册 User 实体，使其可以在本模块中使用 Repository
-    TypeOrmModule.forFeature([User]),
-
+    // 日志模块：提供登录日志记录能力
+    LogModule,
     // Passport 是 Node.js 认证中间件
     // defaultStrategy: 'jwt' 设置默认策略为 JWT
     PassportModule.register({ defaultStrategy: 'jwt' }),
@@ -87,7 +76,7 @@ import { REDIS_CLIENT, createRedisClient } from '../../config/redis.config';
    * 控制器负责处理 HTTP 请求
    * 类似于 Vue Router 的路由处理函数
    */
-  controllers: [AuthController, SystemAuthController],
+  controllers: [SystemAuthController],
 
   /**
    * providers: 注册服务提供者

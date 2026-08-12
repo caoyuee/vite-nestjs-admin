@@ -13,11 +13,8 @@
  */
 
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { SystemUsersController, UserController } from './user.controller';
+import { SystemUsersController } from './user.controller';
 import { UserService } from './user.service';
-import { User } from '../../entities/user.entity';
-import { Department } from '../../entities/department.entity';
 
 /**
  * 用户模块
@@ -28,15 +25,15 @@ import { Department } from '../../entities/department.entity';
  * 用户管理模块，包含：
  * - UserController: 处理用户相关的 HTTP 请求
  * - UserService: 用户业务逻辑
- * - User: 用户实体
+ *
+ * 数据库访问通过全局 PrismaModule 提供的 PrismaService 完成，无需 forFeature。
  */
 @Module({
-  // 导入 TypeORM 模块并注册 User 实体
-  // 这样在本模块中就可以注入 UserRepository
-  imports: [TypeOrmModule.forFeature([User, Department])],
+  // PrismaModule 为全局模块，无需在此 imports
+  imports: [],
 
   // 注册控制器
-  controllers: [UserController, SystemUsersController],
+  controllers: [SystemUsersController],
 
   // 注册服务
   providers: [UserService],

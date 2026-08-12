@@ -1,37 +1,36 @@
 import { BadRequestException } from '@nestjs/common';
-import { Repository } from 'typeorm';
-import { Department } from '../../entities/department.entity';
-import { User } from '../../entities/user.entity';
+import { PrismaService } from '../../common/services/prisma.service';
 import { UserService } from './user.service';
 
-type MockRepository<T> = Partial<Record<keyof Repository<T>, jest.Mock>>;
+type DelegateMock = Record<string, jest.Mock>;
 
-const createRepository = <T>(): MockRepository<T> => ({
-  find: jest.fn(),
-  findAndCount: jest.fn(),
-  findOne: jest.fn(),
-  save: jest.fn(),
-  update: jest.fn(),
-  softDelete: jest.fn(),
+const createPrisma = () => ({
+  user: {
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    count: jest.fn(),
+    create: jest.fn(),
+    updateMany: jest.fn(),
+  },
+  department: {
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+  },
 });
 
 describe('UserService', () => {
-  let userRepository: MockRepository<User>;
-  let departmentRepository: MockRepository<Department>;
+  let prisma: ReturnType<typeof createPrisma>;
   let service: UserService;
 
   beforeEach(() => {
-    userRepository = createRepository<User>();
-    departmentRepository = createRepository<Department>();
-    service = new UserService(
-      userRepository as Repository<User>,
-      departmentRepository as Repository<Department>,
-    );
+    prisma = createPrisma();
+    service = new UserService(prisma as unknown as PrismaService);
   });
 
   it('rejects creating a user when the department does not exist', async () => {
-    userRepository.findOne!.mockResolvedValue(null);
-    departmentRepository.findOne!.mockResolvedValue(null);
+    // 创建用户先查用户名（user.findFirst），再查部门（department.findFirst），均不存在
+    prisma.user.findFirst.mockResolvedValueOnce(null);
+    prisma.department.findFirst.mockResolvedValueOnce(null);
 
     await expect(
       service.createUser({
@@ -42,13 +41,13 @@ describe('UserService', () => {
       }),
     ).rejects.toThrow(BadRequestException);
 
-    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
   it('saves departmentId when creating a user', async () => {
-    userRepository.findOne!.mockResolvedValue(null);
-    departmentRepository.findOne!.mockResolvedValue({ id: 1, name: '研发部' });
-    userRepository.save!.mockResolvedValue({ id: 1 });
+    prisma.user.findFirst.mockResolvedValueOnce(null);
+    prisma.department.findFirst.mockResolvedValueOnce({ id: 1, name: '研发部' });
+    prisma.user.create.mockResolvedValue({ id: 1 });
 
     await service.createUser({
       name: '李四',
@@ -57,29 +56,30 @@ describe('UserService', () => {
       departmentId: 1,
     });
 
-    expect(userRepository.save).toHaveBeenCalledWith(
+    expect(prisma.user.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: '李四',
-        username: 'lisi',
-        departmentId: 1,
+        data: expect.objectContaining({
+          name: '李四',
+          username: 'lisi',
+          departmentId: 1,
+        }),
       }),
     );
   });
 
   it('returns departmentName in the user list', async () => {
-    userRepository.findAndCount!.mockResolvedValue([
-      [
-        {
-          id: 1,
-          username: 'lisi',
-          password: 'hashed',
-          name: '李四',
-          departmentId: 1,
-        },
-      ],
-      1,
+    prisma.user.findMany.mockResolvedValue([
+      {
+        id: 1,
+        username: 'lisi',
+        password: 'hashed',
+        name: '李四',
+        departmentId: 1,
+        roles: '',
+      },
     ]);
-    departmentRepository.find!.mockResolvedValue([{ id: 1, name: '研发部' }]);
+    prisma.user.count.mockResolvedValue(1);
+    prisma.department.findMany.mockResolvedValue([{ id: 1, name: '研发部' }]);
 
     const result = await service.getUserList({ pageNum: 1, pageSize: 10 });
 
@@ -90,6 +90,7 @@ describe('UserService', () => {
         name: '李四',
         departmentId: 1,
         departmentName: '研发部',
+        roles: [],
       }),
     ]);
     expect(result.data.list[0]).not.toHaveProperty('password');

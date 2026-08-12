@@ -12,7 +12,7 @@
  * - 数组去重、合并
  */
 
-import { Menu } from '../entities/menu.entity';
+import { Menu } from '../generated/prisma/client';
 
 /**
  * 菜单树节点接口
@@ -31,7 +31,7 @@ export interface MenuTreeItem {
   component: string; // 组件路径
   redirect: string | null; // 重定向地址
   status: boolean; // 状态
-  meta: {
+  meta?: {
     icon?: string; // 图标
     title: string; // 标题
     isLink?: string; // 外部链接
@@ -42,7 +42,7 @@ export interface MenuTreeItem {
     activeMenu?: string; // 高亮菜单
   };
   children?: MenuTreeItem[]; // 子菜单列表
-  createTime?: Date | string;
+  createTime?: Date | string | null;
   updateTime?: Date | null | string;
 }
 
@@ -88,6 +88,8 @@ export function convertToSortedTree(menuData: Menu[]): MenuTreeItem[] {
       menuMap.set(item.id, {
         ...item,
         id: item.id,
+        // Prisma JSON 字段为 JsonValue | null，需收窄为 MenuTreeItem.meta
+        meta: (item.meta ?? undefined) as MenuTreeItem['meta'] | undefined,
         children: [], // 初始化 children 为空数组
       });
     });

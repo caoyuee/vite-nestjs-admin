@@ -2,10 +2,9 @@
  * @file dictionary.service.ts
  * @description 字典服务 - 处理字典管理的业务逻辑
  *
- * Service 职责说明：
- * - 字典 CRUD 业务逻辑
- * - 数据验证和异常处理
- * - 分页查询处理
+ * 【Prisma 访问说明】
+ * - 通过全局注入的 PrismaService 访问数据库
+ * - 软删除由 Prisma 手动实现：查询带 deleteTime: null 过滤，删除用 updateMany 置 deleteTime
  */
 
 import {
@@ -13,10 +12,8 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Like, FindOptionsWhere } from 'typeorm';
-
-import { Dictionary } from '../../entities/dictionary.entity';
+import { PrismaService } from '../../common/services/prisma.service';
+import { Prisma } from '../../generated/prisma/client';
 import { CreateDictionaryDto } from './dto/create-dictionary.dto';
 import { UpdateDictionaryDto } from './dto/update-dictionary.dto';
 import { DictionaryListQueryDto } from './dto/dictionary-list-query.dto';
@@ -37,14 +34,11 @@ import { DictionaryListQueryDto } from './dto/dictionary-list-query.dto';
 @Injectable()
 export class DictionaryService {
   /**
-   * 构造函数 - 依赖注入 DictionaryRepository
+   * 构造函数 - 注入 PrismaService
    *
-   * @param {Repository<Dictionary>} dictionaryRepository - 字典数据仓库
+   * @param prisma - Prisma 数据库服务（全局模块提供）
    */
-  constructor(
-    @InjectRepository(Dictionary)
-    private readonly dictionaryRepository: Repository<Dictionary>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * 获取字典列表
@@ -53,34 +47,34 @@ export class DictionaryService {
    * 分页查询字典列表
    * 支持按字典类型、字典名称筛选
    *
-   * @param {DictionaryListQueryDto} query - 查询参数
+   * @param query - 查询参数
    * @returns 字典列表响应
    */
   async getDictionaryList(query: DictionaryListQueryDto) {
-    // 解构分页参数和筛选条件
     const { pageNum = 1, pageSize = 10, ...filters } = query;
 
-    // 构建查询条件
-    const where: FindOptionsWhere<Dictionary> = {};
+    const where: Prisma.DictionaryWhereInput = { deleteTime: null };
 
     // 字典类型筛选（模糊匹配）
     if (filters.dictType) {
-      where.dictType = Like(`%${filters.dictType}%`);
+      where.dictType = { contains: filters.dictType };
     }
 
     // 字典名称筛选（模糊匹配）
     if (filters.name) {
-      where.name = Like(`%${filters.name}%`);
+      where.name = { contains: filters.name };
     }
 
-    // 执行分页查询
-    // findAndCount 返回 [数据列表, 总数]
-    const [list, total] = await this.dictionaryRepository.findAndCount({
-      where,
-      skip: (pageNum - 1) * pageSize,
-      take: pageSize,
-      order: { sort: 'ASC', createTime: 'DESC' },
-    });
+    // findMany + count 替代 findAndCount
+    const [list, total] = await Promise.all([
+      this.prisma.dictionary.findMany({
+        where,
+        skip: (pageNum - 1) * pageSize,
+        take: pageSize,
+        orderBy: [{ sort: 'asc' }, { createTime: 'desc' }],
+      }),
+      this.prisma.dictionary.count({ where }),
+    ]);
 
     return {
       code: 200,
@@ -96,14 +90,13 @@ export class DictionaryService {
    * 根据字典类型获取该类型下的所有字典选项
    * 用于前端下拉框、状态标签等场景
    *
-   * @param {string} dictType - 字典类型
+   * @param dictType - 字典类型
    * @returns 字典选项列表响应
    */
   async getDictionaryByType(dictType: string) {
-    // 查询指定类型的所有字典项
-    const list = await this.dictionaryRepository.find({
-      where: { dictType },
-      order: { sort: 'ASC', createTime: 'DESC' },
+    const list = await this.prisma.dictionary.findMany({
+      where: { dictType, deleteTime: null },
+      orderBy: [{ sort: 'asc' }, { createTime: 'desc' }],
     });
 
     return {
@@ -119,22 +112,21 @@ export class DictionaryService {
    * @description
    * 创建新的字典项
    *
-   * @param {CreateDictionaryDto} createDictionaryDto - 字典创建参数
+   * @param createDictionaryDto - 字典创建参数
    * @returns 创建结果响应
    * @throws {BadRequestException} 创建失败
    */
   async createDictionary(createDictionaryDto: CreateDictionaryDto) {
-    // 创建字典实体
-    const dictionary = new Dictionary();
-    dictionary.name = createDictionaryDto.name;
-    dictionary.dictType = createDictionaryDto.dictType;
-    dictionary.label = createDictionaryDto.label;
-    dictionary.value = createDictionaryDto.value;
-    dictionary.tag = createDictionaryDto.tag;
-    dictionary.sort = createDictionaryDto.sort ?? 0;
-
-    // 保存到数据库
-    const result = await this.dictionaryRepository.save(dictionary);
+    const result = await this.prisma.dictionary.create({
+      data: {
+        name: createDictionaryDto.name,
+        dictType: createDictionaryDto.dictType,
+        label: createDictionaryDto.label,
+        value: createDictionaryDto.value,
+        tag: createDictionaryDto.tag,
+        sort: createDictionaryDto.sort ?? 0,
+      },
+    });
     if (!result) {
       throw new BadRequestException('创建字典失败');
     }
@@ -153,15 +145,15 @@ export class DictionaryService {
    * 更新字典项的部分信息
    * 只更新 DTO 中提供的字段
    *
-   * @param {UpdateDictionaryDto} updateDictionaryDto - 字典更新参数
+   * @param updateDictionaryDto - 字典更新参数
    * @returns 更新结果响应
    * @throws {NotFoundException} 字典不存在
    * @throws {BadRequestException} 更新失败
    */
   async updateDictionary(updateDictionaryDto: UpdateDictionaryDto) {
     // 先查询字典是否存在
-    const dictionaryToUpdate = await this.dictionaryRepository.findOne({
-      where: { id: updateDictionaryDto.id },
+    const dictionaryToUpdate = await this.prisma.dictionary.findFirst({
+      where: { id: updateDictionaryDto.id, deleteTime: null },
     });
 
     if (!dictionaryToUpdate) {
@@ -169,7 +161,7 @@ export class DictionaryService {
     }
 
     // 构建更新数据对象
-    const updateData: Partial<Dictionary> = {};
+    const updateData: Prisma.DictionaryUpdateManyMutationInput = {};
     if (updateDictionaryDto.name !== undefined) {
       updateData.name = updateDictionaryDto.name;
     }
@@ -189,12 +181,12 @@ export class DictionaryService {
       updateData.sort = updateDictionaryDto.sort;
     }
 
-    // 执行更新
-    const result = await this.dictionaryRepository.update(
-      { id: updateDictionaryDto.id },
-      updateData,
-    );
-    if (!result || result.affected === 0) {
+    // updateMany 替代 update，并检查 count
+    const result = await this.prisma.dictionary.updateMany({
+      where: { id: updateDictionaryDto.id, deleteTime: null },
+      data: updateData,
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('更新字典失败');
     }
 
@@ -212,22 +204,25 @@ export class DictionaryService {
    * 软删除字典项（不会真正删除记录）
    * 软删除会将 deleteTime 字段设置为当前时间
    *
-   * @param {number} id - 字典 ID
+   * @param id - 字典 ID
    * @returns 删除结果响应
    * @throws {BadRequestException} 字典不存在或删除失败
    */
   async deleteDictionary(id: number) {
     // 检查字典是否存在
-    const dictionary = await this.dictionaryRepository.findOne({
-      where: { id },
+    const dictionary = await this.prisma.dictionary.findFirst({
+      where: { id, deleteTime: null },
     });
     if (!dictionary) {
       throw new BadRequestException('该字典不存在');
     }
 
-    // 执行软删除
-    const result = await this.dictionaryRepository.softDelete({ id });
-    if (!result) {
+    // updateMany 将 deleteTime 置为当前时间，而不是真正删除记录
+    const result = await this.prisma.dictionary.updateMany({
+      where: { id, deleteTime: null },
+      data: { deleteTime: new Date() },
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('删除字典失败');
     }
 

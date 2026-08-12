@@ -191,6 +191,18 @@ export namespace SystemUser {
     id: string;
   }
 
+  /**
+   * 个人中心资料更新参数
+   *
+   * 只能修改姓名/邮箱/电话/头像，不允许改登录账号、角色、状态、部门。
+   */
+  export interface UpdateProfile {
+    name?: string;
+    email?: string;
+    phone?: string;
+    avatar?: string;
+  }
+
   export interface UserItem extends BaseUser {
     id: string;
     departmentName?: string;

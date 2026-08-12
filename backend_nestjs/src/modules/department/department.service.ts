@@ -1,6 +1,10 @@
 /**
  * @file department.service.ts
  * @description 部门服务 - 处理部门管理业务逻辑
+ *
+ * 【Prisma 访问说明】
+ * - 通过全局注入的 PrismaService 访问数据库
+ * - 软删除由 Prisma 手动实现：查询带 deleteTime: null 过滤，删除用 updateMany 置 deleteTime
  */
 
 import {
@@ -8,9 +12,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Like, Repository } from 'typeorm';
-import { Department } from '../../entities/department.entity';
+import { PrismaService } from '../../common/services/prisma.service';
+import { Prisma, Department } from '../../generated/prisma/client';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentListQueryDto } from './dto/department-list-query.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
@@ -26,7 +29,7 @@ export type DepartmentTreeItem = {
   email: string | null;
   status: boolean;
   remark: string | null;
-  createTime: Date;
+  createTime: Date | null;
   updateTime: Date | null;
   deleteTime: Date | null;
   children?: DepartmentTreeItem[];
@@ -37,32 +40,37 @@ export type DepartmentTreeItem = {
  */
 @Injectable()
 export class DepartmentService {
-  constructor(
-    @InjectRepository(Department)
-    private readonly departmentRepository: Repository<Department>,
-  ) {}
+  /**
+   * 构造函数 - 注入 PrismaService
+   *
+   * @param prisma - Prisma 数据库服务（全局模块提供）
+   */
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * 获取部门树列表
    */
   async getDepartmentList(query: DepartmentListQueryDto) {
     const { pageNum = 1, pageSize = 10, ...filters } = query;
-    const where: FindOptionsWhere<Department> = {};
+    const where: Prisma.DepartmentWhereInput = { deleteTime: null };
 
+    // 模糊查询：TypeORM Like(`%x%`) 对应 Prisma contains
     if (filters.name) {
-      where.name = Like(`%${filters.name}%`);
+      where.name = { contains: filters.name };
     }
     if (filters.code) {
-      where.code = Like(`%${filters.code}%`);
+      where.code = { contains: filters.code };
     }
     if (filters.status !== undefined) {
       where.status = filters.status;
     }
 
-    const [departments, total] = await this.departmentRepository.findAndCount({
+    // findMany + count 替代 findAndCount
+    const departments = await this.prisma.department.findMany({
       where,
-      order: { sort: 'ASC', createTime: 'DESC' },
+      orderBy: [{ sort: 'asc' }, { createTime: 'desc' }],
     });
+    const total = await this.prisma.department.count({ where });
 
     return {
       code: 200,
@@ -80,8 +88,8 @@ export class DepartmentService {
    * 获取部门详情
    */
   async getDepartmentDetail(id: number) {
-    const department = await this.departmentRepository.findOne({
-      where: { id },
+    const department = await this.prisma.department.findFirst({
+      where: { id, deleteTime: null },
     });
 
     if (!department) {
@@ -101,18 +109,19 @@ export class DepartmentService {
   async createDepartment(createDepartmentDto: CreateDepartmentDto) {
     await this.assertCodeAvailable(createDepartmentDto.code);
 
-    const department = this.departmentRepository.create({
-      ...createDepartmentDto,
-      parentId: createDepartmentDto.parentId ?? 0,
-      sort: createDepartmentDto.sort ?? 0,
-      leader: createDepartmentDto.leader ?? null,
-      phone: createDepartmentDto.phone ?? null,
-      email: createDepartmentDto.email ?? null,
-      status: createDepartmentDto.status ?? true,
-      remark: createDepartmentDto.remark ?? null,
+    await this.prisma.department.create({
+      data: {
+        name: createDepartmentDto.name,
+        code: createDepartmentDto.code,
+        parentId: createDepartmentDto.parentId ?? 0,
+        sort: createDepartmentDto.sort ?? 0,
+        leader: createDepartmentDto.leader ?? null,
+        phone: createDepartmentDto.phone ?? null,
+        email: createDepartmentDto.email ?? null,
+        status: createDepartmentDto.status ?? true,
+        remark: createDepartmentDto.remark ?? null,
+      },
     });
-
-    await this.departmentRepository.save(department);
 
     return {
       code: 201,
@@ -125,8 +134,8 @@ export class DepartmentService {
    * 编辑部门
    */
   async updateDepartment(id: number, updateDepartmentDto: UpdateDepartmentDto) {
-    const department = await this.departmentRepository.findOne({
-      where: { id },
+    const department = await this.prisma.department.findFirst({
+      where: { id, deleteTime: null },
     });
 
     if (!department) {
@@ -147,7 +156,7 @@ export class DepartmentService {
       await this.assertCodeAvailable(updateDepartmentDto.code, id);
     }
 
-    const updateData: Partial<Department> = {};
+    const updateData: Prisma.DepartmentUpdateManyMutationInput = {};
     if (updateDepartmentDto.parentId !== undefined)
       updateData.parentId = updateDepartmentDto.parentId;
     if (updateDepartmentDto.name !== undefined)
@@ -167,8 +176,11 @@ export class DepartmentService {
     if (updateDepartmentDto.remark !== undefined)
       updateData.remark = updateDepartmentDto.remark || null;
 
-    const result = await this.departmentRepository.update({ id }, updateData);
-    if (!result || result.affected === 0) {
+    const result = await this.prisma.department.updateMany({
+      where: { id, deleteTime: null },
+      data: updateData,
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('更新部门失败');
     }
 
@@ -183,24 +195,29 @@ export class DepartmentService {
    * 删除部门
    */
   async deleteDepartment(id: number) {
-    const department = await this.departmentRepository.findOne({
-      where: { id },
+    const department = await this.prisma.department.findFirst({
+      where: { id, deleteTime: null },
     });
 
     if (!department) {
       throw new BadRequestException('该部门不存在');
     }
 
-    const child = await this.departmentRepository.findOne({
-      where: { parentId: id },
+    const child = await this.prisma.department.findFirst({
+      where: { parentId: id, deleteTime: null },
     });
 
     if (child) {
       throw new BadRequestException('该部门下存在子部门，不能删除');
     }
 
-    const result = await this.departmentRepository.softDelete({ id });
-    if (!result || result.affected === 0) {
+    // 执行软删除
+    // updateMany 将 deleteTime 置为当前时间，而不是真正删除记录
+    const result = await this.prisma.department.updateMany({
+      where: { id, deleteTime: null },
+      data: { deleteTime: new Date() },
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('删除部门失败');
     }
 
@@ -244,8 +261,8 @@ export class DepartmentService {
   }
 
   private async assertCodeAvailable(code: string, excludeId?: number) {
-    const existing = await this.departmentRepository.findOne({
-      where: { code },
+    const existing = await this.prisma.department.findFirst({
+      where: { code, deleteTime: null },
     });
 
     if (existing && existing.id !== excludeId) {

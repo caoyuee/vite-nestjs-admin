@@ -14,7 +14,6 @@ const ignoredOptionalModules = new Set([
   'cache-manager',
   'mongodb',
   'mssql',
-  'mysql',
   'oracledb',
   'pg',
   'pg-native',
@@ -23,7 +22,6 @@ const ignoredOptionalModules = new Set([
   'redis',
   'sql.js',
   'sqlite3',
-  'typeorm-aurora-data-api-driver',
 ]);
 
 /**
@@ -49,6 +47,11 @@ module.exports = {
   },
   resolve: {
     extensions: ['.ts', '.js', '.json'],
+    // Prisma 生成的 TS 客户端以 .js 后缀引用同目录 .ts 文件（CJS 风格），
+    // 此处让 webpack 在找不到 .js 时回退到同名 .ts。
+    extensionAlias: {
+      '.js': ['.ts', '.js'],
+    },
     alias: {
       // @nestjs/swagger 依赖该历史路径，webpack 在 package exports 下需要明确指向。
       'class-transformer/storage': require.resolve('class-transformer/cjs/storage'),
@@ -73,7 +76,8 @@ module.exports = {
   plugins: [
     new webpack.IgnorePlugin({
       checkResource(resource) {
-        // NestJS 和 TypeORM 会动态探测多种可选平台/数据库驱动；当前项目未使用，bundle 时忽略即可。
+        // NestJS 会动态探测多种可选平台驱动；当前项目未使用，bundle 时忽略即可。
+        // mariadb 驱动随 bundle 打包，不 ignore。
         return ignoredOptionalModules.has(resource);
       },
     }),

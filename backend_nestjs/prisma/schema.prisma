@@ -1,0 +1,159 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(255)
+  username     String    @db.VarChar(255)
+  password     String    @db.VarChar(255)
+  roles        String?   @db.Text
+  phone        String?   @db.VarChar(255)
+  email        String?   @db.VarChar(255)
+  avatar       String?   @db.VarChar(255)
+  status       Boolean   @default(true)
+  departmentId Int?      @map("department_id")
+  createTime   DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime   DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime   DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("user")
+}
+
+model Role {
+  id          Int       @id @default(autoincrement())
+  sort        Int       @default(0)
+  role        String    @db.VarChar(255)
+  name        String    @db.VarChar(255)
+  description String    @db.VarChar(255)
+  status      Boolean   @default(true)
+  useMenus    String    @db.Text
+  useProTable String    @db.Text
+  authButton  String    @db.Text
+  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("role")
+}
+
+model Menu {
+  id         Int          @id @default(autoincrement())
+  index      Int          @default(0)
+  type       Int
+  parentId   Int
+  path       String       @db.VarChar(255)
+  name       String       @db.VarChar(255)
+  nameZH     String       @db.VarChar(255)
+  component  String       @db.VarChar(255)
+  redirect   String?      @db.VarChar(255)
+  status     Boolean      @default(true)
+  meta       Json?
+  createTime DateTime?    @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime DateTime?    @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime DateTime?    @map("delete_time") @db.Timestamp(6)
+
+  @@map("menu")
+}
+
+model Department {
+  id         Int        @id @default(autoincrement())
+  parentId   Int        @default(0) @map("parent_id")
+  name       String     @db.VarChar(100)
+  code       String     @unique(map: "IDX_62690f4fe31da9eb824d909285") @db.VarChar(100)
+  sort       Int        @default(0)
+  leader     String?    @db.VarChar(100)
+  phone      String?    @db.VarChar(30)
+  email      String?    @db.VarChar(100)
+  status     Boolean    @default(true)
+  remark     String?    @db.VarChar(500)
+  createTime DateTime?  @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime DateTime?  @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime DateTime?  @map("delete_time") @db.Timestamp(6)
+
+  @@map("department")
+}
+
+model Dictionary {
+  id         Int       @id @default(autoincrement())
+  sort       Int       @default(0)
+  name       String    @db.VarChar(255)
+  dictType   String    @db.VarChar(255)
+  label      String    @db.VarChar(255)
+  value      String    @db.VarChar(255)
+  tag        String    @db.VarChar(255)
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("dictionary")
+}
+
+model Auth {
+  id          Int       @id @default(autoincrement())
+  sort        Int       @default(0)
+  name        String    @db.VarChar(255)
+  permission  String    @db.VarChar(255)
+  type        String    @db.VarChar(255)
+  description String    @db.VarChar(255)
+  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("auth")
+}
+
+model Personnel {
+  id         Int       @id @default(autoincrement())
+  sort       Int       @default(0)
+  username   String    @db.VarChar(255)
+  gender     Int
+  idCard     String    @db.VarChar(255)
+  email      String    @db.VarChar(255)
+  address    String    @db.VarChar(255)
+  status     Int
+  avatar     String    @db.VarChar(255)
+  detail     Json?
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("personnel")
+}
+
+model LoginLog {
+  id         Int       @id @default(autoincrement())
+  username   String    @db.VarChar(64)
+  ip         String    @db.VarChar(64)
+  location   String?   @db.VarChar(128)
+  browser    String?   @db.VarChar(128)
+  os         String?   @db.VarChar(128)
+  status     Boolean   @default(true)
+  message    String?   @db.VarChar(255)
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+
+  @@map("login_log")
+}
+
+model OperationLog {
+  id         Int       @id @default(autoincrement())
+  userId     Int?
+  username   String?   @db.VarChar(64)
+  module     String    @db.VarChar(64)
+  method     String    @db.VarChar(16)
+  url        String    @db.VarChar(255)
+  params     Json?
+  status     Boolean   @default(true)
+  message    String?   @db.VarChar(255)
+  duration   Int?
+  ip         String?   @db.VarChar(64)
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+
+  @@map("operation_log")
+}

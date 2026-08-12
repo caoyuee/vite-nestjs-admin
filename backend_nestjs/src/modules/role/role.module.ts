@@ -12,32 +12,26 @@
  * - admin 角色可以访问所有功能
  * - editor 角色只能编辑内容
  * - viewer 角色只能查看
+ *
+ * 【Prisma 访问说明】
+ * PrismaModule 为全局模块，无需在此重复导入，依赖通过 PrismaService 注入。
  */
-
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { RoleController, SystemRoleController } from './role.controller';
+import { SystemRoleController } from './role.controller';
 import { RoleService } from './role.service';
-// 导入角色实体
-import { Role } from '../../entities/role.entity';
-// 导入用户实体，用于查询用户角色信息
-import { User } from '../../entities/user.entity';
-// 导入权限实体，用于查询权限标识符
-import { Auth } from '../../entities/auth.entity';
 
 /**
  * 角色模块类
  *
  * 【模块内容说明】
- * - imports: 注册 Role、User、Auth 三个实体
- *   Role: 角色数据
- *   User: 用户数据（查询用户的角色）
- *   Auth: 权限数据（查询权限标识符）
+ * - imports: 空，数据库访问统一走全局 PrismaModule
+ * - controllers: 角色控制器（兼容旧路由 + 语义化资源路由）
+ * - providers: RoleService
+ * - exports: RoleService
  */
 @Module({
-  // 注册三个数据库实体
-  imports: [TypeOrmModule.forFeature([Role, User, Auth])],
-  controllers: [RoleController, SystemRoleController],
+  imports: [],
+  controllers: [SystemRoleController],
   providers: [RoleService],
   exports: [RoleService],
 })

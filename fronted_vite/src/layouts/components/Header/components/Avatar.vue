@@ -36,9 +36,10 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import InfoDialog from "./InfoDialog.vue";
 import PasswordDialog from "./PasswordDialog.vue";
 import defaultAvatar from '@/assets/images/avatar.gif'
+import {getStaticFileUrl} from "@/utils";
 import {useLogout} from "@/hooks/useLogout"
 const userStore = useUserStore();
-const avatar = computed(() => userStore.userInfo.avatar);
+const avatar = computed(() => getStaticFileUrl(userStore.userInfo.avatar));
 
 // 退出登录
 const logout = () => {

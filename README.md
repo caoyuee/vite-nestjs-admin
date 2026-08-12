@@ -7,7 +7,7 @@
 ```text
 .
 ├── fronted_vite/       # Vue 3 + Vite 管理后台前端
-├── backend_nestjs/     # NestJS + TypeORM 后端 API 服务
+├── backend_nestjs/     # NestJS + Prisma 后端 API 服务
 ├── docs/               # 项目文档和接口契约
 ├── .agents/            # AI 协作规则和技能文档
 ├── .codex/             # Codex 本地配置目录，当前规则统一放在 AGENTS.md
@@ -33,7 +33,7 @@
 
 - NestJS 11
 - TypeScript
-- TypeORM
+- Prisma 7（Prisma Client + driver adapter 连接 MySQL）
 - MySQL
 - Redis / ioredis
 - JWT / Passport
@@ -108,11 +108,13 @@ pnpm build         # 检查并构建
 ### 后端
 
 ```bash
-pnpm check         # TypeScript + ESLint 检查
-pnpm lint          # ESLint 自动修复
-pnpm format        # Prettier 格式化
-pnpm test          # Jest 单元测试
-pnpm build         # 检查并构建
+pnpm check          # TypeScript + ESLint 检查
+pnpm lint           # ESLint 自动修复
+pnpm format         # Prettier 格式化
+pnpm test           # Jest 单元测试
+pnpm build          # 检查并构建
+pnpm prisma:push    # 推送 prisma/schema.prisma 变更到数据库
+pnpm prisma:generate # 重新生成 Prisma Client（src/generated/prisma）
 ```
 
 ## 接口规范

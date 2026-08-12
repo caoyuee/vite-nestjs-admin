@@ -12,10 +12,10 @@
  * - 类似于 API 请求封装层
  * - 类似于业务逻辑处理函数
  *
- * Repository 概念说明：
- * - Repository 是 TypeORM 提供的数据访问层
- * - 类似于前端的 API 封装，但操作的是数据库
- * - 提供增删改查方法：find, findOne, save, update, delete, softDelete 等
+ * Prisma 访问说明：
+ * - 通过全局注入的 PrismaService 访问数据库
+ * - 软删除由 Prisma 手动实现：查询带 deleteTime: null 过滤，删除用 updateMany 置 deleteTime
+ * - roles 等 simple-array 列存为逗号分隔字符串，经 parseCsvArray/toCsvArray 双向转换
  */
 
 import {
@@ -24,14 +24,14 @@ import {
   UnauthorizedException,
   BadRequestException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, FindOptionsWhere, In } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 
-import { User } from '../../entities/user.entity';
-import { Department } from '../../entities/department.entity';
+import { PrismaService } from '../../common/services/prisma.service';
+import { Prisma, User } from '../../generated/prisma/client';
+import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserListQueryDto } from './dto/user-list-query.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 
@@ -52,19 +52,11 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 @Injectable() // 标记为可注入的服务
 export class UserService {
   /**
-   * 构造函数 - 依赖注入 UserRepository
+   * 构造函数 - 依赖注入 PrismaService
    *
-   * @param {Repository<User>} userRepository - 用户数据仓库
-   *
-   * @InjectRepository(User) 装饰器告诉 NestJS 注入 User 实体的 Repository
-   * Repository 类似于前端的 API 封装，但操作的是数据库
+   * @param {PrismaService} prisma - Prisma 数据库服务（全局模块提供）
    */
-  constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
-    @InjectRepository(Department)
-    private readonly departmentRepository: Repository<Department>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * 校验部门存在
@@ -73,8 +65,8 @@ export class UserService {
    * 用户创建和编辑时使用同一套部门校验逻辑，避免绑定到不存在的组织节点。
    */
   private async ensureDepartmentExists(departmentId: number) {
-    const department = await this.departmentRepository.findOne({
-      where: { id: departmentId },
+    const department = await this.prisma.department.findFirst({
+      where: { id: departmentId, deleteTime: null },
     });
 
     if (!department) {
@@ -98,8 +90,8 @@ export class UserService {
 
     const departments =
       departmentIds.length > 0
-        ? await this.departmentRepository.find({
-            where: { id: In(departmentIds) },
+        ? await this.prisma.department.findMany({
+            where: { id: { in: departmentIds }, deleteTime: null },
           })
         : [];
     const departmentNameMap = new Map(
@@ -110,6 +102,8 @@ export class UserService {
       const { password: _password, ...userWithoutPassword } = user;
       return {
         ...userWithoutPassword,
+        // roles 列存逗号分隔字符串，对外 API 需还原为数组
+        roles: parseCsvArray(user.roles),
         departmentName:
           user.departmentId !== null && user.departmentId !== undefined
             ? (departmentNameMap.get(user.departmentId) ?? '未分配')
@@ -130,10 +124,10 @@ export class UserService {
    * @throws {NotFoundException} 用户不存在
    */
   async getUserInfo(userId: string) {
-    // 使用 findOne 查询单个用户
-    // where 条件指定查询条件
-    const user = await this.userRepository.findOne({
-      where: { id: Number(userId) },
+    // 使用 findFirst 查询单个用户
+    // where 条件指定查询条件，deleteTime: null 过滤已软删除用户
+    const user = await this.prisma.user.findFirst({
+      where: { id: Number(userId), deleteTime: null },
     });
 
     // 如果用户不存在，抛出 404 异常
@@ -148,7 +142,11 @@ export class UserService {
     return {
       code: 200,
       message: 'success',
-      data: userInfo,
+      data: {
+        ...userInfo,
+        // roles 列存逗号分隔字符串，对外 API 需还原为数组
+        roles: parseCsvArray(user.roles),
+      },
     };
   }
 
@@ -158,7 +156,7 @@ export class UserService {
    * @description
    * 创建新用户的流程：
    * 1. 检查用户名是否已存在
-   * 2. 创建用户实体
+   * 2. 创建用户数据
    * 3. 加密密码
    * 4. 保存到数据库
    *
@@ -168,8 +166,8 @@ export class UserService {
    */
   async createUser(createUserDto: CreateUserDto) {
     // 步骤 1：检查用户名是否已存在
-    const existingUser = await this.userRepository.findOne({
-      where: { username: createUserDto.username },
+    const existingUser = await this.prisma.user.findFirst({
+      where: { username: createUserDto.username, deleteTime: null },
     });
 
     if (existingUser) {
@@ -178,32 +176,33 @@ export class UserService {
 
     await this.ensureDepartmentExists(createUserDto.departmentId);
 
-    // 步骤 2：创建用户实体
-    // new User() 创建一个空的实体对象
-    const user = new User();
-    user.name = createUserDto.name;
-    user.username = createUserDto.username;
-    user.departmentId = createUserDto.departmentId;
-    user.status = createUserDto.status ?? true; // ?? 表示如果为 null/undefined 则使用默认值
-    user.email = createUserDto.email ?? null;
-    user.phone = createUserDto.phone ?? null;
-    user.avatar = createUserDto.avatar ?? null;
-    user.roles =
-      createUserDto.roles && createUserDto.roles.length > 0
-        ? createUserDto.roles.map((id) => String(id))
-        : [];
-
-    // 步骤 3：加密密码
+    // 步骤 2：加密密码
     // bcrypt 是一个密码加密库
     // hashSync(明文密码, 盐轮数) 返回加密后的密码
     const saltRounds = process.env.BCRYPT_SALT
       ? parseInt(process.env.BCRYPT_SALT)
       : 10;
-    user.password = bcrypt.hashSync(createUserDto.password, saltRounds);
+    const password = bcrypt.hashSync(createUserDto.password, saltRounds);
 
-    // 步骤 4：保存到数据库
-    // save() 方法会插入新记录或更新已有记录
-    const result = await this.userRepository.save(user);
+    // 步骤 3：保存到数据库
+    // create({ data }) 插入新记录，createTime/updateTime 自动生成
+    const result = await this.prisma.user.create({
+      data: {
+        name: createUserDto.name,
+        username: createUserDto.username,
+        departmentId: createUserDto.departmentId,
+        status: createUserDto.status ?? true, // ?? 表示如果为 null/undefined 则使用默认值
+        email: createUserDto.email ?? null,
+        phone: createUserDto.phone ?? null,
+        avatar: createUserDto.avatar ?? null,
+        password,
+        // roles 列存逗号分隔字符串，空时存 ''，读取时 parseCsvArray('') 得到 []
+        roles:
+          createUserDto.roles && createUserDto.roles.length > 0
+            ? toCsvArray(createUserDto.roles)
+            : '',
+      },
+    });
     if (!result) {
       throw new BadRequestException('创建用户失败');
     }
@@ -228,9 +227,11 @@ export class UserService {
    * @throws {BadRequestException} 更新失败
    */
   async updateUser(updateUserDto: UpdateUserDto) {
+    const userId = Number(updateUserDto.id);
+
     // 先查询用户是否存在
-    const userToUpdate = await this.userRepository.findOne({
-      where: { id: Number(updateUserDto.id) },
+    const userToUpdate = await this.prisma.user.findFirst({
+      where: { id: userId, deleteTime: null },
     });
 
     if (!userToUpdate) {
@@ -239,7 +240,7 @@ export class UserService {
 
     // 构建更新数据对象
     // 只包含需要更新的字段
-    const updateData: Partial<User> = {};
+    const updateData: Prisma.UserUpdateManyMutationInput = {};
     if (updateUserDto.name !== undefined) updateData.name = updateUserDto.name;
     if (updateUserDto.username !== undefined)
       updateData.username = updateUserDto.username;
@@ -248,7 +249,7 @@ export class UserService {
       updateData.departmentId = updateUserDto.departmentId;
     }
     if (updateUserDto.roles !== undefined)
-      updateData.roles = updateUserDto.roles.map((id) => String(id));
+      updateData.roles = toCsvArray(updateUserDto.roles);
     if (updateUserDto.status !== undefined)
       updateData.status = updateUserDto.status;
     if (updateUserDto.email !== undefined)
@@ -259,13 +260,12 @@ export class UserService {
       updateData.avatar = updateUserDto.avatar;
 
     // 执行更新
-    // update(条件, 更新数据) 返回 UpdateResult
-    // affected 表示受影响的行数
-    const result = await this.userRepository.update(
-      { id: Number(updateUserDto.id) },
-      updateData,
-    );
-    if (!result || result.affected === 0) {
+    // updateMany 返回 { count }，count 表示受影响的行数
+    const result = await this.prisma.user.updateMany({
+      where: { id: userId, deleteTime: null },
+      data: updateData,
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('更新用户信息失败');
     }
 
@@ -282,25 +282,30 @@ export class UserService {
    * @description
    * 软删除用户（不会真正删除记录）
    * 软删除会将 deleteTime 字段设置为当前时间
-   * 查询时会自动过滤掉已软删除的记录
+   * 查询时会过滤掉已软删除的记录
    *
    * @param {string} id - 用户 ID
    * @returns 删除结果响应
    * @throws {BadRequestException} 用户不存在或删除失败
    */
   async deleteUser(id: string) {
+    const userId = Number(id);
+
     // 检查用户是否存在
-    const user = await this.userRepository.findOne({
-      where: { id: Number(id) },
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deleteTime: null },
     });
     if (!user) {
       throw new BadRequestException('该用户不存在');
     }
 
     // 执行软删除
-    // softDelete() 会设置 deleteTime 字段，而不是真正删除记录
-    const result = await this.userRepository.softDelete({ id: Number(id) });
-    if (!result) {
+    // updateMany 将 deleteTime 置为当前时间，而不是真正删除记录
+    const result = await this.prisma.user.updateMany({
+      where: { id: userId, deleteTime: null },
+      data: { deleteTime: new Date() },
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('删除用户失败');
     }
 
@@ -326,7 +331,7 @@ export class UserService {
     const { pageNum = 1, pageSize = 10, ...filters } = query;
 
     // 构建查询条件
-    const where: FindOptionsWhere<User> = {};
+    const where: Prisma.UserWhereInput = { deleteTime: null };
     if (filters.username) where.username = filters.username;
     if (filters.name) where.name = filters.name;
     if (filters.email) where.email = filters.email;
@@ -336,16 +341,17 @@ export class UserService {
       where.departmentId = filters.departmentId;
 
     // 执行分页查询
-    // findAndCount 返回 [数据列表, 总数]
+    // findMany + count 替代 findAndCount
     // skip: 跳过的记录数，用于分页
     // take: 获取的记录数，即每页数量
-    // order: 排序方式
-    const [users, total] = await this.userRepository.findAndCount({
+    // orderBy: 排序方式
+    const users = await this.prisma.user.findMany({
       where,
       skip: (pageNum - 1) * pageSize, // 计算跳过的记录数
       take: pageSize, // 每页数量
-      order: { createTime: 'DESC' }, // 按创建时间倒序
+      orderBy: { createTime: 'desc' }, // 按创建时间倒序
     });
+    const total = await this.prisma.user.count({ where });
 
     // 移除密码字段并补充部门名称
     const userList = await this.appendDepartmentNames(users);
@@ -354,6 +360,56 @@ export class UserService {
       code: 200,
       message: 'success',
       data: { list: userList, total, pageNum, pageSize },
+    };
+  }
+
+  /**
+   * 更新当前用户资料
+   *
+   * @description
+   * 个人中心编辑自己资料使用，只允许修改姓名/邮箱/电话/头像。
+   * 用户 ID 从 JWT 中获取，不信任前端传入。
+   *
+   * @param {string} userId - 当前登录用户 ID（来自 JWT）
+   * @param {UpdateProfileDto} updateProfileDto - 资料更新参数
+   * @returns 更新结果响应
+   * @throws {NotFoundException} 用户不存在
+   * @throws {BadRequestException} 更新失败
+   */
+  async updateProfile(userId: string, updateProfileDto: UpdateProfileDto) {
+    const id = Number(userId);
+
+    // 先查询用户是否存在
+    const user = await this.prisma.user.findFirst({
+      where: { id, deleteTime: null },
+    });
+    if (!user) {
+      throw new NotFoundException('用户不存在');
+    }
+
+    // 只更新传入的字段，username/roles/status/departmentId 不允许个人修改
+    const updateData: Prisma.UserUpdateManyMutationInput = {};
+    if (updateProfileDto.name !== undefined)
+      updateData.name = updateProfileDto.name;
+    if (updateProfileDto.email !== undefined)
+      updateData.email = updateProfileDto.email;
+    if (updateProfileDto.phone !== undefined)
+      updateData.phone = updateProfileDto.phone;
+    if (updateProfileDto.avatar !== undefined)
+      updateData.avatar = updateProfileDto.avatar;
+
+    const result = await this.prisma.user.updateMany({
+      where: { id, deleteTime: null },
+      data: updateData,
+    });
+    if (!result || result.count === 0) {
+      throw new BadRequestException('资料更新失败');
+    }
+
+    return {
+      code: 200,
+      message: '资料更新成功',
+      data: null,
     };
   }
 
@@ -373,8 +429,8 @@ export class UserService {
    */
   async resetPassword(userId: string, resetPasswordDto: ResetPasswordDto) {
     // 查询用户
-    const userToUpdate = await this.userRepository.findOne({
-      where: { id: Number(userId) },
+    const userToUpdate = await this.prisma.user.findFirst({
+      where: { id: Number(userId), deleteTime: null },
     });
     if (!userToUpdate) {
       throw new NotFoundException('用户不存在');
@@ -397,11 +453,11 @@ export class UserService {
     const hash = bcrypt.hashSync(resetPasswordDto.newPassword, saltRounds);
 
     // 更新密码
-    const result = await this.userRepository.update(
-      { id: Number(userId) },
-      { password: hash },
-    );
-    if (result.affected === 0) {
+    const result = await this.prisma.user.updateMany({
+      where: { id: Number(userId), deleteTime: null },
+      data: { password: hash },
+    });
+    if (!result || result.count === 0) {
       throw new BadRequestException('密码重置失败');
     }
 

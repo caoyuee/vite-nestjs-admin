@@ -12,29 +12,20 @@
  * - 角色包含多个权限
  * - 用户拥有角色，间接拥有权限
  *
- * 【类比前端】
- * 权限标识符用于前端权限判断：
- * - v-if="hasPermission('user:create')"
- * - v-if="hasPermission('user:delete')"
+ * 【Prisma 访问说明】
+ * PrismaModule 为全局模块，无需在此重复导入，依赖通过 PrismaService 注入。
  */
 
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import {
-  AuthPermissionController,
-  SystemPermissionController,
-} from './auth-permission.controller';
+import { SystemPermissionController } from './auth-permission.controller';
 import { AuthPermissionService } from './auth-permission.service';
-// 导入权限实体
-import { Auth } from '../../entities/auth.entity';
 
 /**
  * 权限模块类
  */
 @Module({
-  // 注册权限实体
-  imports: [TypeOrmModule.forFeature([Auth])],
-  controllers: [AuthPermissionController, SystemPermissionController],
+  imports: [],
+  controllers: [SystemPermissionController],
   providers: [AuthPermissionService],
   exports: [AuthPermissionService],
 })

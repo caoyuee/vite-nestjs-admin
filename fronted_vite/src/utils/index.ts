@@ -4,6 +4,18 @@ import { type FieldNamesProps } from "@/components/ProTable/interface";
 const mode = import.meta.env.VITE_ROUTER_MODE;
 
 /**
+ * @description 静态资源 URL 拼接
+ * 上传接口返回的相对路径形如 resource/upload/images/xxx.png，
+ * 实际访问地址为 /resource/upload/images/xxx.png（经 Vite 代理转发到后端）。
+ * @param {string} path 上传接口返回的相对路径
+ * @returns {string} 可访问的静态资源地址
+ */
+export function getStaticFileUrl(path?: string): string {
+  if (!path) return "";
+  return path.startsWith("resource/") ? "/" + path : path;
+}
+
+/**
  * @description 获取localStorage
  * @param {String} key Storage名称
  * @returns {String}

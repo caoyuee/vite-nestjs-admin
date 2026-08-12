@@ -4,12 +4,15 @@
  * 【业务说明】
  * 提供权限数据的查询功能
  * 权限数据通常由系统初始化时预设，不需要动态创建
+ *
+ * 【Prisma 访问说明】
+ * - 通过全局注入的 PrismaService 访问数据库
+ * - 软删除由 Prisma 手动实现：查询带 deleteTime: null 过滤
  */
 
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Like, Repository } from 'typeorm';
-import { Auth } from '../../entities/auth.entity';
+import { PrismaService } from '../../common/services/prisma.service';
+import { Prisma } from '../../generated/prisma/client';
 import { AuthQueryDto } from './dto/auth-query.dto';
 
 /**
@@ -18,14 +21,11 @@ import { AuthQueryDto } from './dto/auth-query.dto';
 @Injectable()
 export class AuthPermissionService {
   /**
-   * 构造函数 - 注入权限数据库仓库
+   * 构造函数 - 注入 PrismaService
    *
-   * @param authRepository - 权限实体的 Repository
+   * @param prisma - Prisma 数据库服务（全局模块提供）
    */
-  constructor(
-    @InjectRepository(Auth)
-    private readonly authRepository: Repository<Auth>,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * 获取权限列表
@@ -48,17 +48,21 @@ export class AuthPermissionService {
     const normalizedType = type === 'btn' ? 'button' : type;
 
     // 根据查询参数构建筛选条件
-    const where: FindOptionsWhere<Auth> = {};
+    const where: Prisma.AuthWhereInput = { deleteTime: null };
     if (normalizedType) where.type = normalizedType;
-    if (name) where.name = Like(`%${name}%`);
-    if (permission) where.permission = Like(`%${permission}%`);
+    if (name) where.name = { contains: name };
+    if (permission) where.permission = { contains: permission };
 
-    const [result, total] = await this.authRepository.findAndCount({
-      where,
-      skip: (pageNum - 1) * pageSize,
-      take: pageSize,
-      order: { sort: 'ASC', createTime: 'DESC' },
-    });
+    // findMany + count 替代 findAndCount
+    const [result, total] = await Promise.all([
+      this.prisma.auth.findMany({
+        where,
+        skip: (pageNum - 1) * pageSize,
+        take: pageSize,
+        orderBy: [{ sort: 'asc' }, { createTime: 'desc' }],
+      }),
+      this.prisma.auth.count({ where }),
+    ]);
 
     // 如果没有数据，返回空数组
     if (!result || result.length === 0) {

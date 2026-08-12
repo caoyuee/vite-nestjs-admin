@@ -54,6 +54,10 @@ export const updateSystemUser = (data: Partial<SystemUser.UpdateUser>) => {
 export const deleteSystemUser = (id: number | string) => {
   return http.delete<void>(PORT1 + `/users/${id}`);
 };
+// 更新当前登录用户资料（个人中心）
+export const updateProfile = (data: SystemUser.UpdateProfile) => {
+  return http.put<void>(PORT1 + `/users/me`, data);
+};
 
 //角色列表
 export const getRoleList = (params: Role.QueryRole) => {

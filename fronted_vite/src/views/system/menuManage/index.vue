@@ -32,7 +32,7 @@ import { getAllMenuList, addMenu, editMenu, delMenu } from '@/api/modules/system
 import { useHandleData } from "@/hooks/useHandleData";
 import type { Menu } from "@/api/interface";
 import type { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import MenuDrawer from "@/views/system/menuMange/components/MenuDrawer.vue";
+import MenuDrawer from "@/views/system/menuManage/components/MenuDrawer.vue";
 // ProTable 实例
 const proTable = ref<ProTableInstance>();
 

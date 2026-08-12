@@ -28,7 +28,7 @@
 | 子项目 | 目录 | 技术栈 | 说明 |
 | --- | --- | --- | --- |
 | 前端 | `fronted_vite/` | Vue 3、Vite/rolldown-vite、Pinia、Element Plus、Vue Router、Axios、ECharts | 管理后台界面 |
-| 后端 | `backend_nestjs/` | NestJS 11、TypeORM、MySQL、Redis、JWT、Swagger、Winston | RESTful API 服务 |
+| 后端 | `backend_nestjs/` | NestJS 11、Prisma 7、MySQL、Redis、JWT、Swagger、Winston | RESTful API 服务 |
 
 ## 工作方式
 
@@ -56,7 +56,7 @@
 
 - `src/common/`：装饰器、过滤器、守卫、拦截器、公共服务。
 - `src/config/`：数据库、JWT、Redis、上传等配置。
-- `src/entities/`：TypeORM 实体。
+- `src/generated/prisma/`：Prisma 生成的客户端（gitignore，由 `prisma generate` 生成）。
 - `src/modules/`：业务模块，每个模块保持 controller/service/dto/module 边界。
 - `src/utils/`：通用工具函数。
 
@@ -148,7 +148,10 @@
 - 常规模块结构为 `dto/`、`*.controller.ts`、`*.service.ts`、`*.module.ts`。
 - Controller 只处理路由、参数、认证和 Swagger 描述；业务逻辑放 Service。
 - DTO 使用 `class-validator` 和 Swagger 装饰器描述输入。
-- 实体放在 `src/entities/`，字段类型要和数据库语义一致。
+- `prisma/schema.prisma` 是数据库 schema 的唯一来源；生成的客户端在 `src/generated/prisma/`（gitignore，由 `prisma generate` 生成）。
+- 数据库访问统一通过 `PrismaService`（全局模块）注入，不使用 Repository。
+- 软删除：查询必须带 `deleteTime: null` 过滤，删除用 `updateMany` 置 `deleteTime`。
+- simple-array 列（如 roles、useMenus）用 `parseCsvArray`/`toCsvArray` 双向转换，对外接口仍返回数组。
 - 公开接口必须显式使用 `@Public()`。
 - 当前用户必须通过 JWT 和 `@CurrentUser()` 获取，避免信任前端传入的用户 ID。
 - 异常使用 NestJS 标准异常类，由全局过滤器统一转换为 `{ code, message, data }`。
@@ -191,6 +194,8 @@ pnpm build
 ```
 
 当前脚本已经把检查接入 `dev`、`start`、`start:dev` 和 `build`。修改脚本时不得移除这些检查。
+
+数据库 schema 变更流程：改 `prisma/schema.prisma` 后运行 `pnpm prisma:push`（推送 schema）与 `pnpm prisma:generate`（重新生成客户端），无需维护 SQL 迁移文件。
 
 ## 测试要求
 

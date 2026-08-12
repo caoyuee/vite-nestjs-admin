@@ -2,88 +2,35 @@
  * 日志控制器
  *
  * 【业务说明】
- * 提供日志查询和清理的 API 接口
+ * 提供日志查询和清理的 API 接口：
+ * - 系统日志（文件日志）：查询与清理
+ * - 登录日志（login_log）：查询与清空
+ * - 操作日志（operation_log）：查询与清空
  *
- * 【类比前端】
- * 这些接口对应日志管理页面：
- * - 日志列表展示
- * - 日志筛选
- * - 日志清理
+ * 【路由分组】
+ * 统一前缀 `/api/system/logs`，符合接口契约中的日志分组。
  */
 
-import { Controller, Get, Delete, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Delete,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { LogService } from './log.service';
 import { LogQueryDto } from './dto/log-query.dto';
 import { ClearLogDto } from './dto/clear-log.dto';
+import { LoginLogQueryDto } from './dto/login-log-query.dto';
+import { OperationLogQueryDto } from './dto/operation-log-query.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 
 /**
- * 日志控制器类
- *
- * @ApiTags('日志') - Swagger 文档分组
- * @Controller('api/system/user') - 路由前缀
- */
-@ApiTags('日志')
-@Controller('api/system/user')
-@UseGuards(JwtAuthGuard)
-@ApiBearerAuth()
-export class LogController {
-  /**
-   * 构造函数 - 依赖注入日志服务
-   */
-  constructor(private readonly logService: LogService) {}
-
-  /**
-   * 获取系统日志
-   *
-   * @Get('logs') - 路由：GET /api/system/user/logs
-   *
-   * 【业务场景】
-   * 管理员查看系统运行日志
-   * 支持按时间范围、日志级别、关键字筛选
-   */
-  @Get('logs')
-  @ApiOperation({ summary: '获取系统日志' })
-  getLogs(@Query() query: LogQueryDto) {
-    const result = this.logService.getLogs(query);
-    return {
-      code: 200,
-      message: '获取成功',
-      data: result,
-    };
-  }
-
-  /**
-   * 清空日志
-   *
-   * @Delete('logs') - 路由：DELETE /api/system/user/logs
-   *
-   * 【业务场景】
-   * 清理过期的日志文件，释放磁盘空间
-   * 可以按时间范围、日志级别、关键字筛选要清理的日志
-   *
-   * 【安全说明】
-   * 只有管理员才能执行此操作
-   *
-   * @param _user - 当前用户（用于权限验证，这里未使用）
-   */
-  @Delete('logs')
-  @ApiOperation({ summary: '清空日志' })
-  clearLogs(@Query() query: ClearLogDto, @CurrentUser() _user: JwtPayload) {
-    const result = this.logService.clearLogs(query);
-    return {
-      code: 200,
-      message: `成功清理 ${result.deletedCount} 个日志文件`,
-      data: result,
-    };
-  }
-}
-
-/**
- * 语义化日志控制器
+ * 日志控制器
  *
  * @class SystemLogController
  * @description 按统一接口契约暴露 `/api/system/logs` 日志接口。
@@ -101,7 +48,7 @@ export class SystemLogController {
   constructor(private readonly logService: LogService) {}
 
   /**
-   * 获取系统日志
+   * 获取系统日志（文件日志）
    */
   @Get()
   @ApiOperation({ summary: '获取系统日志' })
@@ -115,16 +62,75 @@ export class SystemLogController {
   }
 
   /**
-   * 清空系统日志
+   * 清空系统日志（文件日志）
    */
   @Delete()
-  @ApiOperation({ summary: '清空日志' })
+  @OperationLog('系统日志')
+  @ApiOperation({ summary: '清空系统日志' })
   clearLogs(@Query() query: ClearLogDto, @CurrentUser() _user: JwtPayload) {
     const result = this.logService.clearLogs(query);
     return {
       code: 200,
       message: `成功清理 ${result.deletedCount} 个日志文件`,
       data: result,
+    };
+  }
+
+  /**
+   * 分页查询登录日志
+   */
+  @Get('login')
+  @ApiOperation({ summary: '分页查询登录日志' })
+  async getLoginLogs(@Query() query: LoginLogQueryDto) {
+    const result = await this.logService.getLoginLogs(query);
+    return {
+      code: 200,
+      message: '获取成功',
+      data: result,
+    };
+  }
+
+  /**
+   * 清空登录日志
+   */
+  @Delete('login')
+  @OperationLog('登录日志')
+  @ApiOperation({ summary: '清空登录日志' })
+  async clearLoginLogs(@CurrentUser() _user: JwtPayload) {
+    await this.logService.clearLoginLogs();
+    return {
+      code: 200,
+      message: '清空成功',
+      data: null,
+    };
+  }
+
+  /**
+   * 分页查询操作日志
+   */
+  @Get('operation')
+  @ApiOperation({ summary: '分页查询操作日志' })
+  async getOperationLogs(@Query() query: OperationLogQueryDto) {
+    const result = await this.logService.getOperationLogs(query);
+    return {
+      code: 200,
+      message: '获取成功',
+      data: result,
+    };
+  }
+
+  /**
+   * 清空操作日志
+   */
+  @Delete('operation')
+  @OperationLog('操作日志')
+  @ApiOperation({ summary: '清空操作日志' })
+  async clearOperationLogs(@CurrentUser() _user: JwtPayload) {
+    await this.logService.clearOperationLogs();
+    return {
+      code: 200,
+      message: '清空成功',
+      data: null,
     };
   }
 }

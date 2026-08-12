@@ -16,8 +16,7 @@
  */
 
 import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
@@ -38,8 +37,9 @@ import { DepartmentModule } from './modules/department/department.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { HttpLoggingInterceptor } from './common/interceptors/http-logging.interceptor';
+import { OperationLogInterceptor } from './common/interceptors/operation-log.interceptor';
 import { WinstonLoggerService } from './common/services/logger.service';
-import { getDatabaseConfig } from './config/database.config';
+import { PrismaModule } from './common/prisma.module';
 
 /**
  * 应用根模块
@@ -63,13 +63,9 @@ import { getDatabaseConfig } from './config/database.config';
       envFilePath: ['.env.development', '.env.production'],
     }),
 
-    // TypeOrmModule: 数据库连接模块
-    // forRootAsync: 异步配置方式，可以注入 ConfigService 读取环境变量
-    TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
-      useFactory: getDatabaseConfig, // 数据库配置工厂函数
-      inject: [ConfigService], // 注入配置服务
-    }),
+    // PrismaModule: 数据库访问模块（全局）
+    // 使用 @prisma/adapter-mariadb 驱动适配器连接 MySQL
+    PrismaModule,
 
     // ServeStaticModule: 静态文件服务模块
     // 类似于 Express 的 express.static 或 Vite 的 public 目录
@@ -112,6 +108,12 @@ import { getDatabaseConfig } from './config/database.config';
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
+    },
+    // 全局操作日志拦截器
+    // 仅在带 @OperationLog 元数据的方法上记录操作日志（写操作）
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: OperationLogInterceptor,
     },
   ],
 })

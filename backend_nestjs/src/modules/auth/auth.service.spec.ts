@@ -2,16 +2,17 @@ import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import Redis from 'ioredis';
-import { Repository } from 'typeorm';
 import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
-import { User } from '../../entities/user.entity';
+import { PrismaService } from '../../common/services/prisma.service';
 
 describe('AuthService captcha login', () => {
   const createService = () => {
-    const userRepository = {
-      findOne: jest.fn(),
-    } satisfies Pick<Repository<User>, 'findOne'>;
+    const prisma = {
+      user: {
+        findFirst: jest.fn(),
+      },
+    } satisfies Pick<PrismaService, 'user'>;
     const jwtService = {
       sign: jest.fn(() => 'token-value'),
     } satisfies Pick<JwtService, 'sign'>;
@@ -22,17 +23,17 @@ describe('AuthService captcha login', () => {
     };
     const captchaService = new CaptchaService(() => 'A7K9');
     const service = new AuthService(
-      userRepository as unknown as Repository<User>,
+      prisma as unknown as PrismaService,
       jwtService as unknown as JwtService,
       redis as unknown as Redis,
       captchaService,
     );
 
-    return { service, userRepository, jwtService, redis, captchaService };
+    return { service, prisma, jwtService, redis, captchaService };
   };
 
   it('rejects login before querying user when captcha is invalid', async () => {
-    const { service, userRepository } = createService();
+    const { service, prisma } = createService();
 
     await expect(
       service.login({
@@ -42,18 +43,18 @@ describe('AuthService captcha login', () => {
         captchaCode: 'wrong',
       }),
     ).rejects.toThrow(UnauthorizedException);
-    expect(userRepository.findOne).not.toHaveBeenCalled();
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
   });
 
   it('logs in with a valid captcha and invalidates the captcha after use', async () => {
-    const { service, userRepository, jwtService, redis, captchaService } =
+    const { service, prisma, jwtService, redis, captchaService } =
       createService();
     const captcha = captchaService.generateCaptcha();
-    userRepository.findOne.mockResolvedValue({
+    prisma.user.findFirst.mockResolvedValue({
       id: 1,
       username: 'admin',
       password: bcrypt.hashSync('123456', 10),
-      roles: ['1'],
+      roles: '1',
     });
 
     const result = await service.login({
