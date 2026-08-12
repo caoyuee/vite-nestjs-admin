@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { NoticeService } from './notice.service';
 
@@ -96,8 +96,29 @@ describe('NoticeService', () => {
     prisma.notice.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.updateStatus(1, { status: 2 }, currentUser),
+      service.updateStatus(1, 2, currentUser),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('writes publisher info when publishing via updateStatus', async () => {
+    prisma.notice.findFirst.mockResolvedValueOnce({ id: 1, title: '公告', status: 0 });
+    prisma.user.findFirst.mockResolvedValueOnce({ id: 1, name: '张三' });
+    prisma.notice.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.updateStatus(1, 1, currentUser);
+
+    expect(result.code).toBe(200);
+    expect(prisma.notice.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 1, deleteTime: null },
+        data: expect.objectContaining({
+          status: 1,
+          publisherId: 1,
+          publisherName: '张三',
+          publishTime: expect.any(Date),
+        }),
+      }),
+    );
   });
 
   it('soft-deletes a notice', async () => {
