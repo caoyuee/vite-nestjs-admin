@@ -77,7 +77,22 @@ export class UserService {
   }
 
   /**
-   * 为用户列表补充部门名称
+   * 校验岗位存在
+   */
+  private async ensurePostExists(postId: number) {
+    const post = await this.prisma.post.findFirst({
+      where: { id: postId, deleteTime: null },
+    });
+
+    if (!post) {
+      throw new BadRequestException('岗位不存在');
+    }
+
+    return post;
+  }
+
+  /**
+   * 为用户列表补充部门名称与岗位名称
    */
   private async appendDepartmentNames(users: User[]) {
     const departmentIds = Array.from(
@@ -88,15 +103,30 @@ export class UserService {
       ),
     );
 
+    const postIds = Array.from(
+      new Set(
+        users
+          .map((user) => user.postId)
+          .filter((id): id is number => typeof id === 'number'),
+      ),
+    );
+
     const departments =
       departmentIds.length > 0
         ? await this.prisma.department.findMany({
             where: { id: { in: departmentIds }, deleteTime: null },
           })
         : [];
+    const posts =
+      postIds.length > 0
+        ? await this.prisma.post.findMany({
+            where: { id: { in: postIds }, deleteTime: null },
+          })
+        : [];
     const departmentNameMap = new Map(
       departments.map((department) => [department.id, department.name]),
     );
+    const postNameMap = new Map(posts.map((post) => [post.id, post.name]));
 
     return users.map((user) => {
       const { password: _password, ...userWithoutPassword } = user;
@@ -107,6 +137,10 @@ export class UserService {
         departmentName:
           user.departmentId !== null && user.departmentId !== undefined
             ? (departmentNameMap.get(user.departmentId) ?? '未分配')
+            : '未分配',
+        postName:
+          user.postId !== null && user.postId !== undefined
+            ? (postNameMap.get(user.postId) ?? '未分配')
             : '未分配',
       };
     });
@@ -135,6 +169,15 @@ export class UserService {
       throw new NotFoundException('用户不存在');
     }
 
+    // 查询岗位名称（若有）
+    let postName = '未分配';
+    if (user.postId !== null && user.postId !== undefined) {
+      const post = await this.prisma.post.findFirst({
+        where: { id: user.postId, deleteTime: null },
+      });
+      postName = post?.name ?? '未分配';
+    }
+
     // 解构赋值，排除密码字段
     // _password 使用下划线前缀表示未使用的变量
     const { password: _password, ...userInfo } = user;
@@ -146,6 +189,7 @@ export class UserService {
         ...userInfo,
         // roles 列存逗号分隔字符串，对外 API 需还原为数组
         roles: parseCsvArray(user.roles),
+        postName,
       },
     };
   }
@@ -176,6 +220,9 @@ export class UserService {
 
     await this.ensureDepartmentExists(createUserDto.departmentId);
 
+    if (createUserDto.postId !== undefined) {
+      await this.ensurePostExists(createUserDto.postId);
+    }
     // 步骤 2：加密密码
     // bcrypt 是一个密码加密库
     // hashSync(明文密码, 盐轮数) 返回加密后的密码
@@ -195,6 +242,7 @@ export class UserService {
         email: createUserDto.email ?? null,
         phone: createUserDto.phone ?? null,
         avatar: createUserDto.avatar ?? null,
+        postId: createUserDto.postId ?? null,
         password,
         // roles 列存逗号分隔字符串，空时存 ''，读取时 parseCsvArray('') 得到 []
         roles:
@@ -247,6 +295,10 @@ export class UserService {
     if (updateUserDto.departmentId !== undefined) {
       await this.ensureDepartmentExists(updateUserDto.departmentId);
       updateData.departmentId = updateUserDto.departmentId;
+    }
+    if (updateUserDto.postId !== undefined) {
+      await this.ensurePostExists(updateUserDto.postId);
+      updateData.postId = updateUserDto.postId;
     }
     if (updateUserDto.roles !== undefined)
       updateData.roles = toCsvArray(updateUserDto.roles);

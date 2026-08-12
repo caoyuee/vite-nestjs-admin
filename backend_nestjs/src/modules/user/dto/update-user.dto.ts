@@ -116,4 +116,14 @@ export class UpdateUserDto {
   @IsOptional()
   @IsArray()
   roles?: string[];
+
+  /**
+   * 岗位 ID（可选）
+   */
+  @ApiPropertyOptional({ description: '岗位ID' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: '岗位ID必须是整数' })
+  @Min(1, { message: '请选择岗位' })
+  postId?: number;
 }

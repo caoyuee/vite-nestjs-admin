@@ -145,4 +145,16 @@ export class CreateUserDto {
   @IsOptional()
   @IsArray()
   roles?: string[];
+
+  /**
+   * 岗位 ID（可选）
+   *
+   * 用户可选绑定一个岗位（单岗位），岗位需存在。
+   */
+  @ApiPropertyOptional({ description: '岗位ID' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: '岗位ID必须是整数' })
+  @Min(1, { message: '请选择岗位' })
+  postId?: number;
 }

@@ -16,6 +16,10 @@ const createPrisma = () => ({
     findFirst: jest.fn(),
     findMany: jest.fn(),
   },
+  post: {
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+  },
 });
 
 describe('UserService', () => {
@@ -94,5 +98,52 @@ describe('UserService', () => {
       }),
     ]);
     expect(result.data.list[0]).not.toHaveProperty('password');
+  });
+
+  it('returns postName in the user list', async () => {
+    prisma.user.findMany.mockResolvedValue([
+      {
+        id: 2,
+        username: 'wangwu',
+        password: 'hashed',
+        name: '王五',
+        departmentId: 1,
+        postId: 3,
+        roles: '',
+      },
+    ]);
+    prisma.user.count.mockResolvedValue(1);
+    prisma.department.findMany.mockResolvedValue([{ id: 1, name: '研发部' }]);
+    prisma.post.findMany.mockResolvedValue([{ id: 3, name: '工程师' }]);
+
+    const result = await service.getUserList({ pageNum: 1, pageSize: 10 });
+
+    expect(result.data.list).toEqual([
+      expect.objectContaining({ id: 2, postId: 3, postName: '工程师' }),
+    ]);
+  });
+
+  it('saves postId when creating a user', async () => {
+    prisma.user.findFirst.mockResolvedValueOnce(null);
+    prisma.department.findFirst.mockResolvedValueOnce({ id: 1, name: '研发部' });
+    prisma.post.findFirst.mockResolvedValueOnce({ id: 3, name: '工程师' });
+    prisma.user.create.mockResolvedValue({ id: 1 });
+
+    await service.createUser({
+      name: '王五',
+      username: 'wangwu',
+      password: '123456',
+      departmentId: 1,
+      postId: 3,
+    });
+
+    expect(prisma.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          departmentId: 1,
+          postId: 3,
+        }),
+      }),
+    );
   });
 });
