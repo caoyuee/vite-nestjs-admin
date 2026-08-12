@@ -119,11 +119,13 @@ export class UpdateUserDto {
 
   /**
    * 岗位 ID（可选）
+   *
+   * 传 null 表示解绑岗位，传数字表示绑定岗位。
    */
   @ApiPropertyOptional({ description: '岗位ID' })
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: '岗位ID必须是整数' })
   @Min(1, { message: '请选择岗位' })
-  postId?: number;
+  postId?: number | null;
 }

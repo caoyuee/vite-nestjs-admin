@@ -297,8 +297,13 @@ export class UserService {
       updateData.departmentId = updateUserDto.departmentId;
     }
     if (updateUserDto.postId !== undefined) {
-      await this.ensurePostExists(updateUserDto.postId);
-      updateData.postId = updateUserDto.postId;
+      // postId 为 null 表示解绑岗位，否则校验岗位存在后绑定
+      if (updateUserDto.postId === null) {
+        updateData.postId = null;
+      } else {
+        await this.ensurePostExists(updateUserDto.postId);
+        updateData.postId = updateUserDto.postId;
+      }
     }
     if (updateUserDto.roles !== undefined)
       updateData.roles = toCsvArray(updateUserDto.roles);
