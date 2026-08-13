@@ -7,7 +7,7 @@
       </el-form-item>
       <el-form-item label="配置键" prop="configKey">
         <el-input v-model="drawerProps.row!.configKey" placeholder="请填写配置键" clearable
-          :disabled="drawerProps.row!.isBuiltin" />
+          :disabled="drawerProps.title === '编辑' && drawerProps.row!.isBuiltin" />
       </el-form-item>
       <el-form-item label="配置值" prop="configValue">
         <el-input v-model="drawerProps.row!.configValue" placeholder="请填写配置值" clearable></el-input>
