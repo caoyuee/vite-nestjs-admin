@@ -186,12 +186,45 @@ describe('ConfigService', () => {
   });
 
   it('rejects editing builtin configKey', async () => {
-    prisma.config.findFirst
-      .mockResolvedValueOnce({ id: 1, configKey: 'sys_name', isBuiltin: true })
-      .mockResolvedValueOnce(null);
+    prisma.config.findFirst.mockResolvedValueOnce({
+      id: 1,
+      configKey: 'sys_name',
+      isBuiltin: true,
+    });
 
     await expect(
       service.updateConfig(1, { configKey: 'new_key' }),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.config.findFirst).toHaveBeenCalledTimes(1);
+  });
+
+  it('validates value against existing type when only value changes', async () => {
+    prisma.config.findFirst.mockResolvedValueOnce({
+      id: 1,
+      name: '超时',
+      configKey: 'timeout',
+      configValue: '30',
+      configType: 'number',
+      isBuiltin: false,
+    });
+
+    await expect(
+      service.updateConfig(1, { configValue: 'abc' }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('validates value when only type changes', async () => {
+    prisma.config.findFirst.mockResolvedValueOnce({
+      id: 1,
+      name: '调试',
+      configKey: 'debug',
+      configValue: 'abc',
+      configType: 'string',
+      isBuiltin: false,
+    });
+
+    await expect(
+      service.updateConfig(1, { configType: 'number' }),
     ).rejects.toThrow(BadRequestException);
   });
 });

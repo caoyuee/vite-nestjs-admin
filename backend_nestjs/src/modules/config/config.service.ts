@@ -140,14 +140,15 @@ export class ConfigService {
       await this.assertKeyAvailable(updateConfigDto.configKey, id);
     }
 
-    // 若更新了值或类型，校验值匹配类型
+    // 若更新了值或类型，用生效类型校验值匹配（有效类型优先取本次传入，否则用原类型）
+    const effectiveType = updateConfigDto.configType ?? config.configType;
     if (
-      updateConfigDto.configValue !== undefined &&
+      updateConfigDto.configValue !== undefined ||
       updateConfigDto.configType !== undefined
     ) {
       this.assertValueMatchesType(
-        updateConfigDto.configValue,
-        updateConfigDto.configType,
+        updateConfigDto.configValue ?? config.configValue,
+        effectiveType,
       );
     }
 
@@ -218,6 +219,7 @@ export class ConfigService {
    *
    * 仅返回启用（status=1）且未删除的配置；禁用/删除/不存在返回 null。
    * 返回值按 configType 解析：string/number/boolean/json。
+   * json 类型解析失败（历史脏数据）时防御性返回 null，不向上抛异常。
    */
   async getValue(
     configKey: string,
@@ -260,18 +262,24 @@ export class ConfigService {
 
   /**
    * 按类型解析配置值
+   *
+   * json 类型在解析失败时防御性返回 null，避免历史脏数据导致读取抛异常
    */
   private parseValue(
     value: string,
     type: string,
-  ): string | number | boolean | object {
+  ): string | number | boolean | object | null {
     switch (type) {
       case 'number':
         return Number(value);
       case 'boolean':
         return value === 'true' || value === '1';
       case 'json':
-        return JSON.parse(value) as object;
+        try {
+          return JSON.parse(value) as object;
+        } catch {
+          return null;
+        }
       default:
         return value;
     }
