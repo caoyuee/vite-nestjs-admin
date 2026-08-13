@@ -66,7 +66,7 @@ describe('NoticeService', () => {
     expect(result.code).toBe(200);
     expect(prisma.notice.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 1, deleteTime: null },
+        where: { id: 1, status: 1, deleteTime: null },
         data: expect.objectContaining({ viewCount: { increment: 1 } }),
       }),
     );

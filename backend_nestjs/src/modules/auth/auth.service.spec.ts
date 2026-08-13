@@ -22,14 +22,18 @@ describe('AuthService captcha login', () => {
       get: jest.fn(),
     };
     const captchaService = new CaptchaService(() => 'A7K9');
+    const logService = {
+      recordLoginLog: jest.fn(),
+    };
     const service = new AuthService(
       prisma as unknown as PrismaService,
       jwtService as unknown as JwtService,
       redis as unknown as Redis,
       captchaService,
+      logService as never,
     );
 
-    return { service, prisma, jwtService, redis, captchaService };
+    return { service, prisma, jwtService, redis, captchaService, logService };
   };
 
   it('rejects login before querying user when captcha is invalid', async () => {
