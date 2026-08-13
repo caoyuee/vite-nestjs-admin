@@ -79,7 +79,6 @@ const handleToggle = async (row: Task.CronTask, val: string | number | boolean) 
 const handleViewLogs = (row: Task.CronTask) => {
   selectedTask.value = row;
   logTableRef.value?.reset?.();
-  logTableRef.value?.getTableList?.();
 };
 
 const getLogList = (params: SearchParam) => {
