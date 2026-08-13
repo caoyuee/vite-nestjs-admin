@@ -83,7 +83,10 @@ export class TaskCleanerService {
   }
 
   /**
-   * 清理过期临时文件（每天 4 点）
+   * 扫描上传目录中超过保留期的文件（每天 4 点）
+   *
+   * 注意：resource/upload 为永久上传存储（头像、公告图片等），
+   * 且本模块无孤儿文件判定机制，因此仅统计不删除，避免误删在用数据。
    */
   @Cron(CronExpression.EVERY_DAY_AT_4AM, { name: 'clean_temp_file' })
   async cleanTempFile() {
@@ -95,7 +98,7 @@ export class TaskCleanerService {
       if (!fs.existsSync(UPLOAD_ROOT)) {
         return '上传目录不存在，跳过';
       }
-      let removed = 0;
+      let expired = 0;
       const walk = (dir: string) => {
         const entries = fs.readdirSync(dir, { withFileTypes: true });
         for (const entry of entries) {
@@ -105,14 +108,13 @@ export class TaskCleanerService {
           } else {
             const stat = fs.statSync(full);
             if (stat.mtimeMs < cutoff) {
-              fs.unlinkSync(full);
-              removed++;
+              expired++;
             }
           }
         }
       };
       walk(UPLOAD_ROOT);
-      return `已清理 ${removed} 个过期文件`;
+      return `扫描完成：上传目录中 ${expired} 个文件超过 ${TEMP_FILE_RETENTION_DAYS} 天（未删除，需人工确认孤儿）`;
     });
   }
 
