@@ -1,0 +1,172 @@
+/**
+ * @file task-cleaner.service.ts
+ * @description 定时清理服务 - 内置清理类定时任务
+ *
+ * 【启停机制】
+ * 每个任务执行前读取 cron_task.status：
+ * - 启用（status=1）:执行清理并写执行日志
+ * - 停用（status=0）:跳过执行，仅记录"任务已停用"日志
+ *
+ * 【保留期】
+ * - 操作日志/登录日志：保留 30 天
+ * - 临时文件：resource/upload 下超过 7 天的文件
+ */
+
+import { Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import * as fs from 'fs';
+import * as path from 'path';
+import { PrismaService } from '../../common/services/prisma.service';
+import { TaskService } from './task.service';
+
+/** 操作日志/登录日志保留天数 */
+const LOG_RETENTION_DAYS = 30;
+/** 临时文件保留天数 */
+const TEMP_FILE_RETENTION_DAYS = 7;
+/** 上传文件根目录 */
+const UPLOAD_ROOT = path.join(process.cwd(), 'resource', 'upload');
+
+/**
+ * 定时清理服务
+ */
+@Injectable()
+export class TaskCleanerService {
+  private readonly logger = new Logger(TaskCleanerService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly taskService: TaskService,
+  ) {}
+
+  /**
+   * 清理过期操作日志（每天 2 点）
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_2AM, { name: 'clean_operation_log' })
+  async cleanOperationLog() {
+    const taskKey = 'clean_operation_log';
+    const startTime = new Date();
+    await this.runCleanTask(
+      taskKey,
+      '清理过期操作日志',
+      startTime,
+      async () => {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - LOG_RETENTION_DAYS);
+        const result = await this.prisma.operationLog.deleteMany({
+          where: { createTime: { lt: cutoff } },
+        });
+        return `已清理 ${result.count} 条过期操作日志`;
+      },
+    );
+  }
+
+  /**
+   * 清理过期登录日志（每天 3 点）
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_3AM, { name: 'clean_login_log' })
+  async cleanLoginLog() {
+    const taskKey = 'clean_login_log';
+    const startTime = new Date();
+    await this.runCleanTask(
+      taskKey,
+      '清理过期登录日志',
+      startTime,
+      async () => {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - LOG_RETENTION_DAYS);
+        const result = await this.prisma.loginLog.deleteMany({
+          where: { createTime: { lt: cutoff } },
+        });
+        return `已清理 ${result.count} 条过期登录日志`;
+      },
+    );
+  }
+
+  /**
+   * 清理过期临时文件（每天 4 点）
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_4AM, { name: 'clean_temp_file' })
+  async cleanTempFile() {
+    const taskKey = 'clean_temp_file';
+    const startTime = new Date();
+    await this.runCleanTask(taskKey, '清理过期临时文件', startTime, () => {
+      const cutoff =
+        Date.now() - TEMP_FILE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+      if (!fs.existsSync(UPLOAD_ROOT)) {
+        return '上传目录不存在，跳过';
+      }
+      let removed = 0;
+      const walk = (dir: string) => {
+        const entries = fs.readdirSync(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walk(full);
+          } else {
+            const stat = fs.statSync(full);
+            if (stat.mtimeMs < cutoff) {
+              fs.unlinkSync(full);
+              removed++;
+            }
+          }
+        }
+      };
+      walk(UPLOAD_ROOT);
+      return `已清理 ${removed} 个过期文件`;
+    });
+  }
+
+  /**
+   * 通用清理执行器：检查任务状态、执行、写日志
+   */
+  private async runCleanTask(
+    taskKey: string,
+    taskName: string,
+    startTime: Date,
+    action: () => string | Promise<string>,
+  ) {
+    const task = await this.taskService.findByKey(taskKey);
+    const endTime = new Date();
+    const duration = endTime.getTime() - startTime.getTime();
+
+    // 任务未注册或已停用：跳过执行
+    if (!task || task.status !== 1) {
+      await this.taskService.recordLog({
+        taskKey,
+        taskName,
+        startTime,
+        endTime,
+        duration,
+        status: 0,
+        message: task ? '任务已停用，跳过执行' : '任务未注册，跳过执行',
+      });
+      this.logger.warn(`[${taskName}] 已停用或未注册，跳过`);
+      return;
+    }
+
+    try {
+      const message = await action();
+      await this.taskService.recordLog({
+        taskKey,
+        taskName,
+        startTime,
+        endTime: new Date(),
+        duration: new Date().getTime() - startTime.getTime(),
+        status: 1,
+        message,
+      });
+      this.logger.log(`[${taskName}] ${message}`);
+    } catch (err) {
+      await this.taskService.recordLog({
+        taskKey,
+        taskName,
+        startTime,
+        endTime: new Date(),
+        duration: new Date().getTime() - startTime.getTime(),
+        status: 0,
+        message: err instanceof Error ? err.message : '执行失败',
+      });
+      this.logger.error(`[${taskName}] 执行失败: ${String(err)}`);
+    }
+  }
+}
