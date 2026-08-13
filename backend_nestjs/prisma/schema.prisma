@@ -219,3 +219,31 @@ model DictData {
 
   @@map("dict_data")
 }
+
+model CronTask {
+  id          Int       @id @default(autoincrement())
+  taskKey     String    @unique @db.VarChar(100)
+  taskName    String    @db.VarChar(100)
+  cron        String    @db.VarChar(100)
+  status      Int       @default(1)
+  description String?   @db.VarChar(500)
+  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("cron_task")
+}
+
+model CronLog {
+  id         Int       @id @default(autoincrement())
+  taskKey    String    @db.VarChar(100)
+  taskName   String    @db.VarChar(100)
+  startTime  DateTime  @db.DateTime(6)
+  endTime    DateTime  @db.DateTime(6)
+  duration   Int
+  status     Int       @default(1)
+  message    String?   @db.VarChar(500)
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+
+  @@map("cron_log")
+}
