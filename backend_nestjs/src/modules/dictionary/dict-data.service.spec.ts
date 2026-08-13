@@ -74,6 +74,47 @@ describe('DictDataService', () => {
     );
   });
 
+  it('updates a dict data item with partial fields', async () => {
+    prisma.dictData.findFirst.mockResolvedValueOnce({
+      id: 1,
+      dictType: 'sys_user_sex',
+      label: '男',
+      value: '1',
+      tag: 'info',
+      sort: 1,
+      status: 1,
+    });
+    prisma.dictData.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.updateDictData(1, { label: '男士', sort: 5 });
+
+    expect(result.code).toBe(200);
+    expect(prisma.dictData.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 1, deleteTime: null },
+        data: expect.objectContaining({ label: '男士', sort: 5 }),
+      }),
+    );
+  });
+
+  it('throws NotFoundException when updating a missing item', async () => {
+    prisma.dictData.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.updateDictData(99, { label: 'x' }),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.dictData.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('throws BadRequestException when update affects zero rows', async () => {
+    prisma.dictData.findFirst.mockResolvedValueOnce({ id: 1, label: '男' });
+    prisma.dictData.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.updateDictData(1, { label: '男士' }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
   it('soft-deletes a dict data item', async () => {
     prisma.dictData.findFirst.mockResolvedValueOnce({ id: 1, label: '男' });
     prisma.dictData.updateMany.mockResolvedValue({ count: 1 });
