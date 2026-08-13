@@ -12,7 +12,7 @@
  * - 临时文件：resource/upload 下超过 7 天的文件
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -27,16 +27,63 @@ const TEMP_FILE_RETENTION_DAYS = 7;
 const UPLOAD_ROOT = path.join(process.cwd(), 'resource', 'upload');
 
 /**
+ * 内置任务定义
+ *
+ * cron 值与 @Cron 装饰器中的 CronExpression 保持一致：
+ * EVERY_DAY_AT_2AM='0 02 * * *'、EVERY_DAY_AT_3AM='0 03 * * *'、EVERY_DAY_AT_4AM='0 04 * * *'
+ */
+const BUILTIN_TASKS = [
+  {
+    taskKey: 'clean_operation_log',
+    taskName: '清理过期操作日志',
+    cron: '0 02 * * *',
+    description: '每天 2 点清理 30 天前的操作日志',
+  },
+  {
+    taskKey: 'clean_login_log',
+    taskName: '清理过期登录日志',
+    cron: '0 03 * * *',
+    description: '每天 3 点清理 30 天前的登录日志',
+  },
+  {
+    taskKey: 'clean_temp_file',
+    taskName: '清理过期临时文件',
+    cron: '0 04 * * *',
+    description: '每天 4 点扫描 7 天前的上传临时文件',
+  },
+];
+
+/**
  * 定时清理服务
  */
 @Injectable()
-export class TaskCleanerService {
+export class TaskCleanerService implements OnModuleInit {
   private readonly logger = new Logger(TaskCleanerService.name);
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly taskService: TaskService,
   ) {}
+
+  /**
+   * 应用启动时初始化内置任务种子数据
+   */
+  async onModuleInit() {
+    for (const task of BUILTIN_TASKS) {
+      await this.prisma.cronTask.upsert({
+        where: { taskKey: task.taskKey },
+        update: {},
+        create: {
+          taskKey: task.taskKey,
+          taskName: task.taskName,
+          cron: task.cron,
+          status: 1,
+          description: task.description,
+        },
+      });
+    }
+    this.logger.log(`已初始化 ${BUILTIN_TASKS.length} 个内置定时任务`);
+  }
 
   /**
    * 清理过期操作日志（每天 2 点）
