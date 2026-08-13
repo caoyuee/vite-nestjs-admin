@@ -82,7 +82,7 @@ model DictData {
 - `GET /` 列表分页
 - `GET /:id` 详情
 - `POST /` 创建(dictType 唯一校验)
-- `PUT /:id` 编辑(dictType 唯一校验排除自身)
+- `PUT /:id` 编辑(仅允许修改 name/status/remark;**dictType 编码创建后不可修改**,避免 DictData 孤儿数据)
 - `DELETE /:id` 删除(该类型下存在数据时 `BadRequestException('该字典类型下存在数据，不能删除')`)
 
 数据 `/api/system/dict-data`(`@UseGuards(JwtAuthGuard)`):
@@ -97,7 +97,7 @@ model DictData {
 
 ### Service
 
-- `DictTypeService`:类型 CRUD + dictType 唯一(含软删行,避免 P2002)+ 删除引用校验(`DictData` 存在未删除数据时拒绝)
+- `DictTypeService`:类型 CRUD + dictType 唯一(含软删行,避免 P2002)+ **dictType 编码不可修改** + 删除引用校验(`DictData` 存在未删除数据时拒绝)
 - `DictDataService`:数据 CRUD + label/value 非空校验(由 DTO 保证)+ 按类型读取
 
 ### 模块注册
