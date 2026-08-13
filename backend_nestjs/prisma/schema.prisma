@@ -81,21 +81,6 @@ model Department {
   @@map("department")
 }
 
-model Dictionary {
-  id         Int       @id @default(autoincrement())
-  sort       Int       @default(0)
-  name       String    @db.VarChar(255)
-  dictType   String    @db.VarChar(255)
-  label      String    @db.VarChar(255)
-  value      String    @db.VarChar(255)
-  tag        String    @db.VarChar(255)
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
-  deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
-
-  @@map("dictionary")
-}
-
 model Auth {
   id          Int       @id @default(autoincrement())
   sort        Int       @default(0)
@@ -205,4 +190,32 @@ model Config {
   deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("config")
+}
+
+model DictType {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(100)
+  dictType   String    @unique @db.VarChar(100)
+  status     Int       @default(1)
+  remark     String?   @db.VarChar(500)
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("dict_type")
+}
+
+model DictData {
+  id         Int       @id @default(autoincrement())
+  dictType   String    @db.VarChar(100)
+  label      String    @db.VarChar(100)
+  value      String    @db.VarChar(100)
+  tag        String    @default("info") @db.VarChar(20)
+  sort       Int       @default(0)
+  status     Int       @default(1)
+  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("dict_data")
 }
