@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Dictionary, Department, Post, Notice } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Dictionary, Department, Post, Notice, Config } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -209,4 +209,21 @@ export const getPublicNotices = (params: Notice.PublicQueryNotice) => {
 //用户端已发布公告详情
 export const getPublicNoticeDetail = (id: number | string) => {
   return http.get<Notice.NoticeItem>(PORT1 + `/notices/public/${id}`);
+};
+
+//系统参数列表
+export const getConfigList = (params: Config.QueryConfig) => {
+  return http.get<ResPage<Config.ConfigItem>>(PORT1 + `/configs`, params);
+};
+//新增配置
+export const addConfig = (data: Config.CreateConfig) => {
+  return http.post<void>(PORT1 + `/configs`, data);
+};
+//编辑配置
+export const editConfig = (data: Config.UpdateConfig) => {
+  return http.put<void>(PORT1 + `/configs/${data.id}`, data);
+};
+//删除配置
+export const delConfig = (id: number | string) => {
+  return http.delete<void>(PORT1 + `/configs/${id}`);
 };

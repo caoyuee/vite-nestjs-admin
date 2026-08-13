@@ -405,6 +405,39 @@ export namespace Notice {
   }
 }
 
+//系统参数配置模块
+export namespace Config {
+  export interface BaseConfig {
+    name: string;          // 配置名称
+    configKey: string;     // 配置键
+    configValue: string;   // 配置值
+    configType: string;    // 类型：string/number/boolean/json
+    isBuiltin: boolean;    // 是否内置
+    status: number;        // 状态：0=禁用 1=启用
+    remark?: string;       // 备注
+  }
+
+  export interface QueryConfig extends ReqPage {
+    name?: string;
+    configKey?: string;
+    configType?: string;
+    status?: number;
+    [key: string]: unknown;
+  }
+
+  export interface CreateConfig extends BaseConfig { }
+
+  export interface UpdateConfig extends Partial<BaseConfig> {
+    id: number;
+  }
+
+  export interface ConfigItem extends BaseConfig {
+    id: number;
+    createTime: Date | string;
+    updateTime: Date | null | string;
+  }
+}
+
 export namespace Auth {
   export interface AuthDataList {
     id: string;
