@@ -245,5 +245,6 @@ model CronLog {
   message    String?   @db.VarChar(500)
   createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
 
+  @@index([taskKey, createTime])
   @@map("cron_log")
 }
