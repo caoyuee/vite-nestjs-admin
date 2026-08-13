@@ -23,6 +23,8 @@ import { TaskService } from './task.service';
 const LOG_RETENTION_DAYS = 30;
 /** 临时文件保留天数 */
 const TEMP_FILE_RETENTION_DAYS = 7;
+/** 执行日志保留条数 */
+const LOG_KEEP_COUNT = 1000;
 /** 上传文件根目录 */
 const UPLOAD_ROOT = path.join(process.cwd(), 'resource', 'upload');
 
@@ -50,6 +52,12 @@ const BUILTIN_TASKS = [
     taskName: '清理过期临时文件',
     cron: '0 04 * * *',
     description: '每天 4 点扫描 7 天前的上传临时文件',
+  },
+  {
+    taskKey: 'clean_task_log',
+    taskName: '清理任务执行日志',
+    cron: '0 05 * * *',
+    description: '每天 5 点清理执行日志，仅保留最近 1000 条',
   },
 ];
 
@@ -163,6 +171,44 @@ export class TaskCleanerService implements OnModuleInit {
       walk(UPLOAD_ROOT);
       return `扫描完成：上传目录中 ${expired} 个文件超过 ${TEMP_FILE_RETENTION_DAYS} 天（未删除，需人工确认孤儿）`;
     });
+  }
+
+  /**
+   * 清理过期任务执行日志（每天 5 点）
+   *
+   * 保留最近 LOG_KEEP_COUNT 条执行日志，删除更早的记录，避免日志无限增长。
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_5AM, { name: 'clean_task_log' })
+  async cleanTaskLog() {
+    const taskKey = 'clean_task_log';
+    const startTime = new Date();
+    await this.runCleanTask(
+      taskKey,
+      '清理任务执行日志',
+      startTime,
+      async () => {
+        // 查询第 LOG_KEEP_COUNT 条之后的记录并删除
+        const keepIds = await this.prisma.cronLog.findMany({
+          orderBy: { createTime: 'desc' },
+          take: LOG_KEEP_COUNT,
+          select: { id: true },
+        });
+        const keepIdSet = new Set(keepIds.map((item) => item.id));
+        const allIds = await this.prisma.cronLog.findMany({
+          select: { id: true },
+        });
+        const deleteIds = allIds
+          .filter((item) => !keepIdSet.has(item.id))
+          .map((item) => item.id);
+        if (deleteIds.length === 0) {
+          return `执行日志无需清理（${LOG_KEEP_COUNT} 条以内）`;
+        }
+        const result = await this.prisma.cronLog.deleteMany({
+          where: { id: { in: deleteIds } },
+        });
+        return `已清理 ${result.count} 条过期执行日志`;
+      },
+    );
   }
 
   /**
