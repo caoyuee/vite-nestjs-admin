@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Dictionary, Department, Post, Notice, Config } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -119,27 +119,6 @@ export const clearOperationLogs = () => {
   return http.delete<void>(PORT1 + `/logs/operation`);
 };
 
-//字典列表
-export const getDictionaryList = (params: Dictionary.QueryDictionary) => {
-  return http.get<ResPage<Dictionary.DictionaryItem>>(PORT1 + `/dictionaries`, params);
-};
-//新增字典
-export const addDictionary = (data: Dictionary.CreateDictionary) => {
-  return http.post<void>(PORT1 + `/dictionaries`, data);
-};
-//编辑字典
-export const editDictionary = (data: Partial<Dictionary.UpdateDictionary>) => {
-  return http.put<void>(PORT1 + `/dictionaries/${data.id}`, data);
-};
-//删除字典
-export const delDictionary = (id: number | string) => {
-  return http.delete<void>(PORT1 + `/dictionaries/${id}`);
-};
-//按类型获取字典选项
-export const getDictionaryByType = (dictType: string) => {
-  return http.get<Dictionary.DictionaryItem[]>(PORT1 + `/dictionaries/type/${dictType}`);
-};
-
 //部门列表
 export const getDepartmentList = (params: Department.QueryDepartment) => {
   return http.get<ResPage<Department.DepartmentItem>>(PORT1 + `/departments`, params);
@@ -226,4 +205,42 @@ export const editConfig = (data: Config.UpdateConfig) => {
 //删除配置
 export const delConfig = (id: number | string) => {
   return http.delete<void>(PORT1 + `/configs/${id}`);
+};
+
+//字典类型列表
+export const getDictTypeList = (params: DictType.QueryDictType) => {
+  return http.get<ResPage<DictType.DictTypeItem>>(PORT1 + `/dict-types`, params);
+};
+//新增字典类型
+export const addDictType = (data: DictType.CreateDictType) => {
+  return http.post<void>(PORT1 + `/dict-types`, data);
+};
+//编辑字典类型
+export const editDictType = (data: DictType.UpdateDictType) => {
+  return http.put<void>(PORT1 + `/dict-types/${data.id}`, data);
+};
+//删除字典类型
+export const delDictType = (id: number | string) => {
+  return http.delete<void>(PORT1 + `/dict-types/${id}`);
+};
+
+//字典数据列表（按字典类型）
+export const getDictDataList = (params: DictData.QueryDictData) => {
+  return http.get<ResPage<DictData.DictDataItem>>(PORT1 + `/dict-data`, params);
+};
+//新增字典数据
+export const addDictData = (data: DictData.CreateDictData) => {
+  return http.post<void>(PORT1 + `/dict-data`, data);
+};
+//编辑字典数据
+export const editDictData = (data: DictData.UpdateDictData) => {
+  return http.put<void>(PORT1 + `/dict-data/${data.id}`, data);
+};
+//删除字典数据
+export const delDictData = (id: number | string) => {
+  return http.delete<void>(PORT1 + `/dict-data/${id}`);
+};
+//按类型读取启用状态的字典数据
+export const getDictDataByType = (dictType: string) => {
+  return http.get<DictData.DictDataItem[]>(PORT1 + `/dict-data/type/${dictType}`);
 };

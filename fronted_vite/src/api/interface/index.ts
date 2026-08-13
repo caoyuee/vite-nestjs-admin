@@ -274,36 +274,6 @@ export namespace Role {
   }
 }
 
-//字典管理模块
-export namespace Dictionary {
-  export interface BaseDictionary {
-    name: string;
-    dictType: string;
-    label: string;
-    value: string;
-    tag: string;
-    sort?: number;
-  }
-
-  export interface QueryDictionary extends ReqPage {
-    name?: string;
-    dictType?: string;
-    [key: string]: unknown;
-  }
-
-  export interface CreateDictionary extends BaseDictionary { }
-
-  export interface UpdateDictionary extends Partial<BaseDictionary> {
-    id: number;
-  }
-
-  export interface DictionaryItem extends BaseDictionary {
-    id: number;
-    createTime: Date | string;
-    updateTime: Date | null | string;
-  }
-}
-
 //部门管理模块
 export namespace Department {
   export interface BaseDepartment {
@@ -432,6 +402,67 @@ export namespace Config {
   }
 
   export interface ConfigItem extends BaseConfig {
+    id: number;
+    createTime: Date | string;
+    updateTime: Date | null | string;
+  }
+}
+
+//字典类型模块
+export namespace DictType {
+  export interface BaseDictType {
+    name: string;        // 类型名称
+    dictType: string;    // 类型编码
+    status: number;      // 状态：0=禁用 1=启用
+    remark?: string;     // 备注
+  }
+
+  export interface QueryDictType extends ReqPage {
+    name?: string;
+    dictType?: string;
+    status?: number;
+    [key: string]: unknown;
+  }
+
+  export interface CreateDictType extends BaseDictType { }
+
+  export interface UpdateDictType extends Partial<BaseDictType> {
+    id: number;
+  }
+
+  export interface DictTypeItem extends BaseDictType {
+    id: number;
+    createTime: Date | string;
+    updateTime: Date | null | string;
+  }
+}
+
+//字典数据模块
+export namespace DictData {
+  export interface BaseDictData {
+    dictType: string;    // 所属字典类型编码
+    label: string;       // 显示文本
+    value: string;       // 实际值
+    tag: string;         // 标签类型
+    sort: number;        // 排序
+    status: number;      // 状态：0=禁用 1=启用
+  }
+
+  export interface QueryDictData extends ReqPage {
+    dictType: string;    // 必填
+    label?: string;
+    value?: string;
+    status?: number;
+    [key: string]: unknown;
+  }
+
+  export interface CreateDictData extends BaseDictData { }
+
+  export interface UpdateDictData extends Partial<BaseDictData> {
+    id: number;
+  }
+
+  export interface DictDataItem extends BaseDictData {
     id: number;
     createTime: Date | string;
     updateTime: Date | null | string;
