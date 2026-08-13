@@ -78,11 +78,16 @@
 | 认证 | `/api/system/auth` |
 | 当前用户 | `/api/system/users/me` |
 | 用户账号 | `/api/system/users` |
+| 岗位 | `/api/system/posts` |
 | 菜单 | `/api/system/menus` |
 | 角色 | `/api/system/roles` |
 | 权限 | `/api/system/permissions` |
 | 日志 | `/api/system/logs` |
-| 字典 | `/api/system/dictionaries` |
+| 字典类型 | `/api/system/dict-types` |
+| 字典数据 | `/api/system/dict-data` |
+| 通知公告 | `/api/system/notices` |
+| 系统参数 | `/api/system/configs` |
+| 定时任务 | `/api/system/tasks` |
 | 演示用户 | `/api/system/demo/users` |
 | 上传 | `/api/upload` |
 

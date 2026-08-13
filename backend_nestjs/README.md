@@ -1,15 +1,16 @@
 # NestJS Admin Backend
 
-`backend_nestjs` 是本仓库的后台 API 服务，配套前端为 `../fronted_vite`。服务提供认证、用户、菜单、角色、权限、日志、字典、上传和 ProTable 演示数据等后台管理接口。
+`backend_nestjs` 是本仓库的后台 API 服务，配套前端为 `../fronted_vite`。服务提供认证、用户、岗位、菜单、角色、权限、两级字典、日志、公告、系统参数、定时任务、上传和 ProTable 演示数据等后台管理接口。
 
 ## 技术栈
 
 - NestJS 11
-- TypeScript 6
-- TypeORM 0.3
-- MySQL 8
+- TypeScript
+- Prisma 7（Prisma Client + driver adapter 连接 MySQL）
+- MySQL
 - Redis / ioredis
 - JWT / Passport
+- @nestjs/schedule 定时任务
 - Swagger
 - Winston + daily rotate file
 - class-validator / class-transformer
@@ -116,21 +117,28 @@ pnpm test:cov      # 覆盖率
 backend_nestjs/
 ├── src/
 │   ├── common/             # 装饰器、过滤器、守卫、拦截器、公共服务
-│   ├── config/             # MySQL、Redis 等配置
-│   ├── entities/           # TypeORM 实体
+│   ├── config/             # 数据库、JWT、Redis 等配置
+│   ├── generated/          # Prisma 生成客户端（gitignore，由 prisma generate 生成）
 │   ├── modules/
-│   │   ├── auth/           # 登录、登出、JWT 策略
+│   │   ├── auth/           # 登录、登出、JWT 策略、登录日志
 │   │   ├── auth-permission/# 权限查询
+│   │   ├── config/         # 系统参数配置
 │   │   ├── demo-user/      # ProTable 演示用户数据接口
-│   │   ├── dictionary/     # 字典管理
-│   │   ├── log/            # HTTP 日志查询和清理
+│   │   ├── department/     # 部门管理
+│   │   ├── dictionary/     # 两级字典（类型 + 数据）
+│   │   ├── log/            # 系统/登录/操作日志查询与清理
 │   │   ├── menu/           # 菜单管理
+│   │   ├── notice/         # 通知公告
+│   │   ├── post/           # 岗位管理
 │   │   ├── role/           # 角色管理和授权
+│   │   ├── task/           # 定时任务与执行日志
 │   │   ├── upload/         # 文件上传
 │   │   └── user/           # 系统用户管理
 │   ├── utils/              # 工具函数
 │   ├── app.module.ts       # 根模块
 │   └── main.ts             # 应用入口和 Swagger 配置
+├── prisma/
+│   └── schema.prisma       # 数据库 schema 唯一来源
 ├── test/                   # e2e 测试
 ├── resource/               # 上传和静态资源目录
 ├── Dockerfile              # 后端容器构建
@@ -147,11 +155,16 @@ backend_nestjs/
 | 认证 | `/api/system/auth` |
 | 当前用户 | `/api/system/users/me` |
 | 用户账号 | `/api/system/users` |
+| 岗位 | `/api/system/posts` |
 | 菜单 | `/api/system/menus` |
 | 角色 | `/api/system/roles` |
 | 权限 | `/api/system/permissions` |
 | 日志 | `/api/system/logs` |
-| 字典 | `/api/system/dictionaries` |
+| 字典类型 | `/api/system/dict-types` |
+| 字典数据 | `/api/system/dict-data` |
+| 通知公告 | `/api/system/notices` |
+| 系统参数 | `/api/system/configs` |
+| 定时任务 | `/api/system/tasks` |
 | 演示用户 | `/api/system/demo/users` |
 | 上传 | `/api/upload` |
 | 静态资源 | `/resource` |
@@ -185,14 +198,13 @@ backend_nestjs/
 
 ## 数据库与同步
 
-TypeORM 配置位于 `src/config/database.config.ts`：
+数据库 schema 的唯一来源是 `prisma/schema.prisma`，通过 Prisma 访问 MySQL：
 
-- 数据库类型：MySQL
-- 实体目录：`src/entities/*.{ts,js}`
-- `NODE_ENV !== "production"` 时启用 `synchronize`
-- `NODE_ENV === "development"` 时启用 SQL 日志
+- 推送 schema 变更到数据库：`pnpm prisma:push`
+- 重新生成 Prisma Client：`pnpm prisma:generate`（生成到 `src/generated/prisma`，已被 gitignore）
+- 本仓库不维护 SQL 迁移文件，schema 变更后运行上面两条命令即可
 
-生产环境不要依赖 `synchronize` 做表结构迁移，应使用正式迁移流程或人工变更 SQL。
+业务模块通过全局注入的 `PrismaService` 访问数据库（不直接使用 Repository 模式）。
 
 ## Docker
 
