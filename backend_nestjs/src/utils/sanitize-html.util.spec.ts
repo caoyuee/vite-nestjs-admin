@@ -26,4 +26,19 @@ describe('sanitizeRichText', () => {
   it('returns empty string for empty input', () => {
     expect(sanitizeRichText('')).toBe('');
   });
+
+  it('strips dangerous CSS from style attribute', () => {
+    const result = sanitizeRichText(
+      '<div style="background-image:url(javascript:alert(1)); width:expression(alert(1))">x</div>',
+    );
+    expect(result).not.toContain('javascript:');
+    expect(result).not.toContain('expression');
+  });
+
+  it('keeps safe inline styles', () => {
+    const result = sanitizeRichText(
+      '<p style="text-align:center;color:#ff0000">x</p>',
+    );
+    expect(result).toContain('text-align');
+  });
 });

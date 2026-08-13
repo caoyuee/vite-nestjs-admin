@@ -56,6 +56,27 @@ const ALLOWED_ATTRS = {
 const DEFAULT_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: ALLOWED_TAGS,
   allowedAttributes: ALLOWED_ATTRS,
+  allowedStyles: {
+    '*': {
+      'text-align': [/^left$/, /^right$/, /^center$/, /^justify$/],
+      color: [/^#[0-9a-fA-F]{3,8}$/, /^rgb\(/],
+      'background-color': [/^#[0-9a-fA-F]{3,8}$/, /^rgb\(/],
+      'font-size': [/^[0-9.]+(px|em|rem|%)$/],
+      'font-weight': [/^[0-9]+$/, /^bold$/, /^normal$/],
+      width: [/^[0-9.]+(px|%|em|rem)$/],
+      height: [/^[0-9.]+(px|%|em|rem)$/],
+      margin: [/^[0-9.]+(px|em|rem|%)$/],
+      'margin-left': [/^[0-9.]+(px|em|rem|%)$/],
+      'margin-right': [/^[0-9.]+(px|em|rem|%)$/],
+      'margin-top': [/^[0-9.]+(px|em|rem|%)$/],
+      'margin-bottom': [/^[0-9.]+(px|em|rem|%)$/],
+      padding: [/^[0-9.]+(px|em|rem|%)$/],
+      'padding-left': [/^[0-9.]+(px|em|rem|%)$/],
+      'padding-right': [/^[0-9.]+(px|em|rem|%)$/],
+      'padding-top': [/^[0-9.]+(px|em|rem|%)$/],
+      'padding-bottom': [/^[0-9.]+(px|em|rem|%)$/],
+    },
+  },
   allowedSchemes: ['http', 'https', 'mailto', 'tel'],
   allowedSchemesByTag: {
     img: ['http', 'https'],
