@@ -18,6 +18,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 
@@ -35,6 +36,7 @@ import { DepartmentModule } from './modules/department/department.module';
 import { PostModule } from './modules/post/post.module';
 import { NoticeModule } from './modules/notice/notice.module';
 import { ConfigModule as SystemConfigModule } from './modules/config/config.module';
+import { TaskModule } from './modules/task/task.module';
 
 // 导入全局过滤器、拦截器、守卫
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -92,6 +94,10 @@ import { PrismaModule } from './common/prisma.module';
     PostModule, // 岗位模块：岗位管理
     NoticeModule, // 通知公告模块：公告发布与用户查看
     SystemConfigModule, // 系统参数模块：系统级键值配置管理
+
+    // ScheduleModule: 定时任务调度模块，注册 @Cron 任务
+    ScheduleModule.forRoot(),
+    TaskModule, // 定时任务模块：内置清理任务与执行日志
   ],
   providers: [
     WinstonLoggerService,

@@ -147,15 +147,6 @@ export class TaskService {
   }
 
   /**
-   * 查询启用状态的任务列表（供 cleaner 检查）
-   */
-  async getEnabledTasks() {
-    return this.prisma.cronTask.findMany({
-      where: { status: 1, deleteTime: null },
-    });
-  }
-
-  /**
    * 按 taskKey 查询任务（供 cleaner 检查单个任务状态）
    */
   async findByKey(taskKey: string) {
