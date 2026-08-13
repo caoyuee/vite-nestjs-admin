@@ -4,11 +4,11 @@
  */
 import { Module } from '@nestjs/common';
 import { ConfigController } from './config.controller';
-import { ConfigService } from './config.service';
+import { SystemConfigService } from './config.service';
 
 @Module({
   controllers: [ConfigController],
-  providers: [ConfigService],
-  exports: [ConfigService],
+  providers: [SystemConfigService],
+  exports: [SystemConfigService],
 })
 export class ConfigModule {}

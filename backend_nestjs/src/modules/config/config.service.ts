@@ -25,7 +25,7 @@ const CONFIG_TYPES = ['string', 'number', 'boolean', 'json'] as const;
  * 系统参数服务
  */
 @Injectable()
-export class ConfigService {
+export class SystemConfigService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**

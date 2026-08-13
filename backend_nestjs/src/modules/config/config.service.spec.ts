@@ -1,6 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
-import { ConfigService } from './config.service';
+import { SystemConfigService } from './config.service';
 
 const createPrisma = () => ({
   config: {
@@ -12,13 +12,13 @@ const createPrisma = () => ({
   },
 });
 
-describe('ConfigService', () => {
+describe('SystemConfigService', () => {
   let prisma: ReturnType<typeof createPrisma>;
-  let service: ConfigService;
+  let service: SystemConfigService;
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new ConfigService(prisma as unknown as PrismaService);
+    service = new SystemConfigService(prisma as unknown as PrismaService);
   });
 
   it('returns paginated configs filtered by name and type', async () => {

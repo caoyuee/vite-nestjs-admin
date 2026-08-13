@@ -17,7 +17,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
-import { ConfigService } from './config.service';
+import { SystemConfigService } from './config.service';
 import { CreateConfigDto } from './dto/create-config.dto';
 import { ConfigListQueryDto } from './dto/config-list-query.dto';
 import { UpdateConfigDto } from './dto/update-config.dto';
@@ -30,7 +30,7 @@ import { UpdateConfigDto } from './dto/update-config.dto';
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class ConfigController {
-  constructor(private readonly configService: ConfigService) {}
+  constructor(private readonly configService: SystemConfigService) {}
 
   @Get()
   @ApiOperation({ summary: '获取配置列表' })
