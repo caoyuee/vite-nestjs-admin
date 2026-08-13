@@ -286,11 +286,11 @@ export class SystemConfigService {
   }
 
   /**
-   * 校验配置键唯一
+   * 校验配置键唯一（含软删除行，避免 P2002 冲突）
    */
   private async assertKeyAvailable(configKey: string, excludeId?: number) {
     const existing = await this.prisma.config.findFirst({
-      where: { configKey, deleteTime: null },
+      where: { configKey },
     });
 
     if (existing && existing.id !== excludeId) {

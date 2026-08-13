@@ -61,6 +61,19 @@ describe('SystemConfigService', () => {
     expect(prisma.config.create).not.toHaveBeenCalled();
   });
 
+  it('rejects recreating a soft-deleted key', async () => {
+    prisma.config.findFirst.mockResolvedValueOnce({
+      id: 9,
+      configKey: 'sys_name',
+      deleteTime: new Date(),
+    });
+
+    await expect(
+      service.createConfig({ name: '系统名称', configKey: 'sys_name', configValue: 'x' }),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.config.create).not.toHaveBeenCalled();
+  });
+
   it('rejects creating a number-type config with non-numeric value', async () => {
     prisma.config.findFirst.mockResolvedValueOnce(null);
 
