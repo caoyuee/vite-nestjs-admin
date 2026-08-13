@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -243,4 +243,21 @@ export const delDictData = (id: number | string) => {
 //按类型读取启用状态的字典数据
 export const getDictDataByType = (dictType: string) => {
   return http.get<DictData.DictDataItem[]>(PORT1 + `/dict-data/type/${dictType}`);
+};
+
+//定时任务列表
+export const getTaskList = (params: Task.QueryTask) => {
+  return http.get<ResPage<Task.CronTask>>(PORT1 + `/tasks`, params);
+};
+//切换任务启停
+export const toggleTask = (id: number | string, status: number) => {
+  return http.put<void>(PORT1 + `/tasks/${id}/status`, { status });
+};
+//任务执行日志
+export const getTaskLogs = (taskKey: string, params: Task.QueryTaskLog) => {
+  return http.get<ResPage<Task.TaskLog>>(PORT1 + `/tasks/${taskKey}/logs`, params);
+};
+//清空任务执行日志
+export const clearTaskLogs = (taskKey: string) => {
+  return http.delete<void>(PORT1 + `/tasks/${taskKey}/logs`);
 };

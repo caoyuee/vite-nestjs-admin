@@ -408,6 +408,45 @@ export namespace Config {
   }
 }
 
+//定时任务模块
+export namespace Task {
+  export interface CronTask {
+    id: number;
+    taskKey: string;      // 任务键
+    taskName: string;     // 任务名称
+    cron: string;         // Cron 表达式
+    status: number;       // 状态：0=停用 1=启用
+    description?: string; // 描述
+    createTime?: Date | string;
+    updateTime?: Date | null | string;
+  }
+
+  export interface TaskLog {
+    id: number;
+    taskKey: string;
+    taskName: string;
+    startTime: Date | string;
+    endTime: Date | string;
+    duration: number;
+    status: number;       // 0=失败 1=成功
+    message?: string;
+    createTime?: Date | string;
+  }
+
+  export interface QueryTask extends ReqPage {
+    taskName?: string;
+    taskKey?: string;
+    status?: number;
+    [key: string]: unknown;
+  }
+
+  export interface QueryTaskLog extends ReqPage {
+    taskKey?: string;
+    status?: number;
+    [key: string]: unknown;
+  }
+}
+
 //字典类型模块
 export namespace DictType {
   export interface BaseDictType {
