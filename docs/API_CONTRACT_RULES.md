@@ -15,7 +15,8 @@
 | 角色 | `/api/system/roles` | 角色管理、角色授权 |
 | 权限 | `/api/system/permissions` | 按钮权限、表格权限 |
 | 日志 | `/api/system/logs` | 系统日志查询与清理 |
-| 字典 | `/api/system/dictionaries` | 字典管理和字典选项 |
+| 字典类型 | `/api/system/dict-types` | 字典类型管理（两级字典） |
+| 字典数据 | `/api/system/dict-data` | 字典数据管理、按类型读取键值对 |
 | 演示用户 | `/api/system/demo/users` | ProTable 等演示页面使用的数据 |
 | 上传 | `/api/upload` | 图片、视频等文件上传 |
 
