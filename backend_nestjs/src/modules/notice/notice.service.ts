@@ -20,6 +20,7 @@ import { CreateNoticeDto } from './dto/create-notice.dto';
 import { NoticeListQueryDto } from './dto/notice-list-query.dto';
 import { PublicNoticeQueryDto } from './dto/public-notice-query.dto';
 import { UpdateNoticeDto } from './dto/update-notice.dto';
+import { sanitizeRichText } from '../../utils/sanitize-html.util';
 
 type CurrentUser = Pick<JwtPayload, 'sub' | 'username'>;
 
@@ -140,7 +141,7 @@ export class NoticeService {
     await this.prisma.notice.create({
       data: {
         title: createNoticeDto.title,
-        content: createNoticeDto.content,
+        content: sanitizeRichText(createNoticeDto.content),
         type: createNoticeDto.type ?? 'notice',
         isTop: createNoticeDto.isTop ?? false,
         status: createNoticeDto.status ?? 0,
@@ -175,7 +176,7 @@ export class NoticeService {
     if (updateNoticeDto.title !== undefined)
       updateData.title = updateNoticeDto.title;
     if (updateNoticeDto.content !== undefined)
-      updateData.content = updateNoticeDto.content;
+      updateData.content = sanitizeRichText(updateNoticeDto.content);
     if (updateNoticeDto.type !== undefined)
       updateData.type = updateNoticeDto.type;
     if (updateNoticeDto.isTop !== undefined)
