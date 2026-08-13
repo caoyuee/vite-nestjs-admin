@@ -177,12 +177,12 @@ export class DictTypeService {
   /**
    * 校验字典类型编码唯一（含软删行，避免 P2002）
    */
-  private async assertTypeAvailable(dictType: string, excludeId?: number) {
+  private async assertTypeAvailable(dictType: string) {
     const existing = await this.prisma.dictType.findFirst({
       where: { dictType },
     });
 
-    if (existing && existing.id !== excludeId) {
+    if (existing) {
       throw new BadRequestException('字典类型编码已存在');
     }
   }
