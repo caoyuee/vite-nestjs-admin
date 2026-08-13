@@ -40,6 +40,7 @@ import { Delete, View } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ProTable from "@/components/ProTable/index.vue";
 import { getTaskList, toggleTask, getTaskLogs, clearTaskLogs } from '@/api/modules/system'
+import { useHandleData } from "@/hooks/useHandleData";
 import type { Task } from "@/api/interface";
 import type { ProTableInstance, ColumnProps, SearchParam } from "@/components/ProTable/interface";
 
@@ -93,8 +94,7 @@ const handleClearLogs = async () => {
     ElMessage.warning("请先在任务列表选择任务查看日志");
     return;
   }
-  await clearTaskLogs(selectedTask.value.taskKey);
-  ElMessage.success("清空成功");
+  await useHandleData(clearTaskLogs, selectedTask.value.taskKey, `清空【${selectedTask.value.taskName}】执行日志`);
   logTableRef.value?.getTableList?.();
 };
 </script>
