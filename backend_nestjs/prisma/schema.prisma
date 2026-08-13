@@ -190,3 +190,19 @@ model Notice {
 
   @@map("notice")
 }
+
+model Config {
+  id          Int       @id @default(autoincrement())
+  name        String    @db.VarChar(100)
+  configKey   String    @unique @db.VarChar(100)
+  configValue String    @db.Text
+  configType  String    @default("string") @db.VarChar(20)
+  isBuiltin   Boolean   @default(false)
+  status      Int       @default(1)
+  remark      String?   @db.VarChar(500)
+  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@map("config")
+}
