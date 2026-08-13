@@ -23,7 +23,7 @@
     <!-- 右侧：选中类型的键值对 -->
     <div class="dict-right card">
       <ProTable ref="dataTableRef" :title="selectedType ? `${selectedType.name} - 键值对` : '键值对'"
-        row-key="id" :columns="dataColumns" :requestApi="getDataList" :pagination="true">
+        row-key="id" :columns="dataColumns" :requestApi="getDataList" :pagination="true" :request-auto="false">
         <template #tableHeader>
           <el-button v-if="selectedType" type="primary" :icon="CirclePlus"
             @click="openDataDrawer('新增')">新增键值对</el-button>
@@ -80,13 +80,19 @@ const loadTypes = async () => {
 
 const selectType = (item: DictType.DictTypeItem) => {
   selectedType.value = item;
-  dataTableRef.value?.getTableList?.();
+  // 切换类型时重置到第一页并重新加载数据（reset 内部会调用 getTableList）
+  dataTableRef.value?.reset?.();
 };
 
 const getDataList = (params: SearchParam) => {
+  if (!selectedType.value) {
+    return Promise.resolve({
+      data: { list: [], total: 0, pageNum: params.pageNum || 1, pageSize: params.pageSize || 10 }
+    });
+  }
   return getDictDataList({
     ...params,
-    dictType: selectedType.value?.dictType || ''
+    dictType: selectedType.value.dictType
   } as DictData.QueryDictData);
 };
 
