@@ -1,68 +1,234 @@
 <template>
-  <div class="table-box">
-    <ProTable ref="proTable" title="字典列表" row-key="id" :columns="columns" :requestApi="getDictionaryList"
-      :pagination="true">
-      <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增字典 </el-button>
-      </template>
-      <template #tag="scope">
-        <el-tag :type="getTagType(scope.row.tag)">{{ scope.row.tag }}</el-tag>
-      </template>
-      <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDelDict(scope.row)"> 删除 </el-button>
-      </template>
-    </ProTable>
-    <DictDrawer ref="drawerRef" />
+  <div class="dict-page">
+    <!-- 左侧：字典类型 -->
+    <div class="dict-left card">
+      <div class="dict-left-header">
+        <span class="dict-title">字典类型</span>
+        <el-button type="primary" :icon="CirclePlus" @click="openTypeDrawer('新增')">新增类型</el-button>
+      </div>
+      <div v-if="types.length === 0" class="dict-empty">暂无字典类型</div>
+      <ul v-else class="dict-type-list">
+        <li v-for="item in types" :key="item.id" class="dict-type-item"
+          :class="{ active: selectedType?.id === item.id }" @click="selectType(item)">
+          <span class="type-name">{{ item.name }}</span>
+          <span class="type-code">{{ item.dictType }}</span>
+          <span class="type-ops">
+            <el-button type="primary" link :icon="EditPen" @click.stop="openTypeDrawer('编辑', item)"> </el-button>
+            <el-button type="primary" link :icon="Delete" @click.stop="handleDelType(item)"> </el-button>
+          </span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- 右侧：选中类型的键值对 -->
+    <div class="dict-right card">
+      <ProTable ref="dataTableRef" :title="selectedType ? `${selectedType.name} - 键值对` : '键值对'"
+        row-key="id" :columns="dataColumns" :requestApi="getDataList" :pagination="true">
+        <template #tableHeader>
+          <el-button v-if="selectedType" type="primary" :icon="CirclePlus"
+            @click="openDataDrawer('新增')">新增键值对</el-button>
+        </template>
+        <template #tag="scope">
+          <el-tag :type="getTagType(scope.row.tag)">{{ scope.row.tag }}</el-tag>
+        </template>
+        <template #status="scope">
+          <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
+            {{ scope.row.status === 1 ? '启用' : '禁用' }}
+          </el-tag>
+        </template>
+        <template #operation="scope">
+          <el-button type="primary" link :icon="EditPen" @click="openDataDrawer('编辑', scope.row)"> 编辑 </el-button>
+          <el-button type="primary" link :icon="Delete" @click="handleDelData(scope.row)"> 删除 </el-button>
+        </template>
+      </ProTable>
+    </div>
+
+    <DictTypeDrawer ref="typeDrawerRef" />
+    <DictDataDrawer ref="dataDrawerRef" />
   </div>
 </template>
 
 <script setup lang="ts" name="dictManage">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { Delete, EditPen, CirclePlus } from "@element-plus/icons-vue";
 import ProTable from "@/components/ProTable/index.vue";
-import { getDictionaryList, addDictionary, editDictionary, delDictionary } from '@/api/modules/system'
+import {
+  getDictTypeList, addDictType, editDictType, delDictType,
+  getDictDataList, addDictData, editDictData, delDictData
+} from '@/api/modules/system'
 import { useHandleData } from "@/hooks/useHandleData";
-import type { Dictionary } from "@/api/interface";
-import type { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
-import DictDrawer from "@/views/system/dictManage/components/DictDrawer.vue";
+import type { DictType, DictData } from "@/api/interface";
+import type { ProTableInstance, ColumnProps, SearchParam } from "@/components/ProTable/interface";
+import DictTypeDrawer from "@/views/system/dictManage/components/DictTypeDrawer.vue";
+import DictDataDrawer from "@/views/system/dictManage/components/DictDataDrawer.vue";
 
-const proTable = ref<ProTableInstance>();
-type TagType = "primary" | "success" | "info" | "warning" | "danger";
+const types = ref<DictType.DictTypeItem[]>([]);
+const selectedType = ref<DictType.DictTypeItem | null>(null);
+const dataTableRef = ref<ProTableInstance>();
+const typeDrawerRef = ref<InstanceType<typeof DictTypeDrawer> | null>(null);
+const dataDrawerRef = ref<InstanceType<typeof DictDataDrawer> | null>(null);
 
-const getTagType = (tag: unknown): TagType => {
-  const tagTypes: TagType[] = ["primary", "success", "info", "warning", "danger"];
-  return typeof tag === "string" && tagTypes.includes(tag as TagType) ? (tag as TagType) : "primary";
+const loadTypes = async () => {
+  const result = await getDictTypeList({ pageNum: 1, pageSize: 999 });
+  types.value = result.data.list ?? [];
+  if (types.value.length > 0) {
+    selectType(types.value[0]);
+  } else {
+    selectedType.value = null;
+  }
 };
 
-const columns: ColumnProps[] = [
-  { prop: "id", label: "ID" },
-  { prop: "sort", label: "排序" },
-  { prop: "name", label: "字典项名称", search: { el: "input" } },
-  { prop: "dictType", label: "字典类型", search: { el: "input" } },
-  { prop: "label", label: "显示标签" },
-  { prop: "value", label: "实际值" },
-  { prop: "tag", label: "标签类型" },
-  { prop: "createTime", label: "创建时间" },
-  { prop: "operation", label: "操作", width: 200, fixed: "right" }
-];
+const selectType = (item: DictType.DictTypeItem) => {
+  selectedType.value = item;
+  dataTableRef.value?.getTableList?.();
+};
 
-const drawerRef = ref<InstanceType<typeof DictDrawer> | null>(null);
+const getDataList = (params: SearchParam) => {
+  return getDictDataList({
+    ...params,
+    dictType: selectedType.value?.dictType || ''
+  } as DictData.QueryDictData);
+};
 
-const openDrawer = (title: string, row: Partial<Dictionary.DictionaryItem> = {}) => {
-  const rowData = title === "编辑" ? row : {};
-  const params = {
+const openTypeDrawer = (title: string, row: Partial<DictType.DictTypeItem> = {}) => {
+  const rowData = title === "编辑" ? row : { status: 1 };
+  typeDrawerRef.value?.acceptParams({
     title,
     isView: title === "查看",
     row: rowData,
-    api: title === "新增" ? addDictionary : title === "编辑" ? editDictionary : undefined,
-    getTableList: proTable.value?.getTableList
-  };
-  drawerRef.value?.acceptParams(params);
+    api: title === "新增" ? addDictType : title === "编辑" ? editDictType : undefined,
+    getTableList: loadTypes
+  });
 };
 
-const handleDelDict = async (row: Partial<Dictionary.DictionaryItem>) => {
-  await useHandleData(delDictionary, row.id, `删除【${row.name}】字典项`);
-  proTable.value?.getTableList?.();
+const handleDelType = async (row: Partial<DictType.DictTypeItem>) => {
+  await useHandleData(delDictType, row.id, `删除【${row.name}】字典类型`);
+  await loadTypes();
 };
+
+const openDataDrawer = (title: string, row: Partial<DictData.DictDataItem> = {}) => {
+  const rowData = title === "编辑" ? row : { dictType: selectedType.value?.dictType || '', tag: "info", status: 1 };
+  dataDrawerRef.value?.acceptParams({
+    title,
+    isView: title === "查看",
+    row: rowData,
+    api: title === "新增" ? addDictData : title === "编辑" ? editDictData : undefined,
+    getTableList: () => dataTableRef.value?.getTableList?.()
+  });
+};
+
+const handleDelData = async (row: Partial<DictData.DictDataItem>) => {
+  await useHandleData(delDictData, row.id, `删除【${row.label}】字典数据`);
+  dataTableRef.value?.getTableList?.();
+};
+
+const getTagType = (tag: string): "primary" | "success" | "info" | "warning" | "danger" => {
+  const tagTypes: ("primary" | "success" | "info" | "warning" | "danger")[] = ["primary", "success", "info", "warning", "danger"];
+  return tagTypes.includes(tag as never) ? (tag as never) : "info";
+};
+
+const dataColumns: ColumnProps<DictData.DictDataItem>[] = [
+  { prop: "id", label: "ID" },
+  { prop: "label", label: "显示文本", search: { el: "input" } },
+  { prop: "value", label: "实际值", search: { el: "input" } },
+  { prop: "tag", label: "标签类型" },
+  { prop: "sort", label: "排序" },
+  {
+    prop: "status",
+    label: "状态",
+    search: { el: "select", props: { placeholder: "请选择状态" } },
+    enum: [
+      { label: "启用", value: 1 },
+      { label: "禁用", value: 0 }
+    ]
+  },
+  { prop: "operation", label: "操作", width: 160, fixed: "right" }
+];
+
+onMounted(loadTypes);
 </script>
+
+<style scoped lang="scss">
+.dict-page {
+  display: flex;
+  gap: 16px;
+  height: 100%;
+
+  .dict-left {
+    width: 320px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    overflow-y: auto;
+
+    .dict-left-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+
+      .dict-title {
+        font-size: 16px;
+        font-weight: 600;
+      }
+    }
+
+    .dict-empty {
+      color: var(--el-text-color-secondary);
+      text-align: center;
+      padding: 24px 0;
+    }
+
+    .dict-type-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      .dict-type-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+
+        &:hover {
+          background-color: var(--el-fill-color-light);
+        }
+
+        &.active {
+          background-color: var(--el-color-primary-light-9);
+          color: var(--el-color-primary);
+        }
+
+        .type-name {
+          font-weight: 500;
+          white-space: nowrap;
+        }
+
+        .type-code {
+          flex: 1;
+          font-size: 12px;
+          color: var(--el-text-color-secondary);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .type-ops {
+          display: flex;
+          gap: 4px;
+        }
+      }
+    }
+  }
+
+  .dict-right {
+    flex: 1;
+    padding: 16px;
+    min-width: 0;
+  }
+}
+</style>
