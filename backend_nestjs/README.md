@@ -6,8 +6,8 @@
 
 - NestJS 11
 - TypeScript
-- Prisma 7（Prisma Client + driver adapter 连接 MySQL）
-- MySQL
+- Prisma 7（Prisma Client + driver adapter 连接 PostgreSQL）
+- PostgreSQL
 - Redis / ioredis
 - JWT / Passport
 - @nestjs/schedule 定时任务
@@ -21,14 +21,14 @@
 
 - Node.js 18+
 - pnpm 10.20.0+
-- MySQL 8.0+
+- PostgreSQL 14+
 - Redis 6.0+
 
 本项目统一使用 `pnpm`，不要使用 `npm` 或 `yarn`。
 
 ## 本地依赖服务
 
-可以使用根目录的 `docker-compose.yml` 启动 MySQL 和 Redis：
+可以使用根目录的 `docker-compose.yml` 启动 PostgreSQL 和 Redis：
 
 ```bash
 cd ..
@@ -37,7 +37,7 @@ docker compose up -d db redis
 
 默认服务端口：
 
-- MySQL：`localhost:3306`
+- PostgreSQL：`localhost:5432`
 - Redis：`localhost:6379`
 - NestJS：`localhost:3000`
 
@@ -61,11 +61,11 @@ pnpm install
 | --- | --- |
 | `NODE_ENV` | 运行环境，开发环境通常为 `development` |
 | `PORT` | HTTP 服务端口，默认 `3000` |
-| `DB_HOST` | MySQL 主机 |
-| `DB_PORT` | MySQL 端口 |
-| `DB_USER` | MySQL 用户名 |
-| `DB_PASSWORD` | MySQL 密码 |
-| `DB_NAME` | MySQL 数据库名 |
+| `DB_HOST` | PostgreSQL 主机 |
+| `DB_PORT` | PostgreSQL 端口 |
+| `DB_USER` | PostgreSQL 用户名 |
+| `DB_PASSWORD` | PostgreSQL 密码 |
+| `DB_NAME` | PostgreSQL 数据库名 |
 | `JWT_SECRET` | JWT 签名密钥 |
 | `REDIS_HOST` | Redis 主机 |
 | `REDIS_PORT` | Redis 端口 |
@@ -198,7 +198,7 @@ backend_nestjs/
 
 ## 数据库与同步
 
-数据库 schema 的唯一来源是 `prisma/schema.prisma`，通过 Prisma 访问 MySQL：
+数据库 schema 的唯一来源是 `prisma/schema.prisma`，通过 Prisma 访问 PostgreSQL：
 
 - 推送 schema 变更到数据库：`pnpm prisma:push`
 - 重新生成 Prisma Client：`pnpm prisma:generate`（生成到 `src/generated/prisma`，已被 gitignore）
@@ -208,7 +208,7 @@ backend_nestjs/
 
 ## Docker
 
-根目录 `docker-compose.yml` 包含 MySQL、Redis、后端和前端服务：
+根目录 `docker-compose.yml` 包含 PostgreSQL、Redis、后端和前端服务：
 
 ```bash
 cd ..

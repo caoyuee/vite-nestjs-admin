@@ -23,7 +23,7 @@
 ├── .agents/            # AI 协作规则和技能文档
 ├── .codex/             # Codex 本地配置目录，当前规则统一放在 AGENTS.md
 ├── AGENTS.md           # AI 编码代理项目规则入口
-└── docker-compose.yml  # MySQL、Redis 等本地服务编排
+└── docker-compose.yml  # PostgreSQL、Redis 等本地服务编排
 ```
 
 ## 技术栈
@@ -44,8 +44,8 @@
 
 - NestJS 11
 - TypeScript
-- Prisma 7（Prisma Client + driver adapter 连接 MySQL）
-- MySQL
+- Prisma 7（Prisma Client + driver adapter 连接 PostgreSQL）
+- PostgreSQL
 - Redis / ioredis
 - JWT / Passport
 - @nestjs/schedule 定时任务
@@ -57,7 +57,7 @@
 
 - Node.js 18+
 - pnpm 10.20.0+
-- MySQL 8.0+
+- PostgreSQL 14+
 - Redis 6.0+
 
 本项目统一使用 `pnpm`，不要使用 `npm` 或 `yarn` 安装依赖。

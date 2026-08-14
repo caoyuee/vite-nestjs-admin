@@ -28,7 +28,7 @@
 | 子项目 | 目录 | 技术栈 | 说明 |
 | --- | --- | --- | --- |
 | 前端 | `fronted_vite/` | Vue 3、Vite/rolldown-vite、Pinia、Element Plus、Vue Router、Axios、ECharts | 管理后台界面 |
-| 后端 | `backend_nestjs/` | NestJS 11、Prisma 7、MySQL、Redis、JWT、Swagger、Winston | RESTful API 服务 |
+| 后端 | `backend_nestjs/` | NestJS 11、Prisma 7、PostgreSQL、Redis、JWT、Swagger、Winston | RESTful API 服务 |
 
 ## 工作方式
 
