@@ -54,7 +54,7 @@ export class DepartmentService {
     const { pageNum = 1, pageSize = 10, ...filters } = query;
     const where: Prisma.DepartmentWhereInput = { deleteTime: null };
 
-    // 模糊查询：TypeORM Like(`%x%`) 对应 Prisma contains
+    // 模糊查询：Prisma contains（对应 SQL LIKE %x%）
     if (filters.name) {
       where.name = { contains: filters.name };
     }

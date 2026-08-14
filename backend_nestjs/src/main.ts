@@ -58,7 +58,7 @@ async function bootstrap() {
     console.log(`📡 服务地址: http://localhost:${port}`);
     console.log(`📚 API 文档: http://localhost:${port}/swagger/docs`);
     console.log(
-      `🗄️  MySQL: ${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 3306}/${process.env.DB_NAME || 'koajs-sql'}`,
+      `🗄️  PostgreSQL: ${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'nestjs_vite'}`,
     );
     console.log(
       `💾 Redis: ${process.env.REDIS_HOST || 'localhost'}:${process.env.REDIS_PORT || '6379'}`,

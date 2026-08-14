@@ -15,9 +15,6 @@ const ignoredOptionalModules = new Set([
   'mongodb',
   'mssql',
   'oracledb',
-  'pg',
-  'pg-native',
-  'pg-query-stream',
   'react-native-sqlite-storage',
   'redis',
   'sql.js',
@@ -77,7 +74,7 @@ module.exports = {
     new webpack.IgnorePlugin({
       checkResource(resource) {
         // NestJS 会动态探测多种可选平台驱动；当前项目未使用，bundle 时忽略即可。
-        // mariadb 驱动随 bundle 打包，不 ignore。
+        // pg 驱动随 bundle 打包（PrismaPg 运行时依赖），不 ignore。
         return ignoredOptionalModules.has(resource);
       },
     }),

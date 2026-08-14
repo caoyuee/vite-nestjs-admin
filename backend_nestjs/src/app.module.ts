@@ -69,7 +69,7 @@ import { PrismaModule } from './common/prisma.module';
     }),
 
     // PrismaModule: 数据库访问模块（全局）
-    // 使用 @prisma/adapter-mariadb 驱动适配器连接 MySQL
+    // 使用 @prisma/adapter-pg 驱动适配器连接 PostgreSQL
     PrismaModule,
 
     // ServeStaticModule: 静态文件服务模块

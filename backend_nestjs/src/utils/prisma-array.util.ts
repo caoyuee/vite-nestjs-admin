@@ -2,7 +2,7 @@
  * @file prisma-array.util.ts
  * @description Prisma 字符串数组列（simple-array）转换工具
  *
- * 背景：原 TypeORM @Column('simple-array') 将数组以逗号分隔存为 TEXT，
+ * 背景：roles、useMenus 等列以逗号分隔字符串存储（TEXT），
  * Prisma 中建模为 String，需要在此双向转换，对外接口仍返回数组。
  */
 

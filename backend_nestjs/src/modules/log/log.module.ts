@@ -9,7 +9,7 @@
  *    分页查询与清空。
  *
  * 【数据库说明】
- * 登录/操作日志存入 MySQL（通过全局 PrismaModule 访问），文件日志仍在 logs 目录。
+ * 登录/操作日志存入 PostgreSQL（通过全局 PrismaModule 访问），文件日志仍在 logs 目录。
  * 导出 LogService 供 AuthModule（登录日志）与全局 OperationLogInterceptor（操作日志）使用。
  */
 
