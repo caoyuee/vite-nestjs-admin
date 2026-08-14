@@ -5,7 +5,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 model User {
@@ -20,8 +20,8 @@ model User {
   status       Boolean   @default(true)
   departmentId Int?      @map("department_id")
   postId       Int?      @map("post_id")
-  createTime   DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime   DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime   DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime   DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime   DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("user")
@@ -37,8 +37,8 @@ model Role {
   useMenus    String    @db.Text
   useProTable String    @db.Text
   authButton  String    @db.Text
-  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime  DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("role")
@@ -56,8 +56,8 @@ model Menu {
   redirect   String?      @db.VarChar(255)
   status     Boolean      @default(true)
   meta       Json?
-  createTime DateTime?    @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime DateTime?    @updatedAt @map("update_time") @db.DateTime(6)
+  createTime DateTime?    @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime DateTime?    @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime DateTime?    @map("delete_time") @db.Timestamp(6)
 
   @@map("menu")
@@ -67,15 +67,15 @@ model Department {
   id         Int        @id @default(autoincrement())
   parentId   Int        @default(0) @map("parent_id")
   name       String     @db.VarChar(100)
-  code       String     @unique(map: "IDX_62690f4fe31da9eb824d909285") @db.VarChar(100)
+  code       String     @unique @db.VarChar(100)
   sort       Int        @default(0)
   leader     String?    @db.VarChar(100)
   phone      String?    @db.VarChar(30)
   email      String?    @db.VarChar(100)
   status     Boolean    @default(true)
   remark     String?    @db.VarChar(500)
-  createTime DateTime?  @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime DateTime?  @updatedAt @map("update_time") @db.DateTime(6)
+  createTime DateTime?  @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime DateTime?  @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime DateTime?  @map("delete_time") @db.Timestamp(6)
 
   @@map("department")
@@ -88,8 +88,8 @@ model Auth {
   permission  String    @db.VarChar(255)
   type        String    @db.VarChar(255)
   description String    @db.VarChar(255)
-  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime  DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("auth")
@@ -106,8 +106,8 @@ model Personnel {
   status     Int
   avatar     String    @db.VarChar(255)
   detail     Json?
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("personnel")
@@ -122,7 +122,7 @@ model LoginLog {
   os         String?   @db.VarChar(128)
   status     Boolean   @default(true)
   message    String?   @db.VarChar(255)
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
 
   @@map("login_log")
 }
@@ -139,7 +139,7 @@ model OperationLog {
   message    String?   @db.VarChar(255)
   duration   Int?
   ip         String?   @db.VarChar(64)
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
 
   @@map("operation_log")
 }
@@ -151,8 +151,8 @@ model Post {
   sort       Int       @default(0)
   status     Boolean   @default(true)
   remark     String?   @db.VarChar(500)
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("post")
@@ -167,10 +167,10 @@ model Notice {
   status        Int       @default(0)
   publisherName String    @db.VarChar(100)
   publisherId   Int?
-  publishTime   DateTime? @db.DateTime(6)
+  publishTime   DateTime? @db.Timestamp(6)
   viewCount     Int       @default(0)
-  createTime    DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime    DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime    DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime    DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime    DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("notice")
@@ -185,8 +185,8 @@ model Config {
   isBuiltin   Boolean   @default(false)
   status      Int       @default(1)
   remark      String?   @db.VarChar(500)
-  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime  DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("config")
@@ -198,8 +198,8 @@ model DictType {
   dictType   String    @unique @db.VarChar(100)
   status     Int       @default(1)
   remark     String?   @db.VarChar(500)
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("dict_type")
@@ -213,8 +213,8 @@ model DictData {
   tag        String    @default("info") @db.VarChar(20)
   sort       Int       @default(0)
   status     Int       @default(1)
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("dict_data")
@@ -227,8 +227,8 @@ model CronTask {
   cron        String    @db.VarChar(100)
   status      Int       @default(1)
   description String?   @db.VarChar(500)
-  createTime  DateTime? @default(now()) @map("create_time") @db.DateTime(6)
-  updateTime  DateTime? @updatedAt @map("update_time") @db.DateTime(6)
+  createTime  DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime  DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
 
   @@map("cron_task")
@@ -238,12 +238,12 @@ model CronLog {
   id         Int       @id @default(autoincrement())
   taskKey    String    @db.VarChar(100)
   taskName   String    @db.VarChar(100)
-  startTime  DateTime  @db.DateTime(6)
-  endTime    DateTime  @db.DateTime(6)
+  startTime  DateTime  @db.Timestamp(6)
+  endTime    DateTime  @db.Timestamp(6)
   duration   Int
   status     Int       @default(1)
   message    String?   @db.VarChar(500)
-  createTime DateTime? @default(now()) @map("create_time") @db.DateTime(6)
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
 
   @@index([taskKey, createTime])
   @@map("cron_log")

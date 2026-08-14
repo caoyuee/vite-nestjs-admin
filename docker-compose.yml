@@ -1,14 +1,14 @@
 services:
   db:
-    image: mysql:8.0
+    image: postgres:16
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: asdzxc123.
-      MYSQL_DATABASE: koajs-sql
+      POSTGRES_PASSWORD: asdzxc123.
+      POSTGRES_DB: nestjs_vite
     volumes:
-      - db_data:/var/lib/mysql
+      - db_data:/var/lib/postgresql/data
     ports:
-      - "3306:3306"
+      - "5432:5432"
 
   redis:
     image: redis:7-alpine
@@ -27,10 +27,10 @@ services:
       NODE_ENV: production
       PORT: 3000
       DB_HOST: db
-      DB_PORT: 3306
-      DB_USER: root
+      DB_PORT: 5432
+      DB_USER: postgres
       DB_PASSWORD: asdzxc123.
-      DB_NAME: koajs-sql
+      DB_NAME: nestjs_vite
       REDIS_HOST: redis
       REDIS_PORT: 6379
       JWT_SECRET: 256257282931
