@@ -92,3 +92,15 @@ const showCollapse = computed(() => {
   return show;
 });
 </script>
+<style scoped lang="scss">
+.operation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+
+  .search-isOpen {
+    padding-left: 4px;
+  }
+}
+</style>
