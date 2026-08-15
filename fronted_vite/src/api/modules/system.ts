@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Upload } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Monitor, Upload } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -269,4 +269,13 @@ export const getFileList = (params: Upload.QueryFile) => {
 //删除文件
 export const delFile = (id: number | string) => {
   return http.delete<void>(PORT1 + `/files/${id}`);
+};
+
+//服务器状态
+export const getServerInfo = () => {
+  return http.get<Monitor.ServerInfo>(PORT1 + `/monitor/server`);
+};
+//应用信息
+export const getAppInfo = () => {
+  return http.get<Monitor.AppInfo>(PORT1 + `/monitor/app`);
 };

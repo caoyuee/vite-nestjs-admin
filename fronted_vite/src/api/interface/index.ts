@@ -474,6 +474,33 @@ export namespace Task {
   }
 }
 
+//系统监控模块
+export namespace Monitor {
+  export interface ServerInfo {
+    cpu: { usage: number };
+    memory: { total: number; used: number; usage: number };
+    disk: { total: number; used: number; usage: number };
+    loadAvg: number[];
+    platform: string;
+    arch: string;
+    hostname: string;
+    uptime: number;
+  }
+
+  export interface AppInfo {
+    name: string;
+    version: string;
+    nodeVersion: string;
+    env: string;
+    port: string;
+    dbType: string;
+    dbVersion: string;
+    startTime: string;
+    runtime: number;
+    runtimeText: string;
+  }
+}
+
 //字典类型模块
 export namespace DictType {
   export interface BaseDictType {
