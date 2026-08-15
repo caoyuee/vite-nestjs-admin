@@ -44,7 +44,7 @@ export class ChunkUploadController {
   @ApiOperation({ summary: '上传单个分片' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
-    FileInterceptor('chunk', { limits: { fileSize: 2 * 1024 * 1024 } }),
+    FileInterceptor('chunk', { limits: { fileSize: 3 * 1024 * 1024 } }),
   )
   uploadChunk(
     @Query() query: SaveChunkDto,
