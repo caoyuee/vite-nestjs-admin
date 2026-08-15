@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Upload } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -260,4 +260,13 @@ export const getTaskLogs = (taskKey: string, params: Task.QueryTaskLog) => {
 //清空任务执行日志
 export const clearTaskLogs = (taskKey: string) => {
   return http.delete<void>(PORT1 + `/tasks/${taskKey}/logs`);
+};
+
+//文件列表
+export const getFileList = (params: Upload.QueryFile) => {
+  return http.get<ResPage<Upload.FileItem>>(PORT1 + `/files`, params);
+};
+//删除文件
+export const delFile = (id: number | string) => {
+  return http.delete<void>(PORT1 + `/files/${id}`);
 };

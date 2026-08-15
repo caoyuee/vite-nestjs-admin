@@ -30,6 +30,33 @@ export namespace Upload {
   export interface ResFileUrl {
     fileUrl: string;
   }
+
+  // 文件管理列表项（对应后端 uploadFile 表）
+  export interface FileItem {
+    id: number;
+    md5: string;
+    originalName: string;
+    filename: string;
+    path: string;
+    mimeType?: string | null;
+    size: number;
+    category: string;
+    uploaderId?: number | null;
+    uploaderName?: string | null;
+    createTime: Date | string;
+    updateTime?: Date | null;
+    deleteTime?: Date | null;
+  }
+
+  // 文件管理列表查询参数（对应后端 FileListQueryDto）
+  export interface QueryFile extends ReqPage {
+    category?: string;
+    originalName?: string;
+    uploaderName?: string;
+    startTime?: string; // 开始日期 (yyyy-MM-dd)
+    endTime?: string; // 结束日期 (yyyy-MM-dd)
+    [key: string]: unknown;
+  }
 }
 
 // 登录模块
