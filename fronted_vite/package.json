@@ -52,6 +52,7 @@
     "@types/nprogress": "^0.2.3",
     "@types/qs": "^6.15.1",
     "@types/sortablejs": "^1.15.9",
+    "@types/spark-md5": "^3.0.5",
     "@types/three": "^0.185.1",
     "@vitejs/plugin-vue": "^6.0.7",
     "@vitejs/plugin-vue-jsx": "^5.1.6",
