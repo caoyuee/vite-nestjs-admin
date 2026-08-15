@@ -477,27 +477,27 @@ export namespace Task {
 //系统监控模块
 export namespace Monitor {
   export interface ServerInfo {
-    cpu: { usage: number };
-    memory: { total: number; used: number; usage: number };
-    disk: { total: number; used: number; usage: number };
-    loadAvg: number[];
-    platform: string;
-    arch: string;
-    hostname: string;
-    uptime: number;
+    cpu: { usage: number };                       // CPU 使用率(%)
+    memory: { total: number; used: number; usage: number }; // 内存：总/已用(GB)、使用率(%)
+    disk: { total: number; used: number; usage: number };   // 磁盘：总/已用(GB)、使用率(%)
+    loadAvg: number[];                            // 系统负载(1/5/15分钟)
+    platform: string;                             // 操作系统
+    arch: string;                                 // 系统架构
+    hostname: string;                             // 主机名
+    uptime: number;                               // 运行时长(秒)
   }
 
   export interface AppInfo {
-    name: string;
-    version: string;
-    nodeVersion: string;
-    env: string;
-    port: string;
-    dbType: string;
-    dbVersion: string;
-    startTime: string;
-    runtime: number;
-    runtimeText: string;
+    name: string;          // 应用名称
+    version: string;       // 应用版本
+    nodeVersion: string;   // Node 版本
+    env: string;           // 运行环境
+    port: string;          // 服务端口
+    dbType: string;        // 数据库类型
+    dbVersion: string;     // 数据库版本
+    startTime: string;     // 启动时间
+    runtime: number;       // 运行时长(秒)
+    runtimeText: string;   // 运行时长(可读)
   }
 }
 
