@@ -18,7 +18,7 @@ export const uploadVideo = (params: FormData) => {
 // 切片上传：上传单个分片（query 传 md5/chunkIndex/totalChunks，body 为 FormData 的 chunk 字段）
 export const uploadChunk = (formData: FormData, query: { md5: string; chunkIndex: number; totalChunks: number }) => {
   const qs = new URLSearchParams({ md5: query.md5, chunkIndex: String(query.chunkIndex), totalChunks: String(query.totalChunks) }).toString();
-  return http.post<void>(PORT2 + `/chunk?${qs}`, formData, { cancel: false });
+  return http.post<void>(PORT2 + `/chunk?${qs}`, formData, { cancel: false, loading: false });
 };
 
 // 查询已传分片（断点续传）
