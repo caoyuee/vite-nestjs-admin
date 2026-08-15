@@ -30,7 +30,7 @@
         <el-button type="primary" link :icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
       </template>
     </ProTable>
-    <UploadFileDialog ref="uploadDialogRef" />
+    <UploadFileDialog ref="uploadDialogRef" @success="handleUploadSuccess" />
     <el-dialog v-model="previewVisible" :title="previewFile?.originalName || '预览'" width="720px" top="40px">
       <el-image
         v-if="previewFile && isImage(previewFile.mimeType)"
@@ -164,6 +164,10 @@ const handlePreview = (row: FileItem) => {
 
 const handleDownload = (row: FileItem) => {
   window.open(getFileUrl(row.path), "_blank");
+};
+
+const handleUploadSuccess = () => {
+  proTable.value?.getTableList?.();
 };
 
 const handleDelete = async (row: FileItem) => {

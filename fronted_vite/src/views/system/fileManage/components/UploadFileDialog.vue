@@ -39,6 +39,8 @@ const progress = ref(0);
 const instant = ref(false);
 const uploadRef = ref<UploadInstance>();
 
+const emit = defineEmits<{ success: [] }>();
+
 const openDialog = () => {
   dialogVisible.value = true;
 };
@@ -63,6 +65,7 @@ const handleUpload = async () => {
     });
     instant.value = result.instant;
     ElMessage.success(result.instant ? "秒传成功" : "上传成功");
+    emit("success");
     dialogVisible.value = false;
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : "上传失败");
