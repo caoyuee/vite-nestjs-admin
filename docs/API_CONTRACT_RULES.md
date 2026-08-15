@@ -21,6 +21,8 @@
 | 通知公告 | `/api/system/notices` | 公告发布与用户查看 |
 | 系统参数 | `/api/system/configs` | 系统级键值配置管理 |
 | 定时任务 | `/api/system/tasks` | 定时任务启停与执行日志 |
+| 文件管理 | `/api/system/files` | 文件列表与删除；切片上传见 `/api/upload/chunk*` |
+| 系统监控 | `/api/system/monitor` | 服务器状态与应用信息 |
 | 演示用户 | `/api/system/demo/users` | ProTable 等演示页面使用的数据 |
 | 上传 | `/api/upload` | 图片、视频等文件上传 |
 
