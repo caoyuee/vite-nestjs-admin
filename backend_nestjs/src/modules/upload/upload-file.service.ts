@@ -20,6 +20,9 @@ import { PrismaService } from '../../common/services/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 import { FileListQueryDto } from './dto/file-list-query.dto';
 
+/** 上传文件根目录 */
+const UPLOAD_ROOT = path.resolve(process.cwd(), 'resource/upload');
+
 /** 登记文件数据 */
 export interface RegisterFileData {
   md5: string;
@@ -102,14 +105,19 @@ export class UploadFileService {
       throw new BadRequestException('删除文件失败');
     }
 
-    // 物理删除磁盘文件（失败不阻断）
+    // 物理删除磁盘文件（失败不阻断；仅允许删除上传根目录内的文件）
     try {
       const absPath = path.resolve(process.cwd(), file.path);
-      if (fs.existsSync(absPath)) {
+      if (!absPath.startsWith(UPLOAD_ROOT + path.sep)) {
+        this.logger.warn(`[文件管理] 拒绝删除上传目录外的文件: ${file.path}`);
+      } else if (fs.existsSync(absPath)) {
         fs.unlinkSync(absPath);
       }
     } catch (err) {
-      this.logger.warn(`[文件管理] 物理删除文件失败: ${file.path}`, String(err));
+      this.logger.warn(
+        `[文件管理] 物理删除文件失败: ${file.path}`,
+        String(err),
+      );
     }
 
     return {
