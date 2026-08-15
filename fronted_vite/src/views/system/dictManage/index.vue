@@ -23,7 +23,7 @@
     <!-- 右侧：选中类型的键值对 -->
     <div class="dict-right card">
       <ProTable ref="dataTableRef" :title="selectedType ? `${selectedType.name} - 键值对` : '键值对'"
-        row-key="id" :columns="dataColumns" :requestApi="getDataList" :pagination="true" :request-auto="false">
+        row-key="id" :columns="dataColumns" :requestApi="getDataList" :pagination="true" :request-auto="false" :searchCol="{ xs: 1, sm: 1, md: 1, lg: 1, xl: 1 }">
         <template #tableHeader>
           <el-button v-if="selectedType" type="primary" :icon="CirclePlus"
             @click="openDataDrawer('新增')">新增键值对</el-button>
