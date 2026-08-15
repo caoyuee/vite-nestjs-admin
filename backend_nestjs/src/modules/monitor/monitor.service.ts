@@ -15,6 +15,32 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../../common/services/prisma.service';
 
+/** 服务器状态 */
+export interface ServerInfo {
+  cpu: { usage: number };
+  memory: { total: number; used: number; usage: number };
+  disk: { total: number; used: number; usage: number };
+  loadAvg: number[];
+  platform: string;
+  arch: string;
+  hostname: string;
+  uptime: number;
+}
+
+/** 应用信息 */
+export interface AppInfo {
+  name: string;
+  version: string;
+  nodeVersion: string;
+  env: string;
+  port: string;
+  dbType: string;
+  dbVersion: string;
+  startTime: string;
+  runtime: number;
+  runtimeText: string;
+}
+
 /**
  * 应用启动时刻(模块加载时记录,近似应用启动)。
  * 放在模块作用域而非服务实例字段,保证 runtime 始终相对启动时刻计算。
@@ -47,7 +73,7 @@ export class MonitorService {
   /**
    * 采集服务器状态
    */
-  async getServerInfo() {
+  async getServerInfo(): Promise<ServerInfo> {
     const cpuUsage = await this.getCpuUsage();
     const memory = this.getMemoryInfo();
     const disk = this.getDiskInfo();
@@ -68,7 +94,7 @@ export class MonitorService {
   /**
    * 采集应用信息
    */
-  async getAppInfo() {
+  async getAppInfo(): Promise<AppInfo> {
     const pkg = this.readPackageJson();
     const dbVersion = await this.getDbVersion();
     const now = Date.now();
@@ -108,7 +134,7 @@ export class MonitorService {
   /**
    * 汇总所有 CPU 核的 idle/total 时间
    */
-  private getCpuTimes() {
+  private getCpuTimes(): { idle: number; total: number } {
     const cpus = os.cpus();
     let idle = 0;
     let total = 0;
@@ -124,7 +150,7 @@ export class MonitorService {
   /**
    * 内存信息
    */
-  private getMemoryInfo() {
+  private getMemoryInfo(): { total: number; used: number; usage: number } {
     const total = os.totalmem();
     const free = os.freemem();
     const used = total - free;
@@ -138,7 +164,7 @@ export class MonitorService {
   /**
    * 磁盘信息（statfsSync 跨平台）
    */
-  private getDiskInfo() {
+  private getDiskInfo(): { total: number; used: number; usage: number } {
     try {
       const stat = fs.statfsSync(process.cwd());
       const total = stat.bsize * stat.blocks;
