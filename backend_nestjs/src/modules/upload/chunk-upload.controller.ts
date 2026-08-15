@@ -22,11 +22,13 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 import { ChunkUploadService } from './chunk-upload.service';
 import { SaveChunkDto } from './dto/save-chunk.dto';
 import { MergeChunkDto } from './dto/merge-chunk.dto';
+import { ChunkStatusQueryDto } from './dto/chunk-status-query.dto';
 
 /**
  * 切片上传控制器
@@ -41,7 +43,9 @@ export class ChunkUploadController {
   @Post('chunk')
   @ApiOperation({ summary: '上传单个分片' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('chunk'))
+  @UseInterceptors(
+    FileInterceptor('chunk', { limits: { fileSize: 2 * 1024 * 1024 } }),
+  )
   uploadChunk(
     @Query() query: SaveChunkDto,
     @UploadedFile() file: Express.Multer.File,
@@ -57,13 +61,10 @@ export class ChunkUploadController {
   @Public()
   @Get('chunk/status')
   @ApiOperation({ summary: '查询已传分片（断点续传）' })
-  async getChunkStatus(
-    @Query('md5') md5: string,
-    @Query('totalChunks') totalChunks: string,
-  ) {
+  async getChunkStatus(@Query() query: ChunkStatusQueryDto) {
     const uploaded = await this.chunkUploadService.getUploadedChunks(
-      md5,
-      Number(totalChunks),
+      query.md5,
+      query.totalChunks,
     );
     return {
       code: 200,
@@ -85,6 +86,7 @@ export class ChunkUploadController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @OperationLog('文件管理')
   @Post('chunk/merge')
   @ApiOperation({ summary: '合并分片并登记' })
   mergeChunk(

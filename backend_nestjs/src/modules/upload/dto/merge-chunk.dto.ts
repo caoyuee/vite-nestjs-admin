@@ -2,7 +2,14 @@
  * @file merge-chunk.dto.ts
  * @description 合并分片 DTO
  */
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -24,6 +31,7 @@ export class MergeChunkDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(256)
   totalChunks: number;
 
   @ApiPropertyOptional({ description: 'MIME 类型' })
