@@ -253,8 +253,8 @@ model UploadFile {
   id           Int       @id @default(autoincrement())
   md5          String    @db.VarChar(64)
   originalName String    @db.VarChar(255)
-  filename     String    @db.VarChar(255)
-  path         String    @db.VarChar(255)
+  filename     String    @db.VarChar(512)
+  path         String    @db.VarChar(1024)
   mimeType     String?   @db.VarChar(100)
   size         Int
   category     String    @default("other") @db.VarChar(20)
