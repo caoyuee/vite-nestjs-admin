@@ -29,7 +29,7 @@
         </div>
       </div>
 
-      <el-descriptions title="系统信息" :column="2" border class="info-block">
+      <el-descriptions :column="2" border class="info-block">
         <el-descriptions-item label="操作系统">{{ serverInfo?.platform }}</el-descriptions-item>
         <el-descriptions-item label="架构">{{ serverInfo?.arch }}</el-descriptions-item>
         <el-descriptions-item label="主机名">{{ serverInfo?.hostname }}</el-descriptions-item>
@@ -43,7 +43,7 @@
     <!-- 应用信息 -->
     <div class="monitor-section">
       <div class="section-title">应用信息</div>
-      <el-descriptions title="应用信息" :column="2" border class="info-block">
+      <el-descriptions :column="2" border class="info-block">
         <el-descriptions-item label="应用名称">{{ appInfo?.name }}</el-descriptions-item>
         <el-descriptions-item label="应用版本">{{ appInfo?.version }}</el-descriptions-item>
         <el-descriptions-item label="Node 版本">{{ appInfo?.nodeVersion }}</el-descriptions-item>
@@ -75,7 +75,7 @@ const loadAll = async () => {
     serverInfo.value = server.data;
     appInfo.value = app.data;
     lastRefresh.value = new Date().toLocaleTimeString("zh-CN");
-  } catch (error) {
+  } catch {
     // 拦截器已提示错误
   } finally {
     loading.value = false;
