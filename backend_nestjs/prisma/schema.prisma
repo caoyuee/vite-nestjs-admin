@@ -248,3 +248,22 @@ model CronLog {
   @@index([taskKey, createTime])
   @@map("cron_log")
 }
+
+model UploadFile {
+  id           Int       @id @default(autoincrement())
+  md5          String    @db.VarChar(64)
+  originalName String    @db.VarChar(255)
+  filename     String    @db.VarChar(255)
+  path         String    @db.VarChar(255)
+  mimeType     String?   @db.VarChar(100)
+  size         Int
+  category     String    @default("other") @db.VarChar(20)
+  uploaderId   Int?
+  uploaderName String?   @db.VarChar(100)
+  createTime   DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+  updateTime   DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
+  deleteTime   DateTime? @map("delete_time") @db.Timestamp(6)
+
+  @@index([md5])
+  @@map("upload_file")
+}

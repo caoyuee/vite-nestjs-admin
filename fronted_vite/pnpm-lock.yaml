@@ -71,6 +71,9 @@ importers:
       sortablejs:
         specifier: ^1.15.7
         version: 1.15.7
+      spark-md5:
+        specifier: ^3.0.2
+        version: 3.0.2
       three:
         specifier: ^0.185.1
         version: 0.185.1
@@ -3598,6 +3601,9 @@ packages:
   source-map@0.6.1:
     resolution: {integrity: sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g==}
     engines: {node: '>=0.10.0'}
+
+  spark-md5@3.0.2:
+    resolution: {integrity: sha512-wcFzz9cDfbuqe0FZzfi2or1sgyIrsDwmPwfZC4hiNidPdPINjeUwNfv5kldczoEAcjl9Y1L3SM7Uz2PUEQzxQw==}
 
   spatial-reference-system@0.5.2:
     resolution: {integrity: sha512-BeOKW8jWaObFbKqo7JY45zJoQbfxj2Ge/VjN2grL5CWZRiDHhUP9gpUP6ca5LhUt8Vk1g2l25CiuPXScV519Kw==}
@@ -8172,6 +8178,8 @@ snapshots:
   source-map@0.5.7: {}
 
   source-map@0.6.1: {}
+
+  spark-md5@3.0.2: {}
 
   spatial-reference-system@0.5.2:
     dependencies:
