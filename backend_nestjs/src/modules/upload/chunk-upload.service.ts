@@ -9,7 +9,7 @@
  *   登记到 upload_file.category 时用单数（image/video/document/other）
  */
 
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
@@ -19,6 +19,9 @@ import { UploadFileService } from './upload-file.service';
 const UPLOAD_ROOT = path.resolve(process.cwd(), 'resource/upload');
 /** 临时分片目录 */
 const TEMP_ROOT = path.join(UPLOAD_ROOT, 'temp');
+
+/** 校验 md5 格式（32 位十六进制） */
+const MD5_RE = /^[a-f0-9]{32}$/i;
 
 /** 当前用户 */
 type CurrentUser = Pick<JwtPayload, 'sub' | 'username'>;
@@ -71,8 +74,6 @@ const MIME_TO_CATEGORY: Record<string, string> = {
  */
 @Injectable()
 export class ChunkUploadService {
-  private readonly logger = new Logger(ChunkUploadService.name);
-
   constructor(private readonly uploadFileService: UploadFileService) {}
 
   /**
@@ -84,7 +85,10 @@ export class ChunkUploadService {
     totalChunks: number,
     file: Express.Multer.File,
   ) {
-    if (!md5 || chunkIndex < 0 || totalChunks <= 0) {
+    if (!MD5_RE.test(md5)) {
+      throw new BadRequestException('md5 参数不合法');
+    }
+    if (chunkIndex < 0 || totalChunks <= 0) {
       throw new BadRequestException('切片参数不合法');
     }
     if (chunkIndex >= totalChunks) {
@@ -111,6 +115,10 @@ export class ChunkUploadService {
    * 查询已传分片（断点续传）
    */
   async getUploadedChunks(md5: string, totalChunks: number) {
+    if (!MD5_RE.test(md5)) {
+      throw new BadRequestException('md5 参数不合法');
+    }
+
     const chunkDir = path.join(TEMP_ROOT, md5);
     let chunkFiles: string[];
     try {
@@ -133,6 +141,10 @@ export class ChunkUploadService {
    * 秒传检查
    */
   async checkExists(md5: string) {
+    if (!MD5_RE.test(md5)) {
+      throw new BadRequestException('md5 参数不合法');
+    }
+
     const file = await this.uploadFileService.findByMd5(md5);
     if (file) {
       return { exists: true, fileUrl: file.path };
@@ -145,6 +157,17 @@ export class ChunkUploadService {
    */
   async mergeChunks(data: MergeChunkData) {
     const { md5, originalName, totalChunks, mimeType, user } = data;
+
+    if (!MD5_RE.test(md5)) {
+      throw new BadRequestException('md5 参数不合法');
+    }
+    if (!totalChunks || totalChunks <= 0) {
+      throw new BadRequestException('总分片数不合法');
+    }
+    if (!originalName) {
+      throw new BadRequestException('文件名不能为空');
+    }
+
     const chunkDir = path.join(TEMP_ROOT, md5);
 
     // 校验分片齐全
@@ -154,76 +177,104 @@ export class ChunkUploadService {
       }
     }
 
-    // 判定分类与目录
     const category = MIME_TO_CATEGORY[mimeType ?? ''] ?? 'other';
     const categoryDir = MIME_TO_DIR[mimeType ?? ''] ?? 'other';
     const targetDir = path.join(UPLOAD_ROOT, categoryDir);
     fs.mkdirSync(targetDir, { recursive: true });
 
-    // 合并文件名：时间戳 + 清洗后的原始名
     const safeName = originalName
       .replaceAll(' ', '_')
-      .replace(/[`~!@#$%^&*()|\-=?;:'",<>{}\\/]/gi, '_');
+      .replace(/[`~!@#$%^&*()|\-=?;:'",<>{}\\/]/gi, '_')
+      .slice(0, 400);
     const filename = `${Date.now()}${safeName}`;
     const targetPath = path.join(targetDir, filename);
 
-    // 按顺序合并
+    let streamError: Error | null = null;
     const writeStream = fs.createWriteStream(targetPath);
-    for (let i = 0; i < totalChunks; i++) {
-      const chunkData = fs.readFileSync(path.join(chunkDir, String(i)));
-      writeStream.write(chunkData);
-    }
-    await new Promise<void>((resolve, reject) => {
-      writeStream.end((err?: Error | null) => {
-        if (err) reject(err);
-        else resolve();
-      });
+    writeStream.on('error', (err) => {
+      streamError = err;
     });
 
-    const stat = fs.statSync(targetPath);
+    try {
+      for (let i = 0; i < totalChunks; i++) {
+        const chunkData = fs.readFileSync(path.join(chunkDir, String(i)));
+        writeStream.write(chunkData);
+      }
+      await new Promise<void>((resolve, reject) => {
+        writeStream.end((err?: Error | null) => {
+          if (streamError) reject(streamError);
+          else if (err) reject(err);
+          else resolve();
+        });
+      });
 
-    // 秒传竞态：若 md5 已存在则删除本次合并结果并返回已有
-    const existing = await this.uploadFileService.findByMd5(md5);
-    if (existing) {
+      const stat = fs.statSync(targetPath);
+
+      // 秒传竞态：若 md5 已存在则删除本次合并结果并返回已有
+      const existing = await this.uploadFileService.findByMd5(md5);
+      if (existing) {
+        try {
+          fs.unlinkSync(targetPath);
+        } catch {
+          // 忽略
+        }
+        try {
+          fs.rmSync(chunkDir, { recursive: true, force: true });
+        } catch {
+          // 忽略
+        }
+        return {
+          code: 200,
+          message: '文件已存在',
+          data: { fileUrl: existing.path },
+        };
+      }
+
+      const relPath = path
+        .join('resource', 'upload', categoryDir, filename)
+        .replace(/\\/g, '/');
+      const uploaderId = Number(user.sub);
+      await this.uploadFileService.registerFile({
+        md5,
+        originalName,
+        filename,
+        path: relPath,
+        mimeType,
+        size: stat.size,
+        category,
+        uploaderId,
+        uploaderName: user.username,
+      });
+
+      // 注册成功后清理临时目录
       try {
-        fs.unlinkSync(targetPath);
+        fs.rmSync(chunkDir, { recursive: true, force: true });
       } catch {
         // 忽略
       }
+
       return {
-        code: 200,
-        message: '文件已存在',
-        data: { fileUrl: existing.path },
+        code: 201,
+        message: '文件上传成功',
+        data: { fileUrl: relPath },
       };
+    } catch (err) {
+      // 失败时清理半成品文件
+      try {
+        if (fs.existsSync(targetPath)) {
+          fs.unlinkSync(targetPath);
+        }
+      } catch {
+        // 忽略
+      }
+      throw err;
+    } finally {
+      // 确保流关闭
+      try {
+        writeStream.destroy();
+      } catch {
+        // 忽略
+      }
     }
-
-    // 清理临时目录
-    try {
-      fs.rmSync(chunkDir, { recursive: true, force: true });
-    } catch {
-      // 忽略
-    }
-
-    const relPath = path
-      .join('resource', 'upload', categoryDir, filename)
-      .replace(/\\/g, '/');
-    const uploaderId = Number(user.sub);
-    await this.uploadFileService.registerFile({
-      md5,
-      originalName,
-      filename,
-      path: relPath,
-      mimeType,
-      size: stat.size,
-      category,
-      uploaderId,
-      uploaderName: user.username,
-    });
-
-    return {
-      code: 201,
-      message: '文件上传成功',
-      data: { fileUrl: relPath },
-    };
   }
 }
