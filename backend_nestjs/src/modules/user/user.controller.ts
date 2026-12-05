@@ -24,8 +24,15 @@ import {
   Body,
   Param,
   Query,
+  Res,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
+import type { Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -36,6 +43,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
+import { SkipResponse } from '../../common/decorators/skip-response.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 
 /**
@@ -72,6 +80,66 @@ export class SystemUsersController {
   @ApiOperation({ summary: '获取用户列表' })
   async getUserList(@Query() query: UserListQueryDto, @CurrentUser() user: JwtPayload) {
     return this.userService.getUserList(query, user.sub);
+  }
+
+  /**
+   * 导出用户列表(遵循数据权限)
+   */
+  @Post('export')
+  @OperationLog('用户管理')
+  @ApiOperation({ summary: '导出用户列表' })
+  @SkipResponse()
+  async exportUsers(
+    @Body() query: UserListQueryDto,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.userService.exportUsers(query, user.sub);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="users.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    );
+    res.end(buffer);
+  }
+
+  /**
+   * 下载用户导入模板
+   */
+  @Post('import-template')
+  @ApiOperation({ summary: '下载用户导入模板' })
+  @SkipResponse()
+  async getImportTemplate(@Res() res: Response) {
+    const { buffer, filename } = await this.userService.getUserImportTemplate();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="user-template.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    );
+    res.end(buffer);
+  }
+
+  /**
+   * 批量导入用户(全回滚:任一行校验失败整体不入库)
+   */
+  @Post('import')
+  @OperationLog('用户管理')
+  @ApiOperation({ summary: '批量导入用户' })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        if (!file.originalname.toLowerCase().endsWith('.xlsx')) {
+          cb(new BadRequestException('仅支持 .xlsx 文件'), false);
+          return;
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  async importUsers(@UploadedFile() file: Express.Multer.File) {
+    return this.userService.importUsers(file);
   }
 
   /**

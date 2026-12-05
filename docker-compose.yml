@@ -1,17 +1,18 @@
 services:
   db:
-    image: postgres:16
+    image: postgres:latest
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: asdzxc123.
       POSTGRES_DB: nestjs_vite
     volumes:
-      - db_data:/var/lib/postgresql/data
+      # PG18+ 官方镜像要求数据卷挂载到 /var/lib/postgresql(数据在其子目录),不再挂载 data 子目录
+      - db_data:/var/lib/postgresql
     ports:
       - "5432:5432"
 
   redis:
-    image: redis:7-alpine
+    image: redis:latest
     restart: unless-stopped
     volumes:
       - redis_data:/data
