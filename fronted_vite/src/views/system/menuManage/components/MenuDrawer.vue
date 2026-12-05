@@ -33,7 +33,8 @@
         <el-form ref="ruleFormMeta" label-width="90px" :rules="metaRules" :disabled="drawerProps.isView"
           :model="drawerProps.row!.meta" :hide-required-asterisk="drawerProps.isView">
           <el-form-item label="图标名" prop="icon">
-            <el-select v-model="drawerProps.row!.meta!.icon" placeholder="Select" style="width: 240px">
+            <el-select v-model="drawerProps.row!.meta!.icon" placeholder="可不选,非必填" style="width: 240px"
+              clearable filterable>
               <el-option v-for="(item, index) in iconOptions" :key="index" :value="item.key">
                 <el-icon><component :is="item.icon"></component></el-icon>
                 <span style="margin-left: 8px">{{ item.key }}</span>
