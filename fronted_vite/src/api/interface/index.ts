@@ -266,6 +266,10 @@ export namespace Role {
     useProTable: string[];
     authButton: string[];
     useMenus: string[];
+    /** 数据范围:1全部 2自定义部门 3本部门 4本部门及以下 5仅本人 */
+    dataScope?: number;
+    /** 自定义部门 ID 列表(dataScope=2 时生效) */
+    customDept?: number[];
   }
 
   export interface QueryRole extends ReqPage {

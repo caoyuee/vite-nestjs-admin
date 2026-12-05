@@ -44,6 +44,17 @@ const columns: ColumnProps[] = [
       { label: "禁用", value: false }
     ], search: { el: "input" }
   },
+  {
+    prop: "dataScope",
+    label: "数据权限",
+    enum: [
+      { label: "全部数据", value: 1 },
+      { label: "自定义部门", value: 2 },
+      { label: "本部门", value: 3 },
+      { label: "本部门及以下", value: 4 },
+      { label: "仅本人", value: 5 }
+    ]
+  },
   { prop: "createTime", label: "创建时间" },
   { prop: "updateTime", label: "更新时间" },
   { prop: "operation", label: "操作", width: 250, fixed: "right" }
@@ -58,7 +69,9 @@ const drawerRef = ref<InstanceType<typeof RoleDrawer> | null>(null);
  */
 const openDrawer = (title: string, row: Partial<Role.RoleItem> = {}) => {
 
-  const rowData = title === "编辑" ? row : {};
+  // 数据权限默认值:全部数据 + 空自定义部门(编辑时被已有值覆盖)
+  const baseRow: Partial<Role.RoleItem> = { dataScope: 1, customDept: [], ...row };
+  const rowData = title === "编辑" ? baseRow : { dataScope: 1, customDept: [] as number[] };
   const params = {
     title,
     isView: title === "查看",
