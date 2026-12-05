@@ -12,8 +12,11 @@
  */
 
 import {
+  Body,
   Controller,
   Get,
+  Res,
+  Post,
   Delete,
   Query,
   UseGuards,
@@ -26,6 +29,8 @@ import { LoginLogQueryDto } from './dto/login-log-query.dto';
 import { OperationLogQueryDto } from './dto/operation-log-query.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { SkipResponse } from '../../common/decorators/skip-response.decorator';
+import type { Response } from 'express';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 
@@ -91,6 +96,27 @@ export class SystemLogController {
   }
 
   /**
+   * 导出登录日志(遵循数据权限)
+   */
+  @Post('login/export')
+  @OperationLog('登录日志')
+  @ApiOperation({ summary: '导出登录日志' })
+  @SkipResponse()
+  async exportLoginLogs(
+    @Body() query: LoginLogQueryDto,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.logService.exportLoginLogs(query, user.sub);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="login-logs.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    );
+    res.end(buffer);
+  }
+
+  /**
    * 清空登录日志
    */
   @Delete('login')
@@ -117,6 +143,27 @@ export class SystemLogController {
       message: '获取成功',
       data: result,
     };
+  }
+
+  /**
+   * 导出操作日志(遵循数据权限)
+   */
+  @Post('operation/export')
+  @OperationLog('操作日志')
+  @ApiOperation({ summary: '导出操作日志' })
+  @SkipResponse()
+  async exportOperationLogs(
+    @Body() query: OperationLogQueryDto,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.logService.exportOperationLogs(query, user.sub);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="operation-logs.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    );
+    res.end(buffer);
   }
 
   /**

@@ -14,6 +14,8 @@ import * as path from 'path';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
+import { ExcelService } from '../../common/services/excel.service';
+import dayjs from 'dayjs';
 import { LogQueryDto } from './dto/log-query.dto';
 import { ClearLogDto } from './dto/clear-log.dto';
 import { LoginLogQueryDto } from './dto/login-log-query.dto';
@@ -64,6 +66,7 @@ export class LogService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly dataScopeService: DataScopeService,
+    private readonly excelService: ExcelService,
   ) {}
 
   /**
@@ -397,27 +400,9 @@ export class LogService {
    * 分页查询登录日志
    */
   async getLoginLogs(options: LoginLogQueryDto, userId: string) {
-    const {
-      pageNumber = 1,
-      pageSize = 10,
-      username,
-      status,
-      startTime,
-      endTime,
-    } = options;
+    const { pageNumber = 1, pageSize = 10 } = options;
 
-    const where: Prisma.LoginLogWhereInput = {
-      username: username ? { contains: username } : undefined,
-      status,
-      createTime: {
-        gte: startTime ? new Date(`${startTime} 00:00:00`) : undefined,
-        lte: endTime ? new Date(`${endTime} 23:59:59`) : undefined,
-      },
-    };
-
-    // 数据权限:仅可见范围内用户的登录日志(LoginLog 无 userId,按 username 集合过滤)
-    const scope = await this.dataScopeService.resolveScope(userId);
-    Object.assign(where, await this.dataScopeService.buildLoginLogWhere(scope));
+    const where = await this.buildLoginLogFilter(options, userId);
 
     const [list, total] = await Promise.all([
       this.prisma.loginLog.findMany({
@@ -443,15 +428,51 @@ export class LogService {
    * 分页查询操作日志
    */
   async getOperationLogs(options: OperationLogQueryDto, userId: string) {
-    const {
-      pageNumber = 1,
-      pageSize = 10,
-      module,
-      username,
+    const { pageNumber = 1, pageSize = 10 } = options;
+
+    const where = await this.buildOperationLogFilter(options, userId);
+
+    const [list, total] = await Promise.all([
+      this.prisma.operationLog.findMany({
+        where,
+        orderBy: { createTime: 'desc' },
+        skip: (pageNumber - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.operationLog.count({ where }),
+    ]);
+
+    return { list, total, pageNum: pageNumber, pageSize };
+  }
+
+  /**
+   * 构建登录日志查询条件(列表与导出共用,含数据权限)
+   *
+   * LoginLog 无 userId,数据范围按 username 集合过滤。
+   */
+  private async buildLoginLogFilter(options: LoginLogQueryDto, userId: string) {
+    const { username, status, startTime, endTime } = options;
+
+    const where: Prisma.LoginLogWhereInput = {
+      username: username ? { contains: username } : undefined,
       status,
-      startTime,
-      endTime,
-    } = options;
+      createTime: {
+        gte: startTime ? new Date(`${startTime} 00:00:00`) : undefined,
+        lte: endTime ? new Date(`${endTime} 23:59:59`) : undefined,
+      },
+    };
+
+    // 数据权限:仅可见范围内用户的登录日志
+    const scope = await this.dataScopeService.resolveScope(userId);
+    Object.assign(where, await this.dataScopeService.buildLoginLogWhere(scope));
+    return where;
+  }
+
+  /**
+   * 构建操作日志查询条件(列表与导出共用,含数据权限)
+   */
+  private async buildOperationLogFilter(options: OperationLogQueryDto, userId: string) {
+    const { module, username, status, startTime, endTime } = options;
 
     const where: Prisma.OperationLogWhereInput = {
       module: module ? { contains: module } : undefined,
@@ -466,18 +487,56 @@ export class LogService {
     // 数据权限:仅可见范围内用户的操作日志
     const scope = await this.dataScopeService.resolveScope(userId);
     Object.assign(where, await this.dataScopeService.buildOwnerWhere(scope, 'userId'));
+    return where;
+  }
 
-    const [list, total] = await Promise.all([
-      this.prisma.operationLog.findMany({
-        where,
-        orderBy: { createTime: 'desc' },
-        skip: (pageNumber - 1) * pageSize,
-        take: pageSize,
-      }),
-      this.prisma.operationLog.count({ where }),
-    ]);
+  /**
+   * 导出登录日志(遵循数据权限,不分页,上限 10 万行)
+   */
+  async exportLoginLogs(options: LoginLogQueryDto, userId: string) {
+    const where = await this.buildLoginLogFilter(options, userId);
+    const rows = await this.prisma.loginLog.findMany({
+      where,
+      orderBy: { createTime: 'desc' },
+      take: 100000,
+    });
 
-    return { list, total, pageNum: pageNumber, pageSize };
+    const columns = [
+      { header: '用户名', key: 'username', width: 16 },
+      { header: 'IP', key: 'ip', width: 16 },
+      { header: '浏览器', key: 'browser', width: 14 },
+      { header: '操作系统', key: 'os', width: 14 },
+      { header: '状态', key: 'statusText', width: 8, formatter: (r: (typeof rows)[number]) => (r.status ? '成功' : '失败') },
+      { header: '信息', key: 'message', width: 24 },
+      { header: '时间', key: 'createTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+    ];
+    const buffer = await this.excelService.exportToBuffer(columns, rows, '登录日志');
+    return { buffer, filename: `登录日志_${dayjs().format('YYYYMMDD')}.xlsx` };
+  }
+
+  /**
+   * 导出操作日志(遵循数据权限,不分页,上限 10 万行)
+   */
+  async exportOperationLogs(options: OperationLogQueryDto, userId: string) {
+    const where = await this.buildOperationLogFilter(options, userId);
+    const rows = await this.prisma.operationLog.findMany({
+      where,
+      orderBy: { createTime: 'desc' },
+      take: 100000,
+    });
+
+    const columns = [
+      { header: '用户名', key: 'username', width: 16 },
+      { header: '模块', key: 'module', width: 16 },
+      { header: '方法', key: 'method', width: 10 },
+      { header: 'URL', key: 'url', width: 36 },
+      { header: '状态', key: 'statusText', width: 8, formatter: (r: (typeof rows)[number]) => (r.status ? '成功' : '失败') },
+      { header: '耗时(ms)', key: 'duration', width: 12 },
+      { header: 'IP', key: 'ip', width: 16 },
+      { header: '时间', key: 'createTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+    ];
+    const buffer = await this.excelService.exportToBuffer(columns, rows, '操作日志');
+    return { buffer, filename: `操作日志_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 
   /**
