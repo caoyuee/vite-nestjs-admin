@@ -3,13 +3,13 @@
     <ProTable ref="proTable" title="操作日志" :columns="columns" :requestApi="getTableList" :pagination="true">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
-        <el-button type="danger" :icon="Delete" plain @click="handleClearLogs">
+        <el-button v-auth="'system:operlog:clear'" type="danger" :icon="Delete" plain @click="handleClearLogs">
           清空操作日志
         </el-button>
         <el-button type="primary" :icon="Refresh" plain @click="handleRefresh">
           刷新
         </el-button>
-              <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+              <el-button v-auth="'system:operlog:export'" type="warning" :icon="Download" @click="handleExport">导出</el-button>
 </template>
 
       <!-- 请求方法 -->

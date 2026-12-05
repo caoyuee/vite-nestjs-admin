@@ -5,7 +5,7 @@
       search-el="searchCol" :searchCol="searchCol">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
-        <el-button type="danger" icon="Delete" plain @click="handleClearLogs">
+        <el-button v-auth="'system:syslog:clear'" type="danger" icon="Delete" plain @click="handleClearLogs">
           清空日志
         </el-button>
         <el-button type="primary" icon="Refresh" plain @click="handleRefresh">

@@ -62,7 +62,7 @@
         <el-table-column prop="value" label="值预览" min-width="200" show-overflow-tooltip />
         <el-table-column label="操作" width="90" fixed="right">
           <template #default="scope">
-            <el-button type="danger" link :icon="Delete" @click="handleDeleteKey(scope.row.key)">删除</el-button>
+            <el-button v-auth="'system:cache:delete'" type="danger" link :icon="Delete" @click="handleDeleteKey(scope.row.key)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

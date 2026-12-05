@@ -3,7 +3,7 @@
     <ProTable ref="proTable" title="在线用户" :columns="columns" :requestApi="getOnlineUserList"
       :pagination="true">
       <template #operation="scope">
-        <el-button type="danger" link :icon="Delete" @click="handleForceLogout(scope.row)">强退</el-button>
+        <el-button v-auth="'system:online:forceLogout'" type="danger" link :icon="Delete" @click="handleForceLogout(scope.row)">强退</el-button>
       </template>
     </ProTable>
   </div>

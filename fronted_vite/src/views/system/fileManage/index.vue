@@ -3,7 +3,7 @@
     <ProTable ref="proTable" title="文件管理" row-key="id" :columns="columns" :requestApi="getTableList" :pagination="true">
       <template #tableHeader>
         <el-button type="primary" :icon="UploadFilled" @click="openUpload">上传文件</el-button>
-              <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+              <el-button v-auth="'system:file:export'" type="warning" :icon="Download" @click="handleExport">导出</el-button>
 </template>
       <template #preview="scope">
         <el-image
@@ -28,7 +28,7 @@
       <template #operation="scope">
         <el-button type="primary" link :icon="View" @click="handlePreview(scope.row)">预览</el-button>
         <el-button type="primary" link :icon="Download" @click="handleDownload(scope.row)">下载</el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
+        <el-button v-auth="'system:file:delete'" type="primary" link :icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
       </template>
     </ProTable>
     <UploadFileDialog ref="uploadDialogRef" @success="handleUploadSuccess" />
