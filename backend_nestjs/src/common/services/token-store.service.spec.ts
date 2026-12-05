@@ -109,11 +109,17 @@ describe('TokenStoreService', () => {
         .mockResolvedValueOnce(100) // token_ 剩余 100 秒 < 3 天
         .mockResolvedValueOnce(50); // token_info_
       redis.expire.mockResolvedValue(1);
+      const multi = {
+        expire: jest.fn(),
+        exec: jest.fn().mockResolvedValue([]),
+      };
+      redis.multi.mockReturnValue(multi);
 
       await service.renewSessionTtlIfNeeded('9');
 
-      expect(redis.expire).toHaveBeenCalledWith('token_9', 7 * 24 * 60 * 60);
-      expect(redis.expire).toHaveBeenCalledWith('token_info_9', 7 * 24 * 60 * 60);
+      expect(multi.expire).toHaveBeenCalledWith('token_9', 7 * 24 * 60 * 60);
+      expect(multi.expire).toHaveBeenCalledWith('token_info_9', 7 * 24 * 60 * 60);
+      expect(multi.exec).toHaveBeenCalled();
     });
 
     it('剩余 TTL 高于阈值时不续期', async () => {

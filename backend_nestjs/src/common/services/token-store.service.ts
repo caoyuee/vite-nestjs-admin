@@ -15,6 +15,9 @@ import { REDIS_CLIENT } from '../../config/redis.config';
 /** 会话 TTL(秒):与 JWT 有效期一致 */
 export const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
+/** 滑动续期阈值(秒):剩余低于该值时续满,即"3 天无操作开始濒临过期" */
+export const TOKEN_RENEW_THRESHOLD_SECONDS = 3 * 24 * 60 * 60;
+
 /** 登录会话信息(存于 Redis Hash) */
 export interface SessionInfo {
   username: string;
@@ -76,6 +79,53 @@ export class TokenStoreService {
   async isTokenValid(userId: string, token: string): Promise<boolean> {
     const stored = await this.redis.get(this.tokenKey(userId));
     return stored === token;
+  }
+
+  /**
+   * 滑动续期:剩余 TTL 低于阈值时把会话两个 key 续回满
+   *
+   * 供认证守卫在每次请求成功比对后调用;阈值取 7 天的一半,
+   * 避免每个请求都写 Redis。JWT 过期权威已移交 Redis(签名仍校验)。
+   */
+  async renewSessionTtlIfNeeded(userId: number | string): Promise<void> {
+    const ttl = await this.redis.ttl(this.tokenKey(userId));
+    // ttl <= 0:key 不存在(-2)或无过期(-1),均不续期
+    if (ttl <= 0 || ttl >= TOKEN_RENEW_THRESHOLD_SECONDS) return;
+    const multi = this.redis.multi();
+    multi.expire(this.tokenKey(userId), TOKEN_TTL_SECONDS);
+    multi.expire(this.infoKey(userId), TOKEN_TTL_SECONDS);
+    await multi.exec();
+  }
+
+  /** 登录失败计数 key */
+  private failKey(username: string): string {
+    return `login_fail_${username}`;
+  }
+
+  /**
+   * 读取登录失败计数(无 key 返回 0)
+   */
+  async getFailCount(username: string): Promise<number> {
+    const value = await this.redis.get(this.failKey(username));
+    const count = Number(value);
+    return Number.isInteger(count) && count > 0 ? count : 0;
+  }
+
+  /**
+   * 登录失败计数 +1,首次写入时设置锁定窗口
+   */
+  async recordFail(username: string, lockMinutes: number): Promise<void> {
+    const count = await this.redis.incr(this.failKey(username));
+    if (count === 1) {
+      await this.redis.expire(this.failKey(username), lockMinutes * 60);
+    }
+  }
+
+  /**
+   * 清除登录失败计数(登录成功后调用)
+   */
+  async clearFail(username: string): Promise<void> {
+    await this.redis.del(this.failKey(username));
   }
 
   /**
