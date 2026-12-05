@@ -3,7 +3,8 @@
     <ProTable ref="proTable" title="通知公告" row-key="id" :columns="columns" :requestApi="getNoticeList" :pagination="true">
       <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增公告 </el-button>
-      </template>
+              <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+</template>
       <template #type="scope">
         <el-tag :type="scope.row.type === 'info' ? 'info' : 'primary'" size="small">
           {{ scope.row.type === 'info' ? '通知' : '公告' }}
@@ -30,10 +31,12 @@
 
 <script setup lang="ts" name="noticeManage">
 import { ref } from "vue";
-import { Delete, EditPen, CirclePlus, View } from "@element-plus/icons-vue";
+import { Delete, EditPen, CirclePlus, View, Download} from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ProTable from "@/components/ProTable/index.vue";
-import { getNoticeList, addNotice, editNotice, delNotice, changeNoticeStatus, changeNoticeTop } from '@/api/modules/system'
+import { getNoticeList, addNotice, editNotice, delNotice, changeNoticeStatus, changeNoticeTop } from '@/api/modules/system';
+import { PORT1 } from "@/api/config/servicePort";
+import { exportExcel, excelFilename } from "@/utils/export-excel";
 import { useHandleData } from "@/hooks/useHandleData";
 import type { Notice } from "@/api/interface";
 import type { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
@@ -135,4 +138,8 @@ const getStatusText = (status: number): string => {
   };
   return map[status] ?? "未知";
 };
+
+// 导出列表(携带当前搜索参数,后端遵循数据权限)
+const handleExport = () =>
+  exportExcel(excelFilename("通知公告"), PORT1 + "/notices/export", proTable.value?.searchParam);
 </script>

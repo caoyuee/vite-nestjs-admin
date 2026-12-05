@@ -12,6 +12,8 @@
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增用户 </el-button>
+        <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+        <el-button type="primary" plain :icon="Upload" @click="openImport">导入</el-button>
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="Link" @click="openBind(scope.row)"> 绑定 </el-button>
@@ -21,25 +23,21 @@
     </ProTable>
     <BindDialog ref="bindDialogRef" />
     <UserDrawer ref="drawerRef" />
+    <ImportDialog ref="importRef" @done="proTable?.getTableList" />
   </div>
 </template>
 
 <script setup lang="ts" name="UserManage">
 import { ref } from "vue";
-import { Delete, EditPen, CirclePlus, Link } from "@element-plus/icons-vue";
+import { Delete, EditPen, CirclePlus, Link, Download, Upload} from "@element-plus/icons-vue";
 import ProTable from "@/components/ProTable/index.vue";
-import {
-  getSystemUserList,
-  createSystemUser,
-  updateSystemUser,
-  deleteSystemUser,
-  getDepartmentList,
-  getPostList
-} from "@/api/modules/system";
+import { getSystemUserList, createSystemUser, updateSystemUser, deleteSystemUser, getDepartmentList, getPostList } from '@/api/modules/system';
+import { exportExcel, excelFilename } from "@/utils/export-excel";
 import { useHandleData } from "@/hooks/useHandleData";
 import type { SystemUser, Department, Post } from "@/api/interface";
 import type { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
 import UserDrawer from "@/views/system/userManage/components/UserDrawer.vue";
+import ImportDialog from "@/views/system/userManage/components/ImportDialog.vue";
 import BindDialog from "./components/BindDialog.vue";
 // ProTable 实例
 const proTable = ref<ProTableInstance>();
@@ -157,4 +155,12 @@ const openBind = (row: Partial<SystemUser.UserItem>) => {
   }
   bindDialogRef.value?.openDialog(params);
 }
+
+// 导出列表(携带当前搜索参数,后端遵循数据权限)
+const handleExport = () =>
+  exportExcel(excelFilename("用户列表"), "/users/export", proTable.value?.searchParam);
+
+// 打开批量导入对话框
+const importRef = ref<InstanceType<typeof ImportDialog> | null>(null);
+const openImport = () => importRef.value?.acceptParams();
 </script>

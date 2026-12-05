@@ -3,7 +3,8 @@
     <ProTable ref="proTable" title="文件管理" row-key="id" :columns="columns" :requestApi="getTableList" :pagination="true">
       <template #tableHeader>
         <el-button type="primary" :icon="UploadFilled" @click="openUpload">上传文件</el-button>
-      </template>
+              <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+</template>
       <template #preview="scope">
         <el-image
           v-if="isImage(scope.row.mimeType)"
@@ -51,9 +52,11 @@
 
 <script setup lang="ts" name="fileManage">
 import { ref } from "vue";
-import { Delete, Download, Document, UploadFilled, VideoPlay, View } from "@element-plus/icons-vue";
+import { Delete, Download, Document, UploadFilled, VideoPlay, View} from "@element-plus/icons-vue";
 import ProTable from "@/components/ProTable/index.vue";
-import { getFileList, delFile } from '@/api/modules/system'
+import { getFileList, delFile } from '@/api/modules/system';
+import { PORT1 } from "@/api/config/servicePort";
+import { exportExcel, excelFilename } from "@/utils/export-excel";
 import { useHandleData } from "@/hooks/useHandleData";
 import { getStaticFileUrl } from "@/utils/index";
 import type { Upload } from "@/api/interface";
@@ -174,4 +177,8 @@ const handleDelete = async (row: FileItem) => {
   await useHandleData(delFile, row.id, `删除【${row.originalName}】文件`);
   proTable.value?.getTableList?.();
 };
+
+// 导出列表(携带当前搜索参数,后端遵循数据权限)
+const handleExport = () =>
+  exportExcel(excelFilename("文件记录"), PORT1 + "/files/export", proTable.value?.searchParam);
 </script>

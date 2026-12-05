@@ -9,7 +9,8 @@
         <el-button type="primary" :icon="Refresh" plain @click="handleRefresh">
           刷新
         </el-button>
-      </template>
+              <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+</template>
 
       <!-- 请求方法 -->
       <template #method="scope">
@@ -45,11 +46,13 @@
 
 <script setup lang="ts" name="operLog">
 import { ref } from "vue";
-import { Delete, Refresh } from "@element-plus/icons-vue";
+import { Delete, Refresh, Download} from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ProTable from "@/components/ProTable/index.vue";
 import type { ProTableInstance, ColumnProps, SearchParam } from "@/components/ProTable/interface";
-import { getOperationLogs, clearOperationLogs } from "@/api/modules/system";
+import { getOperationLogs, clearOperationLogs } from '@/api/modules/system';
+import { PORT1 } from "@/api/config/servicePort";
+import { exportExcel, excelFilename } from "@/utils/export-excel";
 import type { System } from "@/api/interface/index";
 
 const proTable = ref<ProTableInstance>();
@@ -205,6 +208,10 @@ const columns: ColumnProps[] = [
     }
   }
 ];
+
+// 导出列表(携带当前搜索参数,后端遵循数据权限)
+const handleExport = () =>
+  exportExcel(excelFilename("操作日志"), PORT1 + "/logs/operation/export", proTable.value?.searchParam);
 </script>
 
 <style scoped lang="scss">

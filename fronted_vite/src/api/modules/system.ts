@@ -288,3 +288,21 @@ export const getOnlineUserList = (params: Online.QueryOnlineUser) => {
 export const forceLogoutOnlineUser = (userId: number | string) => {
   return http.delete<void>(PORT1 + `/monitor/online/${userId}`);
 };
+
+//导出用户列表
+export const exportUsers = (params?: object) => http.download(PORT1 + `/users/export`, params ?? {});
+//下载用户导入模板
+export const getUserImportTemplate = () => http.download(PORT1 + `/users/import-template`);
+//批量导入用户
+export const importUsers = (formData: FormData) =>
+  http.post<{ success: number }>(PORT1 + `/users/import`, formData);
+//导出角色列表
+export const exportRoles = (params?: object) => http.download(PORT1 + `/roles/export`, params ?? {});
+//导出登录日志
+export const exportLoginLogs = (params?: object) => http.download(PORT1 + `/logs/login/export`, params ?? {});
+//导出操作日志
+export const exportOperationLogs = (params?: object) => http.download(PORT1 + `/logs/operation/export`, params ?? {});
+//导出公告列表
+export const exportNotices = (params?: object) => http.download(PORT1 + `/notices/export`, params ?? {});
+//导出文件记录
+export const exportFiles = (params?: object) => http.download(PORT1 + `/files/export`, params ?? {});

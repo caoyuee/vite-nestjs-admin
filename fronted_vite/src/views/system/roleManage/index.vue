@@ -5,6 +5,7 @@
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
         <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增角色 </el-button>
+        <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="Magnet" @click="openAuth(scope.row)"> 授权 </el-button>
@@ -19,10 +20,11 @@
 
 <script setup lang="ts" name="roleManage">
 import { ref } from "vue";
-import { Delete, EditPen, CirclePlus, Magnet } from "@element-plus/icons-vue";
+import { Delete, EditPen, CirclePlus, Magnet, Download} from "@element-plus/icons-vue";
 // import authMenuList from "@/assets/json/authMenuList.json";
 import ProTable from "@/components/ProTable/index.vue";
-import { getRoleList, addRole, editRole, delRole, authRole } from '@/api/modules/system.ts'
+import { getRoleList, addRole, editRole, delRole, authRole } from '@/api/modules/system';
+import { exportExcel, excelFilename } from "@/utils/export-excel";
 import { useHandleData } from "@/hooks/useHandleData";
 import type { Role } from "@/api/interface";
 import type { ProTableInstance, ColumnProps } from "@/components/ProTable/interface";
@@ -102,4 +104,8 @@ const openAuth = (row: Partial<Role.RoleItem> = {}) => {
   };
   drawerAuth.value?.acceptParams(params);
 };
+
+// 导出列表(携带当前搜索参数,后端遵循数据权限)
+const handleExport = () =>
+  exportExcel(excelFilename("角色列表"), "/roles/export", proTable.value?.searchParam);
 </script>
