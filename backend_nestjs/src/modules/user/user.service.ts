@@ -28,6 +28,9 @@ import * as bcrypt from 'bcryptjs';
 
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
+import { ExcelService, ExcelColumn } from '../../common/services/excel.service';
+import ExcelJS from 'exceljs';
+import dayjs from 'dayjs';
 import { Prisma, User } from '../../generated/prisma/client';
 import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -57,11 +60,43 @@ export class UserService {
    *
    * @param {PrismaService} prisma - Prisma 数据库服务（全局模块提供）
    * @param {DataScopeService} dataScopeService - 数据权限服务(全局模块提供)
+   * @param {ExcelService} excelService - Excel 服务(全局模块提供)
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly dataScopeService: DataScopeService,
+    private readonly excelService: ExcelService,
   ) {}
+
+  /** 导出上限(防御性,防止无界查询) */
+  private static readonly EXPORT_MAX_ROWS = 100000;
+
+  /** 导入默认密码(模板中初始密码为空时使用) */
+  private static readonly IMPORT_DEFAULT_PASSWORD = '123456';
+
+  /**
+   * 构建用户列表查询条件(列表与导出共用,含数据权限过滤)
+   */
+  private async buildUserListWhere(
+    query: UserListQueryDto,
+    userId: string,
+  ): Promise<Prisma.UserWhereInput> {
+    const { ...filters } = query;
+
+    const where: Prisma.UserWhereInput = { deleteTime: null };
+    if (filters.username) where.username = filters.username;
+    if (filters.name) where.name = filters.name;
+    if (filters.email) where.email = filters.email;
+    if (filters.phone) where.phone = filters.phone;
+    if (filters.status !== undefined) where.status = filters.status;
+    if (filters.departmentId !== undefined)
+      where.departmentId = filters.departmentId;
+
+    // 数据权限:按当前用户的数据范围过滤可见用户(设计见 docs/superpowers/specs/2026-12-05-data-scope-design.md)
+    const scope = await this.dataScopeService.resolveScope(userId);
+    Object.assign(where, this.dataScopeService.buildUserWhere(scope));
+    return where;
+  }
 
   /**
    * 校验部门存在
@@ -390,22 +425,11 @@ export class UserService {
    * @returns 用户列表响应
    */
   async getUserList(query: UserListQueryDto, userId: string) {
-    // 解构分页参数和筛选条件
-    const { pageNum = 1, pageSize = 10, ...filters } = query;
+    // 解构分页参数
+    const { pageNum = 1, pageSize = 10 } = query;
 
-    // 构建查询条件
-    const where: Prisma.UserWhereInput = { deleteTime: null };
-    if (filters.username) where.username = filters.username;
-    if (filters.name) where.name = filters.name;
-    if (filters.email) where.email = filters.email;
-    if (filters.phone) where.phone = filters.phone;
-    if (filters.status !== undefined) where.status = filters.status;
-    if (filters.departmentId !== undefined)
-      where.departmentId = filters.departmentId;
-
-    // 数据权限:按当前用户的数据范围过滤可见用户(设计见 docs/superpowers/specs/2026-12-05-data-scope-design.md)
-    const scope = await this.dataScopeService.resolveScope(userId);
-    Object.assign(where, this.dataScopeService.buildUserWhere(scope));
+    // 列表条件(与导出共用,含数据权限过滤)
+    const where = await this.buildUserListWhere(query, userId);
 
     // 执行分页查询
     // findMany + count 替代 findAndCount
@@ -427,6 +451,255 @@ export class UserService {
       code: 200,
       message: 'success',
       data: { list: userList, total, pageNum, pageSize },
+    };
+  }
+
+  /**
+   * 导出用户列表(遵循数据权限,不分页,上限 10 万行)
+   *
+   * @param query 列表筛选参数(与列表页一致)
+   * @param userId 当前登录用户 ID(用于数据权限)
+   * @returns xlsx Buffer 与文件名
+   */
+  async exportUsers(query: UserListQueryDto, userId: string) {
+    const where = await this.buildUserListWhere(query, userId);
+    const users = await this.prisma.user.findMany({
+      where,
+      orderBy: { createTime: 'desc' },
+      take: UserService.EXPORT_MAX_ROWS,
+    });
+    // 补充部门/岗位名称与角色名映射
+    const [enriched, roleRows] = await Promise.all([
+      this.appendDepartmentNames(users),
+      this.prisma.role.findMany({ where: { deleteTime: null } }),
+    ]);
+    const roleNameMap = new Map(roleRows.map((r) => [r.id, r.name]));
+
+    type ExportRow = (typeof enriched)[number];
+    const columns: ExcelColumn<ExportRow>[] = [
+      { header: 'ID', key: 'id', width: 8 },
+      { header: '用户名', key: 'username', width: 16 },
+      { header: '姓名', key: 'name', width: 12 },
+      { header: '部门', key: 'departmentName', width: 16 },
+      { header: '岗位', key: 'postName', width: 14 },
+      { header: '手机', key: 'phone', width: 15 },
+      { header: '邮箱', key: 'email', width: 22 },
+      { header: '状态', key: 'status', width: 8, formatter: (r) => (r.status ? '启用' : '禁用') },
+      {
+        header: '角色',
+        key: 'roleNames',
+        width: 20,
+        formatter: (r) =>
+          r.roles.map((id) => roleNameMap.get(Number(id)) ?? String(id)).join('、'),
+      },
+      {
+        header: '创建时间',
+        key: 'createTimeText',
+        width: 20,
+        formatter: (r) =>
+          r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '',
+      },
+    ];
+    const buffer = await this.excelService.exportToBuffer(columns, enriched, '用户列表');
+    return { buffer, filename: `用户列表_${dayjs().format('YYYYMMDD')}.xlsx` };
+  }
+
+  /**
+   * 生成用户导入模板(示例 sheet + 填写说明 sheet)
+   */
+  async getUserImportTemplate() {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('用户导入');
+    const headers = [
+      '用户名*',
+      '姓名*',
+      '部门ID*',
+      '初始密码',
+      '手机',
+      '邮箱',
+      '角色ID(多个逗号分隔)',
+    ];
+    sheet.columns = headers.map((h) => ({ header: h, key: h, width: 24 }));
+    sheet.addRow({ '用户名*': 'zhangsan', '姓名*': '张三', '部门ID*': 1, '初始密码': '123456', '手机': '13800000000', '邮箱': 'zhangsan@example.com', '角色ID(多个逗号分隔)': '1,2' });
+    sheet.addRow({ '用户名*': 'lisi', '姓名*': '李四', '部门ID*': 2, '初始密码': '', '手机': '', '邮箱': '', '角色ID(多个逗号分隔)': '' });
+
+    const tips = workbook.addWorksheet('填写说明');
+    const tipLines = [
+      '1. 标 * 为必填:用户名、姓名、部门ID',
+      '2. 初始密码为空时使用系统默认密码 123456;非空时至少 6 位',
+      '3. 部门ID / 角色ID 可在对应管理页面查看',
+      '4. 用户名不能与现有用户或表内其他行重复',
+      '5. 任一行校验失败将整体不入库,并提示全部错误行',
+      '6. 单次最多导入 1000 行',
+      '7. 第一期仅支持新增用户,不支持按用户名更新',
+    ];
+    tipLines.forEach((t) => tips.addRow([t]));
+    tips.getColumn(1).width = 60;
+
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    return { buffer, filename: `用户导入模板_${dayjs().format('YYYYMMDD')}.xlsx` };
+  }
+
+  /**
+   * 批量导入用户(全回滚:任一行校验失败整体不入库,返回全部错误行明细)
+   *
+   * 表头映射:用户名* / 姓名* / 部门ID* / 初始密码 / 手机 / 邮箱 / 角色ID(多个逗号分隔)
+   */
+  async importUsers(file: { buffer: Buffer }) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('请上传文件');
+    }
+    const parsed = await this.excelService.readWorksheetRows(file.buffer);
+    if (parsed.length === 0) {
+      throw new BadRequestException('文件中没有数据');
+    }
+    if (parsed.length > 1000) {
+      throw new BadRequestException('单次最多导入 1000 行');
+    }
+
+    const errors: string[] = [];
+    const seenUsernames = new Set<string>();
+    interface PendingUser {
+      username: string;
+      name: string;
+      departmentId: number;
+      password: string;
+      phone: string | null;
+      email: string | null;
+      roleIds: number[];
+    }
+    const pending: PendingUser[] = [];
+
+    // 行级校验(必填/格式/表内唯一)
+    for (const r of parsed) {
+      const v = r.values;
+      const username = String(v['用户名*'] ?? '').trim();
+      const name = String(v['姓名*'] ?? '').trim();
+      const departmentId = Number(v['部门ID*']);
+      const rawPassword = String(v['初始密码'] ?? '').trim();
+      const phone = String(v['手机'] ?? '').trim() || null;
+      const email = String(v['邮箱'] ?? '').trim() || null;
+      const roleRaw = String(v['角色ID(多个逗号分隔)'] ?? '').trim();
+
+      if (!username) {
+        errors.push(`第${r.rowNumber}行:用户名不能为空`);
+        continue;
+      }
+      if (!name) {
+        errors.push(`第${r.rowNumber}行:姓名不能为空`);
+        continue;
+      }
+      if (!Number.isInteger(departmentId) || departmentId <= 0) {
+        errors.push(`第${r.rowNumber}行:部门ID无效`);
+        continue;
+      }
+      if (rawPassword && rawPassword.length < 6) {
+        errors.push(`第${r.rowNumber}行:初始密码至少 6 位`);
+        continue;
+      }
+      if (seenUsernames.has(username)) {
+        errors.push(`第${r.rowNumber}行:用户名 ${username} 在表内重复`);
+        continue;
+      }
+      seenUsernames.add(username);
+      const roleIds = roleRaw
+        ? roleRaw
+            .split(',')
+            .map((s) => Number(s.trim()))
+            .filter((n) => Number.isInteger(n) && n > 0)
+        : [];
+      pending.push({
+        username,
+        name,
+        departmentId,
+        password: rawPassword || UserService.IMPORT_DEFAULT_PASSWORD,
+        phone,
+        email,
+        roleIds,
+      });
+    }
+
+    // 库内唯一性(一次 in 查询)
+    if (pending.length > 0) {
+      const existing = await this.prisma.user.findMany({
+        where: { username: { in: pending.map((p) => p.username) }, deleteTime: null },
+        select: { username: true },
+      });
+      const existingSet = new Set(existing.map((u) => u.username));
+      for (const p of pending) {
+        if (existingSet.has(p.username)) {
+          errors.push(`用户名 ${p.username} 已存在`);
+        }
+      }
+    }
+    // 部门存在性(未删除)
+    const deptIds = Array.from(new Set(pending.map((p) => p.departmentId)));
+    const depts = deptIds.length
+      ? await this.prisma.department.findMany({
+          where: { id: { in: deptIds }, deleteTime: null },
+          select: { id: true },
+        })
+      : [];
+    const deptSet = new Set(depts.map((d) => d.id));
+    for (const p of pending) {
+      if (!deptSet.has(p.departmentId)) {
+        errors.push(`用户名 ${p.username}:部门不存在`);
+      }
+    }
+    // 角色存在性(未删除)
+    const allRoleIds = Array.from(new Set(pending.flatMap((p) => p.roleIds)));
+    const roles = allRoleIds.length
+      ? await this.prisma.role.findMany({
+          where: { id: { in: allRoleIds }, deleteTime: null },
+          select: { id: true },
+        })
+      : [];
+    const roleSet = new Set(roles.map((r) => r.id));
+    for (const p of pending) {
+      for (const rid of p.roleIds) {
+        if (!roleSet.has(rid)) {
+          errors.push(`用户名 ${p.username}:角色ID ${rid} 不存在`);
+        }
+      }
+    }
+
+    // 全回滚:任一错误直接抛出,整体不入库
+    if (errors.length > 0) {
+      throw new BadRequestException(
+        `导入失败,共 ${errors.length} 处错误:\n${errors.join('\n')}`,
+      );
+    }
+
+    // 全部通过才入库(事务,同一明文密码复用同一哈希)
+    const saltRounds = process.env.BCRYPT_SALT
+      ? parseInt(process.env.BCRYPT_SALT)
+      : 10;
+    const passwordHashByPwd = new Map<string, string>();
+    await this.prisma.$transaction(
+      pending.map((p) => {
+        let hash = passwordHashByPwd.get(p.password);
+        if (!hash) {
+          hash = bcrypt.hashSync(p.password, saltRounds);
+          passwordHashByPwd.set(p.password, hash);
+        }
+        return this.prisma.user.create({
+          data: {
+            name: p.name,
+            username: p.username,
+            departmentId: p.departmentId,
+            status: true,
+            phone: p.phone,
+            email: p.email,
+            password: hash,
+            roles: p.roleIds.length ? toCsvArray(p.roleIds) : '',
+          },
+        });
+      }),
+    );
+    return {
+      code: 200,
+      message: `成功导入 ${pending.length} 条`,
+      data: { success: pending.length },
     };
   }
 

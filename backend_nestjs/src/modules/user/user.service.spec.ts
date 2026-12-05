@@ -7,7 +7,7 @@ import { UserService } from './user.service';
 type DelegateMock = Record<string, jest.Mock>;
 
 const createPrisma = () => ({
-  $transaction: jest.fn().mockImplementation(async (ops: unknown[]) => ops),
+  $transaction: jest.fn().mockImplementation((ops: unknown[]) => Promise.all(ops)),
   user: {
     findFirst: jest.fn(),
     findMany: jest.fn(),
