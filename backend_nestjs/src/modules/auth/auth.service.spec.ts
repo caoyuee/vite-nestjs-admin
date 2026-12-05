@@ -5,9 +5,12 @@ import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
 import { PrismaService } from '../../common/services/prisma.service';
 import { TokenStoreService } from '../../common/services/token-store.service';
+import { SystemConfigService } from '../config/config.service';
 
 describe('AuthService captcha login', () => {
-  const createService = () => {
+  const createService = (
+    options: { failCount?: number; maxFailCount?: number | null } = {},
+  ) => {
     const prisma = {
       user: {
         findFirst: jest.fn(),
@@ -20,6 +23,18 @@ describe('AuthService captcha login', () => {
       saveSession: jest.fn().mockResolvedValue(undefined),
       removeSession: jest.fn().mockResolvedValue(undefined),
       isTokenValid: jest.fn().mockResolvedValue(true),
+      getFailCount: jest.fn().mockResolvedValue(options.failCount ?? 0),
+      recordFail: jest.fn().mockResolvedValue(undefined),
+      clearFail: jest.fn().mockResolvedValue(undefined),
+    };
+    const configService = {
+      getValue: jest.fn().mockImplementation((key: string) =>
+        Promise.resolve(
+          key === 'system.login.maxFailCount' && options.maxFailCount !== undefined
+            ? options.maxFailCount
+            : null,
+        ),
+      ),
     };
     const captchaService = new CaptchaService(() => 'A7K9');
     const logService = {
@@ -31,9 +46,10 @@ describe('AuthService captcha login', () => {
       tokenStore as unknown as TokenStoreService,
       captchaService,
       logService as never,
+      configService as unknown as SystemConfigService,
     );
 
-    return { service, prisma, jwtService, tokenStore, captchaService, logService };
+    return { service, prisma, jwtService, tokenStore, captchaService, logService, configService };
   };
 
   it('rejects login before querying user when captcha is invalid', async () => {
@@ -88,5 +104,93 @@ describe('AuthService captcha login', () => {
         captchaCode: 'a7k9',
       }),
     ).rejects.toThrow(UnauthorizedException);
+  });
+
+  describe('登录锁定', () => {
+    const captchaOf = (captchaService: CaptchaService) => {
+      const captcha = captchaService.generateCaptcha();
+      return { captchaId: captcha.captchaId, captchaCode: 'a7k9' };
+    };
+
+    it('失败计数达上限时拒绝登录(默认阈值 5)', async () => {
+      const { service, tokenStore } = createService({ failCount: 5 });
+      const login = {
+        username: 'admin',
+        password: '123456',
+        ...captchaOf(new CaptchaService(() => 'A7K9')),
+      };
+
+      await expect(service.login(login)).rejects.toThrow(/账号已锁定/);
+      expect(tokenStore.getFailCount).toHaveBeenCalledWith('admin');
+    });
+
+    it('失败计数达自定义上限(系统参数)时拒绝登录', async () => {
+      const { service } = createService({ failCount: 2, maxFailCount: 2 });
+      const login = {
+        username: 'admin',
+        password: '123456',
+        ...captchaOf(new CaptchaService(() => 'A7K9')),
+      };
+
+      await expect(service.login(login)).rejects.toThrow(/账号已锁定/);
+    });
+
+    it('密码错误时记录失败计数', async () => {
+      const { service, prisma, tokenStore } = createService();
+      prisma.user.findFirst.mockResolvedValue({
+        id: 1,
+        username: 'admin',
+        name: '管理员',
+        password: bcrypt.hashSync('123456', 10),
+        roles: '1',
+      });
+      const login = {
+        username: 'admin',
+        password: 'wrong-password',
+        ...captchaOf(new CaptchaService(() => 'A7K9')),
+      };
+
+      await expect(service.login(login)).rejects.toThrow('密码错误');
+      expect(tokenStore.recordFail).toHaveBeenCalledWith('admin', 10);
+    });
+
+    it('登录成功后清除失败计数', async () => {
+      const { service, prisma, tokenStore } = createService({ failCount: 2 });
+      prisma.user.findFirst.mockResolvedValue({
+        id: 1,
+        username: 'admin',
+        name: '管理员',
+        password: bcrypt.hashSync('123456', 10),
+        roles: '1',
+      });
+      const login = {
+        username: 'admin',
+        password: '123456',
+        ...captchaOf(new CaptchaService(() => 'A7K9')),
+      };
+
+      await service.login(login);
+
+      expect(tokenStore.clearFail).toHaveBeenCalledWith('admin');
+    });
+
+    it('未达上限时正常登录', async () => {
+      const { service, prisma } = createService({ failCount: 3, maxFailCount: 5 });
+      prisma.user.findFirst.mockResolvedValue({
+        id: 1,
+        username: 'admin',
+        name: '管理员',
+        password: bcrypt.hashSync('123456', 10),
+        roles: '1',
+      });
+      const login = {
+        username: 'admin',
+        password: '123456',
+        ...captchaOf(new CaptchaService(() => 'A7K9')),
+      };
+
+      const result = await service.login(login);
+      expect(result.data.token).toBe('token-value');
+    });
   });
 });
