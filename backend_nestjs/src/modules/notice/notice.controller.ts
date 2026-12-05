@@ -17,6 +17,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { SkipResponse } from '../../common/decorators/skip-response.decorator';
@@ -39,7 +41,7 @@ import { NoticeService } from './notice.service';
  */
 @ApiTags('通知公告')
 @Controller('api/system/notices')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class NoticeController {
   constructor(private readonly noticeService: NoticeService) {}
@@ -76,6 +78,7 @@ export class NoticeController {
   /**
    * 管理端：导出公告列表(遵循数据权限)
    */
+  @RequirePermission('system:notice:export')
   @Post('export')
   @OperationLog('通知公告')
   @ApiOperation({ summary: '导出公告列表' })
@@ -106,6 +109,7 @@ export class NoticeController {
   /**
    * 管理端：创建公告
    */
+  @RequirePermission('system:notice:add')
   @Post()
   @OperationLog('通知公告管理')
   @ApiOperation({ summary: '创建公告' })
@@ -119,6 +123,7 @@ export class NoticeController {
   /**
    * 管理端：编辑公告
    */
+  @RequirePermission('system:notice:edit')
   @Put(':id')
   @OperationLog('通知公告管理')
   @ApiOperation({ summary: '编辑公告' })
@@ -133,6 +138,7 @@ export class NoticeController {
   /**
    * 管理端：切换公告状态
    */
+  @RequirePermission('system:notice:edit')
   @Put(':id/status')
   @OperationLog('通知公告管理')
   @ApiOperation({ summary: '切换公告状态' })
@@ -151,6 +157,7 @@ export class NoticeController {
   /**
    * 管理端：切换公告置顶
    */
+  @RequirePermission('system:notice:edit')
   @Put(':id/top')
   @OperationLog('通知公告管理')
   @ApiOperation({ summary: '切换公告置顶' })
@@ -164,6 +171,7 @@ export class NoticeController {
   /**
    * 管理端：删除公告
    */
+  @RequirePermission('system:notice:delete')
   @Delete(':id')
   @OperationLog('通知公告管理')
   @ApiOperation({ summary: '删除公告' })

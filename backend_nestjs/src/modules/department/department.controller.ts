@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentListQueryDto } from './dto/department-list-query.dto';
@@ -27,7 +29,7 @@ import { DepartmentService } from './department.service';
  */
 @ApiTags('部门')
 @Controller('api/system/departments')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class DepartmentController {
   constructor(private readonly departmentService: DepartmentService) {}
@@ -44,6 +46,7 @@ export class DepartmentController {
     return this.departmentService.getDepartmentDetail(Number(id));
   }
 
+  @RequirePermission('system:dept:add')
   @Post()
   @OperationLog('部门管理')
   @ApiOperation({ summary: '创建部门' })
@@ -51,6 +54,7 @@ export class DepartmentController {
     return this.departmentService.createDepartment(createDepartmentDto);
   }
 
+  @RequirePermission('system:dept:edit')
   @Put(':id')
   @OperationLog('部门管理')
   @ApiOperation({ summary: '编辑部门' })
@@ -64,6 +68,7 @@ export class DepartmentController {
     );
   }
 
+  @RequirePermission('system:dept:delete')
   @Delete(':id')
   @OperationLog('部门管理')
   @ApiOperation({ summary: '删除部门' })

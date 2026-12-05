@@ -28,6 +28,8 @@ import { ClearLogDto } from './dto/clear-log.dto';
 import { LoginLogQueryDto } from './dto/login-log-query.dto';
 import { OperationLogQueryDto } from './dto/operation-log-query.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { SkipResponse } from '../../common/decorators/skip-response.decorator';
 import type { Response } from 'express';
@@ -42,7 +44,7 @@ import type { JwtPayload } from '../../common/interfaces/response.interface';
  */
 @ApiTags('日志')
 @Controller('api/system/logs')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class SystemLogController {
   /**
@@ -69,6 +71,7 @@ export class SystemLogController {
   /**
    * 清空系统日志（文件日志）
    */
+  @RequirePermission('system:syslog:clear')
   @Delete()
   @OperationLog('系统日志')
   @ApiOperation({ summary: '清空系统日志' })
@@ -98,6 +101,7 @@ export class SystemLogController {
   /**
    * 导出登录日志(遵循数据权限)
    */
+  @RequirePermission('system:loginlog:export')
   @Post('login/export')
   @OperationLog('登录日志')
   @ApiOperation({ summary: '导出登录日志' })
@@ -119,6 +123,7 @@ export class SystemLogController {
   /**
    * 清空登录日志
    */
+  @RequirePermission('system:loginlog:clear')
   @Delete('login')
   @OperationLog('登录日志')
   @ApiOperation({ summary: '清空登录日志' })
@@ -148,6 +153,7 @@ export class SystemLogController {
   /**
    * 导出操作日志(遵循数据权限)
    */
+  @RequirePermission('system:operlog:export')
   @Post('operation/export')
   @OperationLog('操作日志')
   @ApiOperation({ summary: '导出操作日志' })
@@ -169,6 +175,7 @@ export class SystemLogController {
   /**
    * 清空操作日志
    */
+  @RequirePermission('system:operlog:clear')
   @Delete('operation')
   @OperationLog('操作日志')
   @ApiOperation({ summary: '清空操作日志' })

@@ -41,6 +41,8 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UserListQueryDto } from './dto/user-list-query.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { SkipResponse } from '../../common/decorators/skip-response.decorator';
@@ -54,7 +56,7 @@ import type { JwtPayload } from '../../common/interfaces/response.interface';
  */
 @ApiTags('用户')
 @Controller('api/system/users')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class SystemUsersController {
   /**
@@ -85,6 +87,7 @@ export class SystemUsersController {
   /**
    * 导出用户列表(遵循数据权限)
    */
+  @RequirePermission('system:user:export')
   @Post('export')
   @OperationLog('用户管理')
   @ApiOperation({ summary: '导出用户列表' })
@@ -122,6 +125,7 @@ export class SystemUsersController {
   /**
    * 批量导入用户(全回滚:任一行校验失败整体不入库)
    */
+  @RequirePermission('system:user:import')
   @Post('import')
   @OperationLog('用户管理')
   @ApiOperation({ summary: '批量导入用户' })
@@ -160,6 +164,7 @@ export class SystemUsersController {
   /**
    * 创建用户
    */
+  @RequirePermission('system:user:add')
   @Post()
   @OperationLog('用户管理')
   @ApiOperation({ summary: '创建用户' })
@@ -170,6 +175,7 @@ export class SystemUsersController {
   /**
    * 编辑用户
    */
+  @RequirePermission('system:user:edit')
   @Put(':id')
   @OperationLog('用户管理')
   @ApiOperation({ summary: '编辑用户' })
@@ -183,6 +189,7 @@ export class SystemUsersController {
   /**
    * 删除用户
    */
+  @RequirePermission('system:user:delete')
   @Delete(':id')
   @OperationLog('用户管理')
   @ApiOperation({ summary: '删除用户' })

@@ -6,6 +6,8 @@
 import { Controller, Get, Delete, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { MonitorService } from './monitor.service';
 import { OnlineUserQueryDto } from './dto/online-user-query.dto';
@@ -16,7 +18,7 @@ import { CacheKeysQueryDto } from './dto/cache-keys-query.dto';
  */
 @ApiTags('系统监控')
 @Controller('api/system/monitor')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class MonitorController {
   constructor(private readonly monitorService: MonitorService) {}
@@ -39,6 +41,7 @@ export class MonitorController {
     return this.monitorService.getOnlineUserList(query);
   }
 
+  @RequirePermission('system:online:forceLogout')
   @Delete('online/:userId')
   @OperationLog('在线用户')
   @ApiOperation({ summary: '强制下线' })
@@ -58,6 +61,7 @@ export class MonitorController {
     return this.monitorService.getCacheKeys(query);
   }
 
+  @RequirePermission('system:cache:delete')
   @Delete('cache/:key')
   @OperationLog('缓存监控')
   @ApiOperation({ summary: '删除缓存 key' })

@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { CreateDictTypeDto } from './dto/create-dict-type.dto';
 import { DictTypeListQueryDto } from './dto/dict-type-list-query.dto';
@@ -27,7 +29,7 @@ import { DictTypeService } from './dict-type.service';
  */
 @ApiTags('字典类型')
 @Controller('api/system/dict-types')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class DictTypeController {
   constructor(private readonly dictTypeService: DictTypeService) {}
@@ -44,6 +46,7 @@ export class DictTypeController {
     return this.dictTypeService.getDictTypeDetail(Number(id));
   }
 
+  @RequirePermission('system:dict:add')
   @Post()
   @OperationLog('字典管理')
   @ApiOperation({ summary: '创建字典类型' })
@@ -51,6 +54,7 @@ export class DictTypeController {
     return this.dictTypeService.createDictType(createDictTypeDto);
   }
 
+  @RequirePermission('system:dict:edit')
   @Put(':id')
   @OperationLog('字典管理')
   @ApiOperation({ summary: '编辑字典类型' })
@@ -61,6 +65,7 @@ export class DictTypeController {
     return this.dictTypeService.updateDictType(Number(id), updateDictTypeDto);
   }
 
+  @RequirePermission('system:dict:delete')
   @Delete(':id')
   @OperationLog('字典管理')
   @ApiOperation({ summary: '删除字典类型' })

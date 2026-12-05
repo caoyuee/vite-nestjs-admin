@@ -1,0 +1,88 @@
+import { ForbiddenException } from '@nestjs/common';
+import { PrismaService } from './prisma.service';
+import { PermissionsGuard } from './permissions.guard';
+
+/** 构造 ExecutionContext mock:仅提供 switchToHttp().getRequest 与 Reflector 元数据读取 */
+const createContext = (user: unknown) => {
+  const request = { user };
+  return {
+    switchToHttp: () => ({ getRequest: () => request }),
+    getHandler: () => null,
+    getClass: () => null,
+  } as never;
+};
+
+const createReflector = (required: string[] | undefined) =>
+  ({ getAllAndOverride: jest.fn().mockReturnValue(required) }) as never;
+
+const createPrisma = () => ({
+  user: { findFirst: jest.fn() },
+  role: { findMany: jest.fn() },
+  auth: { findMany: jest.fn() },
+});
+
+describe('PermissionsGuard', () => {
+  let prisma: ReturnType<typeof createPrisma>;
+  let guard: PermissionsGuard;
+
+  beforeEach(() => {
+    prisma = createPrisma();
+    guard = new PermissionsGuard(createReflector(undefined), prisma as never);
+  });
+
+  it('未标注 @RequirePermission 的接口直接放行', async () => {
+    guard = new PermissionsGuard(createReflector(undefined), prisma as never);
+    await expect(guard.canActivate(createContext({ sub: '9' }))).resolves.toBe(true);
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('用户 ID=1 豁免全部权限', async () => {
+    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
+    prisma.user.findFirst.mockResolvedValue({ id: 1, roles: '' });
+
+    await expect(
+      guard.canActivate(createContext({ sub: '1' })),
+    ).resolves.toBe(true);
+    expect(prisma.role.findMany).not.toHaveBeenCalled();
+  });
+
+  it('admin 角色豁免全部权限', async () => {
+    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
+    prisma.user.findFirst.mockResolvedValue({ id: 2, roles: '3' });
+    prisma.role.findMany.mockResolvedValue([{ role: 'admin', authButton: '' }]);
+
+    await expect(guard.canActivate(createContext({ sub: '2' }))).resolves.toBe(true);
+  });
+
+  it('角色拥有所需权限时放行', async () => {
+    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
+    prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+    prisma.role.findMany.mockResolvedValue([{ role: 'editor', authButton: '3' }]);
+    prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:delete' }]);
+
+    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(true);
+  });
+
+  it('角色缺少权限时抛 403', async () => {
+    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
+    prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+    prisma.role.findMany.mockResolvedValue([{ role: 'editor', authButton: '3' }]);
+    prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:edit' }]);
+
+    await expect(guard.canActivate(createContext({ sub: '5' }))).rejects.toThrow(
+      '没有操作权限',
+    );
+  });
+
+  it('多个权限标识任一满足即放行', async () => {
+    guard = new PermissionsGuard(
+      createReflector(['system:user:delete', 'system:user:export']),
+      prisma as never,
+    );
+    prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+    prisma.role.findMany.mockResolvedValue([{ role: 'editor', authButton: '5' }]);
+    prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:export' }]);
+
+    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(true);
+  });
+});

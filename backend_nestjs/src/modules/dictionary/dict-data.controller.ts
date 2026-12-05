@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { CreateDictDataDto } from './dto/create-dict-data.dto';
 import { DictDataListQueryDto } from './dto/dict-data-list-query.dto';
@@ -27,7 +29,7 @@ import { DictDataService } from './dict-data.service';
  */
 @ApiTags('字典数据')
 @Controller('api/system/dict-data')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class DictDataController {
   constructor(private readonly dictDataService: DictDataService) {}
@@ -53,6 +55,7 @@ export class DictDataController {
     return this.dictDataService.getDictDataDetail(Number(id));
   }
 
+  @RequirePermission('system:dict:add')
   @Post()
   @OperationLog('字典管理')
   @ApiOperation({ summary: '创建字典数据' })
@@ -60,6 +63,7 @@ export class DictDataController {
     return this.dictDataService.createDictData(createDictDataDto);
   }
 
+  @RequirePermission('system:dict:edit')
   @Put(':id')
   @OperationLog('字典管理')
   @ApiOperation({ summary: '编辑字典数据' })
@@ -70,6 +74,7 @@ export class DictDataController {
     return this.dictDataService.updateDictData(Number(id), updateDictDataDto);
   }
 
+  @RequirePermission('system:dict:delete')
   @Delete(':id')
   @OperationLog('字典管理')
   @ApiOperation({ summary: '删除字典数据' })

@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { SystemConfigService } from './config.service';
 import { CreateConfigDto } from './dto/create-config.dto';
@@ -27,7 +29,7 @@ import { UpdateConfigDto } from './dto/update-config.dto';
  */
 @ApiTags('系统参数')
 @Controller('api/system/configs')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class ConfigController {
   constructor(private readonly configService: SystemConfigService) {}
@@ -44,6 +46,7 @@ export class ConfigController {
     return this.configService.getConfigDetail(Number(id));
   }
 
+  @RequirePermission('system:config:add')
   @Post()
   @OperationLog('系统参数')
   @ApiOperation({ summary: '创建配置' })
@@ -51,6 +54,7 @@ export class ConfigController {
     return this.configService.createConfig(createConfigDto);
   }
 
+  @RequirePermission('system:config:edit')
   @Put(':id')
   @OperationLog('系统参数')
   @ApiOperation({ summary: '编辑配置' })
@@ -61,6 +65,7 @@ export class ConfigController {
     return this.configService.updateConfig(Number(id), updateConfigDto);
   }
 
+  @RequirePermission('system:config:delete')
   @Delete(':id')
   @OperationLog('系统参数')
   @ApiOperation({ summary: '删除配置' })

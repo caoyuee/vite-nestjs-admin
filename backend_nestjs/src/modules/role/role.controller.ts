@@ -35,6 +35,8 @@ import { RoleListQueryDto } from './dto/role-list-query.dto';
 import { RolePermissionDto } from './dto/role-permission.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { SkipResponse } from '../../common/decorators/skip-response.decorator';
@@ -48,7 +50,7 @@ import type { JwtPayload } from '../../common/interfaces/response.interface';
  */
 @ApiTags('角色')
 @Controller('api/system/roles')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class SystemRoleController {
   /**
@@ -70,6 +72,7 @@ export class SystemRoleController {
   /**
    * 导出角色列表
    */
+  @RequirePermission('system:role:export')
   @Post('export')
   @OperationLog('角色管理')
   @ApiOperation({ summary: '导出角色列表' })
@@ -87,6 +90,7 @@ export class SystemRoleController {
   /**
    * 新增角色
    */
+  @RequirePermission('system:role:add')
   @Post()
   @OperationLog('角色管理')
   @ApiOperation({ summary: '新增角色' })
@@ -97,6 +101,7 @@ export class SystemRoleController {
   /**
    * 编辑角色
    */
+  @RequirePermission('system:role:edit')
   @Put(':id')
   @OperationLog('角色管理')
   @ApiOperation({ summary: '编辑角色' })
@@ -110,6 +115,7 @@ export class SystemRoleController {
   /**
    * 删除角色
    */
+  @RequirePermission('system:role:delete')
   @Delete(':id')
   @OperationLog('角色管理')
   @ApiOperation({ summary: '删除角色' })
@@ -129,6 +135,7 @@ export class SystemRoleController {
   /**
    * 更新角色权限
    */
+  @RequirePermission('system:role:auth')
   @Put(':id/permissions')
   @OperationLog('角色管理')
   @ApiOperation({ summary: '更新角色权限' })

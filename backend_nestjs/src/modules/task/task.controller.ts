@@ -15,6 +15,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { TaskListQueryDto } from './dto/task-list-query.dto';
 import { TaskLogQueryDto } from './dto/task-log-query.dto';
@@ -26,7 +28,7 @@ import { TaskService } from './task.service';
  */
 @ApiTags('定时任务')
 @Controller('api/system/tasks')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class TaskController {
   constructor(private readonly taskService: TaskService) {}
@@ -37,6 +39,7 @@ export class TaskController {
     return this.taskService.getTaskList(query);
   }
 
+  @RequirePermission('system:task:edit')
   @Put(':id/status')
   @OperationLog('定时任务')
   @ApiOperation({ summary: '切换任务启停状态' })
@@ -53,6 +56,7 @@ export class TaskController {
     return this.taskService.getTaskLogs({ ...query, taskKey });
   }
 
+  @RequirePermission('system:task:delete')
   @Delete(':taskKey/logs')
   @OperationLog('定时任务')
   @ApiOperation({ summary: '清空任务执行日志' })

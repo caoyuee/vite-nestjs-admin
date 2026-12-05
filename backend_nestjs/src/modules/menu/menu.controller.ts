@@ -32,6 +32,8 @@ import { UpdateMenuDto } from './dto/update-menu.dto';
 import { MenuListQueryDto } from './dto/menu-list-query.dto';
 // JWT 认证守卫，验证用户是否已登录
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { RequirePermission } from '../../common/decorators/require-permission.decorator';
 // 当前用户装饰器，获取当前登录用户信息
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 // 操作日志装饰器，标记需要记录操作日志的写操作
@@ -46,7 +48,7 @@ import type { JwtPayload } from '../../common/interfaces/response.interface';
  */
 @ApiTags('菜单')
 @Controller('api/system/menus')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class SystemMenuController {
   /**
@@ -77,6 +79,7 @@ export class SystemMenuController {
   /**
    * 新增菜单
    */
+  @RequirePermission('system:menu:add')
   @Post()
   @OperationLog('菜单管理')
   @ApiOperation({ summary: '新增菜单' })
@@ -87,6 +90,7 @@ export class SystemMenuController {
   /**
    * 编辑菜单
    */
+  @RequirePermission('system:menu:edit')
   @Put(':id')
   @OperationLog('菜单管理')
   @ApiOperation({ summary: '编辑菜单' })
@@ -100,6 +104,7 @@ export class SystemMenuController {
   /**
    * 删除菜单
    */
+  @RequirePermission('system:menu:delete')
   @Delete(':id')
   @OperationLog('菜单管理')
   @ApiOperation({ summary: '删除菜单' })
