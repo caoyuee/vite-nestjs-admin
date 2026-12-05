@@ -15,6 +15,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
+import { ExcelService } from '../../common/services/excel.service';
+import dayjs from 'dayjs';
 import { Prisma } from '../../generated/prisma/client';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 import { CreateNoticeDto } from './dto/create-notice.dto';
@@ -33,6 +35,7 @@ export class NoticeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly dataScopeService: DataScopeService,
+    private readonly excelService: ExcelService,
   ) {}
 
   /**
@@ -46,9 +49,7 @@ export class NoticeService {
     if (filters.type) where.type = filters.type;
     if (filters.status !== undefined) where.status = filters.status;
 
-    // 数据权限:管理端仅可见范围内用户发布的公告(公开接口 getPublicNotices 不过滤)
-    const scope = await this.dataScopeService.resolveScope(userId);
-    Object.assign(where, await this.dataScopeService.buildOwnerWhere(scope, 'publisherId'));
+    Object.assign(where, await this.buildNoticeScopeFilter(userId));
 
     const [list, total] = await Promise.all([
       this.prisma.notice.findMany({
@@ -65,6 +66,47 @@ export class NoticeService {
       message: 'success',
       data: { list, total, pageNum, pageSize },
     };
+  }
+
+  /**
+   * 构建管理端公告数据权限过滤(列表与导出共用)
+   */
+  private async buildNoticeScopeFilter(userId: string) {
+    // 数据权限:管理端仅可见范围内用户发布的公告(公开接口 getPublicNotices 不过滤)
+    const scope = await this.dataScopeService.resolveScope(userId);
+    return this.dataScopeService.buildOwnerWhere(scope, 'publisherId');
+  }
+
+  /**
+   * 导出公告列表(遵循数据权限,不分页,上限 10 万行)
+   */
+  async exportNoticeList(query: NoticeListQueryDto, userId: string) {
+    const { pageNum: _pageNum, pageSize: _pageSize, ...filters } = query;
+    const where: Prisma.NoticeWhereInput = { deleteTime: null };
+    if (filters.title) where.title = { contains: filters.title };
+    if (filters.type) where.type = filters.type;
+    if (filters.status !== undefined) where.status = filters.status;
+    Object.assign(where, await this.buildNoticeScopeFilter(userId));
+
+    const rows = await this.prisma.notice.findMany({
+      where,
+      orderBy: [{ isTop: 'desc' }, { createTime: 'desc' }],
+      take: 100000,
+    });
+
+    const statusText: Record<number, string> = { 0: '草稿', 1: '已发布', 2: '已下线' };
+    const columns = [
+      { header: 'ID', key: 'id', width: 8 },
+      { header: '标题', key: 'title', width: 30 },
+      { header: '类型', key: 'type', width: 10 },
+      { header: '置顶', key: 'isTopText', width: 8, formatter: (r: (typeof rows)[number]) => (r.isTop ? '是' : '否') },
+      { header: '状态', key: 'statusText', width: 10, formatter: (r: (typeof rows)[number]) => statusText[r.status] ?? String(r.status) },
+      { header: '发布人', key: 'publisherName', width: 12 },
+      { header: '发布时间', key: 'publishTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.publishTime ? dayjs(r.publishTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+      { header: '浏览量', key: 'viewCount', width: 10 },
+    ];
+    const buffer = await this.excelService.exportToBuffer(columns, rows, '通知公告');
+    return { buffer, filename: `通知公告_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 
   /**

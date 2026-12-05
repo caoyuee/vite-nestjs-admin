@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
+import { ExcelService } from '../../common/services/excel.service';
 import { NoticeService } from './notice.service';
 
 const createPrisma = () => ({
@@ -24,9 +25,15 @@ const createDataScope = () => ({
   buildLoginLogWhere: jest.fn().mockResolvedValue({}),
 });
 
+const createExcel = () => ({
+  exportToBuffer: jest.fn().mockResolvedValue(Buffer.from('xlsx-bytes')),
+  readWorksheetRows: jest.fn().mockResolvedValue([]),
+});
+
 describe('NoticeService', () => {
   let prisma: ReturnType<typeof createPrisma>;
   let dataScope: ReturnType<typeof createDataScope>;
+  let excel: ReturnType<typeof createExcel>;
   let service: NoticeService;
 
   const currentUser = { sub: '1', username: 'admin' };
@@ -34,10 +41,27 @@ describe('NoticeService', () => {
   beforeEach(() => {
     prisma = createPrisma();
     dataScope = createDataScope();
+    excel = createExcel();
     service = new NoticeService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
+      excel as unknown as ExcelService,
     );
+  });
+
+  it('导出公告列表遵循数据权限', async () => {
+    dataScope.resolveScope.mockResolvedValue({ kind: 'filter', deptIds: [1], selfOnly: false, userId: 9 });
+    dataScope.buildOwnerWhere.mockResolvedValue({ publisherId: { in: [3, 4] } });
+    prisma.notice.findMany.mockResolvedValue([]);
+
+    const result = await service.exportNoticeList({ pageNum: 1, pageSize: 10 }, '9');
+
+    expect(prisma.notice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ publisherId: { in: [3, 4] } }),
+      }),
+    );
+    expect(result.buffer).toBeInstanceOf(Buffer);
   });
 
   it('管理端公告列表按数据范围过滤 publisherId', async () => {

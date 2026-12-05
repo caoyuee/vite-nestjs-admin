@@ -12,13 +12,16 @@ import {
   Post,
   Put,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Public } from '../../common/decorators/public.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
+import { SkipResponse } from '../../common/decorators/skip-response.decorator';
+import type { Response } from 'express';
+import { Public } from '../../common/decorators/public.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 import { CreateNoticeDto } from './dto/create-notice.dto';
 import { NoticeListQueryDto } from './dto/notice-list-query.dto';
@@ -68,6 +71,27 @@ export class NoticeController {
   @ApiOperation({ summary: '获取公告列表' })
   getNoticeList(@Query() query: NoticeListQueryDto, @CurrentUser() user: JwtPayload) {
     return this.noticeService.getNoticeList(query, user.sub);
+  }
+
+  /**
+   * 管理端：导出公告列表(遵循数据权限)
+   */
+  @Post('export')
+  @OperationLog('通知公告')
+  @ApiOperation({ summary: '导出公告列表' })
+  @SkipResponse()
+  async exportNoticeList(
+    @Body() query: NoticeListQueryDto,
+    @CurrentUser() user: JwtPayload,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.noticeService.exportNoticeList(query, user.sub);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="notices.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    );
+    res.end(buffer);
   }
 
   /**
