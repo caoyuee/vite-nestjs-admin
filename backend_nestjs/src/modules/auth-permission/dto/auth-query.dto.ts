@@ -73,4 +73,11 @@ export class AuthQueryDto {
   @IsOptional()
   @IsString()
   permission?: string;
+
+  /** 所属菜单 ID 筛选 */
+  @ApiPropertyOptional({ description: '所属菜单 ID' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  menuId?: number;
 }

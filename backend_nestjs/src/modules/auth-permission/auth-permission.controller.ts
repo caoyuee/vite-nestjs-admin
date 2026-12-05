@@ -11,10 +11,13 @@
  * - 角色授权页面：选择要分配的权限
  */
 
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthPermissionService } from './auth-permission.service';
 import { AuthQueryDto } from './dto/auth-query.dto';
+import { CreateAuthDto } from './dto/create-auth.dto';
+import { UpdateAuthDto } from './dto/update-auth.dto';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 
 /**
@@ -42,5 +45,35 @@ export class SystemPermissionController {
   @ApiOperation({ summary: '获取权限列表' })
   async getPermissions(@Query() query: AuthQueryDto) {
     return this.authPermissionService.getAuthBtns(query);
+  }
+
+  /**
+   * 创建按钮权限
+   */
+  @Post()
+  @OperationLog('权限管理')
+  @ApiOperation({ summary: '创建按钮权限' })
+  async createAuth(@Body() dto: CreateAuthDto) {
+    return this.authPermissionService.createAuth(dto);
+  }
+
+  /**
+   * 更新按钮权限
+   */
+  @Put(':id')
+  @OperationLog('权限管理')
+  @ApiOperation({ summary: '更新按钮权限' })
+  async updateAuth(@Param('id') id: string, @Body() dto: UpdateAuthDto) {
+    return this.authPermissionService.updateAuth(id, dto);
+  }
+
+  /**
+   * 删除按钮权限(软删除)
+   */
+  @Delete(':id')
+  @OperationLog('权限管理')
+  @ApiOperation({ summary: '删除按钮权限' })
+  async deleteAuth(@Param('id') id: string) {
+    return this.authPermissionService.deleteAuth(id);
   }
 }
