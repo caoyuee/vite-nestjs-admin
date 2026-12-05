@@ -1,7 +1,19 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="450px" :title="`${drawerProps.title}用户`">
-    <el-form ref="ruleFormRef" label-width="110px" label-suffix=" :" :rules="rules" :disabled="drawerProps.isView"
-      :model="drawerProps.row" :hide-required-asterisk="drawerProps.isView">
+  <el-drawer
+    v-model="drawerVisible"
+    :destroy-on-close="true"
+    size="500px"
+    :title="`${drawerProps.title}用户`"
+  >
+    <el-form
+      ref="ruleFormRef"
+      label-width="110px"
+      label-suffix=" :"
+      :rules="rules"
+      :disabled="drawerProps.isView"
+      :model="drawerProps.row"
+      :hide-required-asterisk="drawerProps.isView"
+    >
       <el-form-item label="排序" prop="index">
         <el-input v-model="drawerProps.row!.index" placeholder="请填写排序" clearable></el-input>
       </el-form-item>
@@ -18,10 +30,18 @@
         <el-input v-model="drawerProps.row!.name" placeholder="请填写路由名称" clearable></el-input>
       </el-form-item>
       <el-form-item label="重定向地址" prop="redirect">
-        <el-input v-model="drawerProps.row!.redirect" placeholder="分组菜单可填,用于点击分组时跳转" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.redirect"
+          placeholder="分组菜单可填,用于点击分组时跳转"
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item v-if="drawerProps.row!.type === 1" label="组件地址" prop="component">
-        <el-input v-model="drawerProps.row!.component" placeholder="请填写组件地址(分组菜单无组件)" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.component"
+          placeholder="请填写组件地址(分组菜单无组件)"
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item label="菜单状态" prop="status">
         <el-radio-group v-model="drawerProps.row!.status">
@@ -30,11 +50,22 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item label="菜单元数据">
-        <el-form ref="ruleFormMeta" label-width="90px" :rules="metaRules" :disabled="drawerProps.isView"
-          :model="drawerProps.row!.meta" :hide-required-asterisk="drawerProps.isView">
+        <el-form
+          ref="ruleFormMeta"
+          label-width="90px"
+          :rules="metaRules"
+          :disabled="drawerProps.isView"
+          :model="drawerProps.row!.meta"
+          :hide-required-asterisk="drawerProps.isView"
+        >
           <el-form-item label="图标名" prop="icon">
-            <el-select v-model="drawerProps.row!.meta!.icon" placeholder="可不选,非必填" style="width: 240px"
-              clearable filterable>
+            <el-select
+              v-model="drawerProps.row!.meta!.icon"
+              placeholder="可不选,非必填"
+              style="width: 240px"
+              clearable
+              filterable
+            >
               <el-option v-for="(item, index) in iconOptions" :key="index" :value="item.key">
                 <el-icon><component :is="item.icon"></component></el-icon>
                 <span style="margin-left: 8px">{{ item.key }}</span>
@@ -42,13 +73,25 @@
             </el-select>
           </el-form-item>
           <el-form-item label="菜单名" prop="title">
-            <el-input v-model="drawerProps.row!.meta!.title" placeholder="请填写页面或组件名称" clearable></el-input>
+            <el-input
+              v-model="drawerProps.row!.meta!.title"
+              placeholder="请填写页面或组件名称"
+              clearable
+            ></el-input>
           </el-form-item>
           <el-form-item label="链接名" prop="isLink">
-            <el-input v-model="drawerProps.row!.meta!.isLink" placeholder="请填写链接名称" clearable></el-input>
+            <el-input
+              v-model="drawerProps.row!.meta!.isLink"
+              placeholder="请填写链接名称"
+              clearable
+            ></el-input>
           </el-form-item>
           <el-form-item label="高亮" prop="activeMenu">
-            <el-input v-model="drawerProps.row!.meta!.activeMenu" placeholder="请填写高亮菜单" clearable></el-input>
+            <el-input
+              v-model="drawerProps.row!.meta!.activeMenu"
+              placeholder="请填写高亮菜单"
+              clearable
+            ></el-input>
           </el-form-item>
           <el-form-item label="隐藏" prop="isHide">
             <el-radio-group v-model="drawerProps.row!.meta!.isHide">
@@ -74,7 +117,6 @@
               <el-radio :value="false">否</el-radio>
             </el-radio-group>
           </el-form-item>
-
         </el-form>
       </el-form-item>
     </el-form>
@@ -86,29 +128,29 @@
 </template>
 
 <script setup lang="ts" name="MenuDrawer">
-import { ref, reactive } from "vue";
-import { ElMessage, type FormInstance } from "element-plus";
-import type { Menu } from "@/api/interface";
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
-const iconOptions = Object.entries(ElementPlusIconsVue).map(([key,icon]) => ({key,icon}));
+import { ref, reactive } from 'vue';
+import { ElMessage, type FormInstance } from 'element-plus';
+import type { Menu } from '@/api/interface';
+import * as ElementPlusIconsVue from '@element-plus/icons-vue';
+const iconOptions = Object.entries(ElementPlusIconsVue).map(([key, icon]) => ({ key, icon }));
 const rules = reactive({
-  index: [{ required: true, message: "请上填写排序" }],
-  type: [{ required: true, message: "请选择类型" }],
-  path: [{ required: true, message: "请填写路由路径" }],
-  name: [{ required: true, message: "请填写名称" }],
-  component: [{ required: true, message: "请填写组件路径" }],
-  redirect: [{ required: false, message: "请填写重定向路径" }],
-  status: [{ required: true, message: "请选择状态" }],
+  index: [{ required: true, message: '请上填写排序' }],
+  type: [{ required: true, message: '请选择类型' }],
+  path: [{ required: true, message: '请填写路由路径' }],
+  name: [{ required: true, message: '请填写名称' }],
+  component: [{ required: true, message: '请填写组件路径' }],
+  redirect: [{ required: false, message: '请填写重定向路径' }],
+  status: [{ required: true, message: '请选择状态' }],
 });
 const metaRules = reactive({
-  icon: [{ required: false, message: "请输入图标名称" }],
-  title: [{ required: true, message: "请输入页面或分组名称" }],
-  isLink: [{ required: false, message: "请填写链接" }],
-  isHide: [{ required: false, message: "请选择是否隐藏" }],
-  isFull: [{ required: false, message: "请选择是否是全屏页面" }],
-  isAffix: [{ required: false, message: "请选择是否固定" }],
-  isKeepAlive: [{ required: false, message: "请选择是否缓存" }],
-  activeMenu: [{ required: false, message: "请输入激活菜单" }],
+  icon: [{ required: false, message: '请输入图标名称' }],
+  title: [{ required: true, message: '请输入页面或分组名称' }],
+  isLink: [{ required: false, message: '请填写链接' }],
+  isHide: [{ required: false, message: '请选择是否隐藏' }],
+  isFull: [{ required: false, message: '请选择是否是全屏页面' }],
+  isAffix: [{ required: false, message: '请选择是否固定' }],
+  isKeepAlive: [{ required: false, message: '请选择是否缓存' }],
+  activeMenu: [{ required: false, message: '请输入激活菜单' }],
 });
 
 interface DrawerProps {
@@ -122,10 +164,8 @@ interface DrawerProps {
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
   isView: false,
-  title: "",
-  row: {
-
-  }
+  title: '',
+  row: {},
 });
 
 // 接收父组件传过来的参数
@@ -136,8 +176,6 @@ const acceptParams = (params: DrawerProps) => {
   drawerVisible.value = true;
 };
 
-
-
 // 根据类型动态更新校验规则
 const updateRules = () => {
   if (drawerProps.value.row.type === 1) {
@@ -145,50 +183,49 @@ const updateRules = () => {
   } else {
     rules.component[0]!.required = false;
   }
-}
+};
 // 提交数据（新增/编辑）
 const ruleFormMeta = ref<FormInstance>();
-  const ruleFormRef = ref<FormInstance>();
+const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
-  let dispatchValidate = new Promise<void>((resolve, reject) => {  
- ruleFormMeta.value!.validate((valid) => {  
-        if (valid) {  
-            resolve();  
-        } else {  
-            reject(new Error('错误'));   
-        }  
-    });  
-});  
+  const dispatchValidate = new Promise<void>((resolve, reject) => {
+    ruleFormMeta.value!.validate((valid) => {
+      if (valid) {
+        resolve();
+      } else {
+        reject(new Error('错误'));
+      }
+    });
+  });
 
-// 校验表单二  
-let formValidate = new Promise<void>((resolve, reject) => {  
-    ruleFormRef.value!.validate((valid) => {  
-        if (valid) {  
-            resolve();  
-        } else {  
-            reject(new Error('错误'));    
-        }  
-    });  
-});  
+  // 校验表单二
+  const formValidate = new Promise<void>((resolve, reject) => {
+    ruleFormRef.value!.validate((valid) => {
+      if (valid) {
+        resolve();
+      } else {
+        reject(new Error('错误'));
+      }
+    });
+  });
 
-// Promise.all统一处理  
-Promise.all([dispatchValidate, formValidate])  
-.then(async() => {  
-    // 调用接口  
-    try {
-      await drawerProps.value.api!(drawerProps.value.row as never);
-      ElMessage.success({ message: `${drawerProps.value.title}菜单成功！` });
-      drawerProps.value.getTableList!();
-      drawerVisible.value = false;
-    } catch (error) {
-      console.log(error);
-    }  
-}).catch(_error => {  
-    
-})
+  // Promise.all统一处理
+  Promise.all([dispatchValidate, formValidate])
+    .then(async () => {
+      // 调用接口
+      try {
+        await drawerProps.value.api!(drawerProps.value.row as never);
+        ElMessage.success({ message: `${drawerProps.value.title}菜单成功！` });
+        drawerProps.value.getTableList!();
+        drawerVisible.value = false;
+      } catch (error) {
+        console.log(error);
+      }
+    })
+    .catch((_error) => {});
 };
 
 defineExpose({
-  acceptParams
+  acceptParams,
 });
 </script>
