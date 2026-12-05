@@ -70,8 +70,8 @@ export class SystemUsersController {
    */
   @Get()
   @ApiOperation({ summary: '获取用户列表' })
-  async getUserList(@Query() query: UserListQueryDto) {
-    return this.userService.getUserList(query);
+  async getUserList(@Query() query: UserListQueryDto, @CurrentUser() user: JwtPayload) {
+    return this.userService.getUserList(query, user.sub);
   }
 
   /**

@@ -27,6 +27,7 @@ import {
 import * as bcrypt from 'bcryptjs';
 
 import { PrismaService } from '../../common/services/prisma.service';
+import { DataScopeService } from '../../common/services/data-scope.service';
 import { Prisma, User } from '../../generated/prisma/client';
 import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -52,11 +53,15 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 @Injectable() // 标记为可注入的服务
 export class UserService {
   /**
-   * 构造函数 - 依赖注入 PrismaService
+   * 构造函数 - 依赖注入
    *
    * @param {PrismaService} prisma - Prisma 数据库服务（全局模块提供）
+   * @param {DataScopeService} dataScopeService - 数据权限服务(全局模块提供)
    */
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly dataScopeService: DataScopeService,
+  ) {}
 
   /**
    * 校验部门存在
@@ -381,9 +386,10 @@ export class UserService {
    * 支持按用户名、姓名、邮箱、电话、状态筛选
    *
    * @param {UserListQueryDto} query - 查询参数
+   * @param {string} userId - 当前登录用户 ID(JWT sub),用于数据范围过滤
    * @returns 用户列表响应
    */
-  async getUserList(query: UserListQueryDto) {
+  async getUserList(query: UserListQueryDto, userId: string) {
     // 解构分页参数和筛选条件
     const { pageNum = 1, pageSize = 10, ...filters } = query;
 
@@ -396,6 +402,10 @@ export class UserService {
     if (filters.status !== undefined) where.status = filters.status;
     if (filters.departmentId !== undefined)
       where.departmentId = filters.departmentId;
+
+    // 数据权限:按当前用户的数据范围过滤可见用户(设计见 docs/superpowers/specs/2026-12-05-data-scope-design.md)
+    const scope = await this.dataScopeService.resolveScope(userId);
+    Object.assign(where, this.dataScopeService.buildUserWhere(scope));
 
     // 执行分页查询
     // findMany + count 替代 findAndCount
