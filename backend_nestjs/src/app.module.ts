@@ -48,6 +48,7 @@ import { WinstonLoggerService } from './common/services/logger.service';
 import { RedisModule } from './common/redis.module';
 import { PrismaModule } from './common/prisma.module';
 import { DataScopeModule } from './common/data-scope.module';
+import { ExcelModule } from './common/excel.module';
 
 /**
  * 应用根模块
@@ -78,6 +79,9 @@ import { DataScopeModule } from './common/data-scope.module';
 
     // DataScopeModule: 数据权限模块（全局），提供 DataScopeService 供各业务模块注入
     DataScopeModule,
+
+    // ExcelModule: Excel 导入导出服务(全局)
+    ExcelModule,
 
     // ServeStaticModule: 静态文件服务模块
     // 类似于 Express 的 express.static 或 Vite 的 public 目录

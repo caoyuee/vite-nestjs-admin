@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { ExcelService } from './excel.service';
 
 describe('ExcelService', () => {
@@ -28,7 +29,6 @@ describe('ExcelService', () => {
   });
 
   it('readWorksheetRows 跳过空行并保留原始行号', async () => {
-    const ExcelJS = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Sheet1');
     sheet.addRow(['用户名', '姓名']);
