@@ -20,6 +20,9 @@ const createRedis = () => ({
   hgetall: jest.fn(),
   ttl: jest.fn(),
   scan: jest.fn(),
+  incr: jest.fn(),
+  expire: jest.fn(),
+  set: jest.fn(),
 });
 
 describe('TokenStoreService', () => {
@@ -98,5 +101,56 @@ describe('TokenStoreService', () => {
         ttl: 3600,
       },
     ]);
+  });
+
+  describe('renewSessionTtlIfNeeded', () => {
+    it('剩余 TTL 低于阈值时续满两个 key', async () => {
+      redis.ttl
+        .mockResolvedValueOnce(100) // token_ 剩余 100 秒 < 3 天
+        .mockResolvedValueOnce(50); // token_info_
+      redis.expire.mockResolvedValue(1);
+
+      await service.renewSessionTtlIfNeeded('9');
+
+      expect(redis.expire).toHaveBeenCalledWith('token_9', 7 * 24 * 60 * 60);
+      expect(redis.expire).toHaveBeenCalledWith('token_info_9', 7 * 24 * 60 * 60);
+    });
+
+    it('剩余 TTL 高于阈值时不续期', async () => {
+      redis.ttl.mockResolvedValue(6 * 24 * 60 * 60); // 6 天 > 3 天
+
+      await service.renewSessionTtlIfNeeded('9');
+
+      expect(redis.expire).not.toHaveBeenCalled();
+    });
+
+    it('key 不存在(ttl=-2)时不续期', async () => {
+      redis.ttl.mockResolvedValue(-2);
+
+      await service.renewSessionTtlIfNeeded('9');
+
+      expect(redis.expire).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('登录失败计数', () => {
+    it('recordFail 首次 INCR 并设置锁定窗口', async () => {
+      redis.incr.mockResolvedValue(1);
+
+      await service.recordFail('tom', 10);
+
+      expect(redis.incr).toHaveBeenCalledWith('login_fail_tom');
+      expect(redis.expire).toHaveBeenCalledWith('login_fail_tom', 600);
+    });
+
+    it('getFailCount 返回计数', async () => {
+      redis.get.mockResolvedValue('3');
+      await expect(service.getFailCount('tom')).resolves.toBe(3);
+    });
+
+    it('clearFail 删除计数', async () => {
+      await service.clearFail('tom');
+      expect(redis.del).toHaveBeenCalledWith('login_fail_tom');
+    });
   });
 });
