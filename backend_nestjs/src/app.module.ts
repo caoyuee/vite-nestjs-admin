@@ -46,6 +46,7 @@ import { HttpLoggingInterceptor } from './common/interceptors/http-logging.inter
 import { OperationLogInterceptor } from './common/interceptors/operation-log.interceptor';
 import { WinstonLoggerService } from './common/services/logger.service';
 import { PrismaModule } from './common/prisma.module';
+import { DataScopeModule } from './common/data-scope.module';
 
 /**
  * 应用根模块
@@ -72,6 +73,9 @@ import { PrismaModule } from './common/prisma.module';
     // PrismaModule: 数据库访问模块（全局）
     // 使用 @prisma/adapter-pg 驱动适配器连接 PostgreSQL
     PrismaModule,
+
+    // DataScopeModule: 数据权限模块（全局），提供 DataScopeService 供各业务模块注入
+    DataScopeModule,
 
     // ServeStaticModule: 静态文件服务模块
     // 类似于 Express 的 express.static 或 Vite 的 public 目录
