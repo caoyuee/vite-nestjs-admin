@@ -22,6 +22,7 @@ import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LogModule } from '../log/log.module';
+import { ConfigModule as SystemConfigParamsModule } from '../config/config.module';
 
 // 导入配置
 import { getJwtConfig } from '../../config/jwt.config';
@@ -56,6 +57,8 @@ import { getJwtConfig } from '../../config/jwt.config';
   imports: [
     // 日志模块：提供登录日志记录能力
     LogModule,
+    // 系统参数模块：提供登录锁定阈值读取(system.login.maxFailCount / lockMinutes)
+    SystemConfigParamsModule,
     // Passport 是 Node.js 认证中间件
     // defaultStrategy: 'jwt' 设置默认策略为 JWT
     PassportModule.register({ defaultStrategy: 'jwt' }),

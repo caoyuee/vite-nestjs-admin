@@ -113,11 +113,18 @@ describe('AuthService captcha login', () => {
     };
 
     it('失败计数达上限时拒绝登录(默认阈值 5)', async () => {
-      const { service, tokenStore } = createService({ failCount: 5 });
+      const { service, prisma, tokenStore, captchaService } = createService({ failCount: 5 });
+      prisma.user.findFirst.mockResolvedValue({
+        id: 1,
+        username: 'admin',
+        name: '管理员',
+        password: bcrypt.hashSync('123456', 10),
+        roles: '1',
+      });
       const login = {
         username: 'admin',
         password: '123456',
-        ...captchaOf(new CaptchaService(() => 'A7K9')),
+        ...captchaOf(captchaService),
       };
 
       await expect(service.login(login)).rejects.toThrow(/账号已锁定/);
@@ -125,18 +132,25 @@ describe('AuthService captcha login', () => {
     });
 
     it('失败计数达自定义上限(系统参数)时拒绝登录', async () => {
-      const { service } = createService({ failCount: 2, maxFailCount: 2 });
+      const { service, prisma, captchaService } = createService({ failCount: 2, maxFailCount: 2 });
+      prisma.user.findFirst.mockResolvedValue({
+        id: 1,
+        username: 'admin',
+        name: '管理员',
+        password: bcrypt.hashSync('123456', 10),
+        roles: '1',
+      });
       const login = {
         username: 'admin',
         password: '123456',
-        ...captchaOf(new CaptchaService(() => 'A7K9')),
+        ...captchaOf(captchaService),
       };
 
       await expect(service.login(login)).rejects.toThrow(/账号已锁定/);
     });
 
     it('密码错误时记录失败计数', async () => {
-      const { service, prisma, tokenStore } = createService();
+      const { service, prisma, tokenStore, captchaService } = createService();
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',
@@ -147,7 +161,7 @@ describe('AuthService captcha login', () => {
       const login = {
         username: 'admin',
         password: 'wrong-password',
-        ...captchaOf(new CaptchaService(() => 'A7K9')),
+        ...captchaOf(captchaService),
       };
 
       await expect(service.login(login)).rejects.toThrow('密码错误');
@@ -155,7 +169,7 @@ describe('AuthService captcha login', () => {
     });
 
     it('登录成功后清除失败计数', async () => {
-      const { service, prisma, tokenStore } = createService({ failCount: 2 });
+      const { service, prisma, tokenStore, captchaService } = createService({ failCount: 2 });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',
@@ -166,7 +180,7 @@ describe('AuthService captcha login', () => {
       const login = {
         username: 'admin',
         password: '123456',
-        ...captchaOf(new CaptchaService(() => 'A7K9')),
+        ...captchaOf(captchaService),
       };
 
       await service.login(login);
@@ -175,7 +189,7 @@ describe('AuthService captcha login', () => {
     });
 
     it('未达上限时正常登录', async () => {
-      const { service, prisma } = createService({ failCount: 3, maxFailCount: 5 });
+      const { service, prisma, captchaService } = createService({ failCount: 3, maxFailCount: 5 });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',
@@ -186,7 +200,7 @@ describe('AuthService captcha login', () => {
       const login = {
         username: 'admin',
         password: '123456',
-        ...captchaOf(new CaptchaService(() => 'A7K9')),
+        ...captchaOf(captchaService),
       };
 
       const result = await service.login(login);

@@ -23,6 +23,7 @@ import * as bcrypt from 'bcryptjs';
 
 import { PrismaService } from '../../common/services/prisma.service';
 import { TokenStoreService } from '../../common/services/token-store.service';
+import { SystemConfigService } from '../config/config.service';
 import { parseCsvArray } from '../../utils/prisma-array.util';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from '../../common/interfaces/response.interface';
@@ -65,7 +66,13 @@ export class AuthService {
     private readonly tokenStore: TokenStoreService,
     private readonly captchaService: CaptchaService,
     private readonly logService: LogService,
+    private readonly systemConfigService: SystemConfigService,
   ) {}
+
+  /** 登录失败锁定默认阈值(系统参数缺省时使用) */
+  private static readonly DEFAULT_MAX_FAIL_COUNT = 5;
+  /** 默认锁定时长(分钟) */
+  private static readonly DEFAULT_LOCK_MINUTES = 10;
 
   /**
    * 用户登录
@@ -105,11 +112,48 @@ export class AuthService {
       throw new NotFoundException('用户不存在，请先注册');
     }
 
+    // 登录锁定:密码验证前检查失败计数(参数走系统参数表,缺省 5 次 / 10 分钟)
+    const maxFailValue = await this.systemConfigService.getValue('system.login.maxFailCount');
+    const lockMinutesValue = await this.systemConfigService.getValue('system.login.lockMinutes');
+    const maxFailCount =
+      typeof maxFailValue === 'number' && maxFailValue > 0
+        ? maxFailValue
+        : AuthService.DEFAULT_MAX_FAIL_COUNT;
+    const lockMinutes =
+      typeof lockMinutesValue === 'number' && lockMinutesValue > 0
+        ? lockMinutesValue
+        : AuthService.DEFAULT_LOCK_MINUTES;
+    const failCount = await this.tokenStore.getFailCount(loginDto.username);
+    if (failCount >= maxFailCount) {
+      await this.logService.recordLoginLog({
+        username: loginDto.username,
+        ip: meta?.ip || '未知',
+        browser: meta?.browser,
+        os: meta?.os,
+        status: false,
+        message: '账号已锁定',
+      });
+      throw new UnauthorizedException(`账号已锁定,请 ${lockMinutes} 分钟后再试`);
+    }
+
     // 步骤 2：验证密码
     // bcrypt.compareSync 对比明文密码和加密后的密码
     // 返回 true 表示密码正确，false 表示密码错误
     const passwordMatch = bcrypt.compareSync(loginDto.password, user.password);
     if (!passwordMatch) {
+      await this.tokenStore.recordFail(loginDto.username, lockMinutes);
+      const locked = failCount + 1 >= maxFailCount;
+      if (locked) {
+        await this.logService.recordLoginLog({
+          username: loginDto.username,
+          ip: meta?.ip || '未知',
+          browser: meta?.browser,
+          os: meta?.os,
+          status: false,
+          message: '密码错误次数达上限,账号已锁定',
+        });
+        throw new UnauthorizedException(`密码错误次数已达上限,账号已锁定 ${lockMinutes} 分钟`);
+      }
       await this.logService.recordLoginLog({
         username: loginDto.username,
         ip: meta?.ip || '未知',
@@ -118,7 +162,7 @@ export class AuthService {
         status: false,
         message: '密码错误',
       });
-      throw new UnauthorizedException('密码错误');
+      throw new UnauthorizedException(`密码错误,还可尝试 ${maxFailCount - failCount - 1} 次`);
     }
 
     // 步骤 3：生成 JWT token
@@ -144,6 +188,9 @@ export class AuthService {
       os: meta?.os || 'Unknown',
       loginTime: new Date().toISOString(),
     });
+
+    // 登录成功,清除失败锁定计数
+    await this.tokenStore.clearFail(loginDto.username);
 
     // 步骤 5：记录登录成功日志（失败在抛出异常前已记录）
     await this.logService.recordLoginLog({
