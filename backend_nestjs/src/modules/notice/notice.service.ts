@@ -14,6 +14,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { DataScopeService } from '../../common/services/data-scope.service';
 import { Prisma } from '../../generated/prisma/client';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 import { CreateNoticeDto } from './dto/create-notice.dto';
@@ -29,18 +30,25 @@ type CurrentUser = Pick<JwtPayload, 'sub' | 'username'>;
  */
 @Injectable()
 export class NoticeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly dataScopeService: DataScopeService,
+  ) {}
 
   /**
    * 管理端分页查询公告列表
    */
-  async getNoticeList(query: NoticeListQueryDto) {
+  async getNoticeList(query: NoticeListQueryDto, userId: string) {
     const { pageNum = 1, pageSize = 10, ...filters } = query;
     const where: Prisma.NoticeWhereInput = { deleteTime: null };
 
     if (filters.title) where.title = { contains: filters.title };
     if (filters.type) where.type = filters.type;
     if (filters.status !== undefined) where.status = filters.status;
+
+    // 数据权限:管理端仅可见范围内用户发布的公告(公开接口 getPublicNotices 不过滤)
+    const scope = await this.dataScopeService.resolveScope(userId);
+    Object.assign(where, await this.dataScopeService.buildOwnerWhere(scope, 'publisherId'));
 
     const [list, total] = await Promise.all([
       this.prisma.notice.findMany({

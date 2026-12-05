@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { DataScopeService } from '../../common/services/data-scope.service';
 import { NoticeService } from './notice.service';
 
 const createPrisma = () => ({
@@ -15,15 +16,52 @@ const createPrisma = () => ({
   },
 });
 
+/** 数据权限服务 mock(默认豁免,不做过滤) */
+const createDataScope = () => ({
+  resolveScope: jest.fn().mockResolvedValue({ kind: 'all' }),
+  buildUserWhere: jest.fn().mockReturnValue({}),
+  buildOwnerWhere: jest.fn().mockResolvedValue({}),
+  buildLoginLogWhere: jest.fn().mockResolvedValue({}),
+});
+
 describe('NoticeService', () => {
   let prisma: ReturnType<typeof createPrisma>;
+  let dataScope: ReturnType<typeof createDataScope>;
   let service: NoticeService;
 
   const currentUser = { sub: '1', username: 'admin' };
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new NoticeService(prisma as unknown as PrismaService);
+    dataScope = createDataScope();
+    service = new NoticeService(
+      prisma as unknown as PrismaService,
+      dataScope as unknown as DataScopeService,
+    );
+  });
+
+  it('管理端公告列表按数据范围过滤 publisherId', async () => {
+    dataScope.resolveScope.mockResolvedValue({
+      kind: 'filter',
+      deptIds: [1],
+      selfOnly: false,
+      userId: 9,
+    });
+    dataScope.buildOwnerWhere.mockResolvedValue({ publisherId: { in: [3, 4] } });
+    prisma.notice.findMany.mockResolvedValue([]);
+    prisma.notice.count.mockResolvedValue(0);
+
+    await service.getNoticeList({ pageNum: 1, pageSize: 10 }, '9');
+
+    expect(dataScope.buildOwnerWhere).toHaveBeenCalledWith(
+      { kind: 'filter', deptIds: [1], selfOnly: false, userId: 9 },
+      'publisherId',
+    );
+    expect(prisma.notice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ deleteTime: null, publisherId: { in: [3, 4] } }),
+      }),
+    );
   });
 
   it('returns only published notices with top first', async () => {

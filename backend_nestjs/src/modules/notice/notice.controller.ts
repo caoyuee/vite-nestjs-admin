@@ -66,8 +66,8 @@ export class NoticeController {
    */
   @Get()
   @ApiOperation({ summary: '获取公告列表' })
-  getNoticeList(@Query() query: NoticeListQueryDto) {
-    return this.noticeService.getNoticeList(query);
+  getNoticeList(@Query() query: NoticeListQueryDto, @CurrentUser() user: JwtPayload) {
+    return this.noticeService.getNoticeList(query, user.sub);
   }
 
   /**
