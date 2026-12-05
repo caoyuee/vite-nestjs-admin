@@ -212,6 +212,14 @@ const handleSubmit = () => {
   // Promise.all统一处理
   Promise.all([dispatchValidate, formValidate])
     .then(async () => {
+      // 规整 meta 可选文本字段:图标等清空后为 undefined,JSON 序列化会丢键,
+      // 导致后端合并 meta 时保留旧值;显式传空串才能把图标清掉
+      const meta = drawerProps.value.row.meta;
+      if (meta) {
+        meta.icon = meta.icon ?? "";
+        meta.isLink = meta.isLink ?? "";
+        meta.activeMenu = meta.activeMenu ?? "";
+      }
       // 调用接口
       try {
         await drawerProps.value.api!(drawerProps.value.row as never);
