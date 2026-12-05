@@ -1,10 +1,10 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import Redis from 'ioredis';
 import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
 import { PrismaService } from '../../common/services/prisma.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
 
 describe('AuthService captcha login', () => {
   const createService = () => {
@@ -16,10 +16,10 @@ describe('AuthService captcha login', () => {
     const jwtService = {
       sign: jest.fn(() => 'token-value'),
     } satisfies Pick<JwtService, 'sign'>;
-    const redis = {
-      set: jest.fn(),
-      del: jest.fn(),
-      get: jest.fn(),
+    const tokenStore = {
+      saveSession: jest.fn().mockResolvedValue(undefined),
+      removeSession: jest.fn().mockResolvedValue(undefined),
+      isTokenValid: jest.fn().mockResolvedValue(true),
     };
     const captchaService = new CaptchaService(() => 'A7K9');
     const logService = {
@@ -28,12 +28,12 @@ describe('AuthService captcha login', () => {
     const service = new AuthService(
       prisma as unknown as PrismaService,
       jwtService as unknown as JwtService,
-      redis as unknown as Redis,
+      tokenStore as unknown as TokenStoreService,
       captchaService,
       logService as never,
     );
 
-    return { service, prisma, jwtService, redis, captchaService, logService };
+    return { service, prisma, jwtService, tokenStore, captchaService, logService };
   };
 
   it('rejects login before querying user when captcha is invalid', async () => {
@@ -51,12 +51,13 @@ describe('AuthService captcha login', () => {
   });
 
   it('logs in with a valid captcha and invalidates the captcha after use', async () => {
-    const { service, prisma, jwtService, redis, captchaService } =
+    const { service, prisma, jwtService, tokenStore, captchaService } =
       createService();
     const captcha = captchaService.generateCaptcha();
     prisma.user.findFirst.mockResolvedValue({
       id: 1,
       username: 'admin',
+      name: '管理员',
       password: bcrypt.hashSync('123456', 10),
       roles: '1',
     });
@@ -74,11 +75,10 @@ describe('AuthService captcha login', () => {
       username: 'admin',
       roles: ['1'],
     });
-    expect(redis.set).toHaveBeenCalledWith(
-      'token_1',
+    expect(tokenStore.saveSession).toHaveBeenCalledWith(
+      1,
       'token-value',
-      'EX',
-      604800,
+      expect.objectContaining({ username: 'admin', name: '管理员' }),
     );
     await expect(
       service.login({

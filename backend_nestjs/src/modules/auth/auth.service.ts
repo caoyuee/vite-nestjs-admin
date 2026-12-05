@@ -17,17 +17,15 @@ import {
   Injectable,
   UnauthorizedException,
   NotFoundException,
-  Inject,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import Redis from 'ioredis';
 
 import { PrismaService } from '../../common/services/prisma.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import { parseCsvArray } from '../../utils/prisma-array.util';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from '../../common/interfaces/response.interface';
-import { REDIS_CLIENT } from '../../config/redis.config';
 import { CaptchaService } from './captcha.service';
 import { LogService } from '../log/log.service';
 
@@ -57,15 +55,14 @@ export class AuthService {
    *
    * @param {PrismaService} prisma - Prisma 数据库服务（全局模块提供）
    * @param {JwtService} jwtService - JWT 服务
-   * @param {Redis} redis - Redis 客户端
+   * @param {TokenStoreService} tokenStore - 会话存储服务（全局模块提供）
    *
-   * @Inject(REDIS_CLIENT) 注入自定义的 Redis 客户端
+   * @Inject(REDIS_CLIENT) 已由 TokenStoreService 内部使用，本服务不再直接操作 Redis
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
-    @Inject(REDIS_CLIENT)
-    private readonly redis: Redis,
+    private readonly tokenStore: TokenStoreService,
     private readonly captchaService: CaptchaService,
     private readonly logService: LogService,
   ) {}
@@ -137,11 +134,16 @@ export class AuthService {
     // sign 方法会自动添加 iat（签发时间）和 exp（过期时间）
     const token = this.jwtService.sign(payload);
 
-    // 步骤 4：将 token 存储到 Redis
-    // 这样可以实现主动让 token 失效（登出）
-    // key: token_{用户ID}, value: token, 过期时间: 7 天
-    const sevenDaysInSeconds = 7 * 24 * 60 * 60;
-    await this.redis.set(`token_${user.id}`, token, 'EX', sevenDaysInSeconds);
+    // 步骤 4：保存 token 与会话信息（单端登录，覆盖旧会话）
+    // token 与 token_info 两个 key TTL 同步（7 天），守卫据此比对实现主动失效
+    await this.tokenStore.saveSession(user.id, token, {
+      username: user.username,
+      name: user.name,
+      ip: meta?.ip || '未知',
+      browser: meta?.browser || 'Unknown',
+      os: meta?.os || 'Unknown',
+      loginTime: new Date().toISOString(),
+    });
 
     // 步骤 5：记录登录成功日志（失败在抛出异常前已记录）
     await this.logService.recordLoginLog({
@@ -176,9 +178,8 @@ export class AuthService {
    * @returns 登出成功响应
    */
   async logout(userId: string) {
-    // 从 Redis 删除 token
-    // del 方法返回删除的 key 数量
-    await this.redis.del(`token_${userId}`);
+    // 删除会话 token 与会话信息（守卫比对后立即失效）
+    await this.tokenStore.removeSession(userId);
 
     return {
       code: 200,
@@ -199,10 +200,6 @@ export class AuthService {
    * @returns {Promise<boolean>} token 是否有效
    */
   async validateToken(userId: string, token: string): Promise<boolean> {
-    // 从 Redis 获取存储的 token
-    const storedToken = await this.redis.get(`token_${userId}`);
-
-    // 比较传入的 token 和存储的 token 是否一致
-    return storedToken === token;
+    return this.tokenStore.isTokenValid(userId, token);
   }
 }
