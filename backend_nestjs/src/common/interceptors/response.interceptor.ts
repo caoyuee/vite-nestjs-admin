@@ -29,9 +29,11 @@ import {
   ExecutionContext,
   CallHandler,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { ApiResponse } from '../interfaces/response.interface';
+import { SKIP_RESPONSE_KEY } from '../decorators/skip-response.decorator';
 
 /**
  * 响应拦截器
@@ -66,10 +68,25 @@ export class ResponseInterceptor<T> implements NestInterceptor<
    * 使用 RxJS 的 pipe 和 map 操作符处理响应数据
    * RxJS 是一个响应式编程库，类似于前端的 Observable
    */
+  /**
+   * 构造函数
+   *
+   * @param reflector - 读取路由元数据,识别 @SkipResponse() 标记
+   */
+  constructor(private readonly reflector: Reflector) {}
+
   intercept(
     context: ExecutionContext,
     next: CallHandler,
   ): Observable<ApiResponse<T>> {
+    // 标记了 @SkipResponse() 的路由(文件流导出等)不做统一包装
+    const skip = this.reflector.getAllAndOverride<boolean>(SKIP_RESPONSE_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (skip) {
+      return next.handle() as Observable<ApiResponse<T>>;
+    }
     // next.handle() 返回一个 Observable，包含 Controller 返回的数据
     // pipe() 用于对 Observable 进行链式操作
     // map() 类似于数组的 map 方法，转换数据
