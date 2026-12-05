@@ -11,14 +11,14 @@
     >
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增用户 </el-button>
-        <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
-        <el-button type="primary" plain :icon="Upload" @click="openImport">导入</el-button>
+        <el-button v-auth="'system:user:add'" type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增用户 </el-button>
+        <el-button v-auth="'system:user:export'" type="warning" :icon="Download" @click="handleExport">导出</el-button>
+        <el-button v-auth="'system:user:import'" type="primary" plain :icon="Upload" @click="openImport">导入</el-button>
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="Link" @click="openBind(scope.row)"> 绑定 </el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDeleteUser(scope.row)"> 删除 </el-button>
+        <el-button v-auth="'system:user:edit'" type="primary" link :icon="Link" @click="openBind(scope.row)"> 绑定 </el-button>
+        <el-button v-auth="'system:user:edit'" type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
+        <el-button v-auth="'system:user:delete'" type="primary" link :icon="Delete" @click="handleDeleteUser(scope.row)"> 删除 </el-button>
       </template>
     </ProTable>
     <BindDialog ref="bindDialogRef" />

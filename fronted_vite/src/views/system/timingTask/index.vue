@@ -5,7 +5,7 @@
       <ProTable ref="taskTableRef" title="定时任务" row-key="id" :columns="taskColumns"
         :requestApi="getTaskList" :pagination="true">
         <template #status="scope">
-          <el-switch :model-value="scope.row.status === 1"
+          <el-switch v-auth="'system:task:edit'" :model-value="scope.row.status === 1"
             @change="(val: string | number | boolean) => handleToggle(scope.row, val)" />
         </template>
         <template #operation="scope">

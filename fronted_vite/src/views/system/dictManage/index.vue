@@ -4,7 +4,7 @@
     <div class="dict-left card">
       <div class="dict-left-header">
         <span class="dict-title">字典类型</span>
-        <el-button type="primary" :icon="CirclePlus" @click="openTypeDrawer('新增')">新增类型</el-button>
+        <el-button v-auth="'system:dict:add'" type="primary" :icon="CirclePlus" @click="openTypeDrawer('新增')">新增类型</el-button>
       </div>
       <div v-if="types.length === 0" class="dict-empty">暂无字典类型</div>
       <ul v-else class="dict-type-list">
@@ -25,7 +25,7 @@
       <ProTable ref="dataTableRef" :title="selectedType ? `${selectedType.name} - 键值对` : '键值对'"
         row-key="id" :columns="dataColumns" :requestApi="getDataList" :pagination="true" :request-auto="false" :searchCol="{ xs: 1, sm: 1, md: 1, lg: 1, xl: 1 }">
         <template #tableHeader>
-          <el-button v-if="selectedType" type="primary" :icon="CirclePlus"
+          <el-button v-auth="'system:dict:add'" v-if="selectedType" type="primary" :icon="CirclePlus"
             @click="openDataDrawer('新增')">新增键值对</el-button>
         </template>
         <template #tag="scope">
@@ -37,8 +37,8 @@
           </el-tag>
         </template>
         <template #operation="scope">
-          <el-button type="primary" link :icon="EditPen" @click="openDataDrawer('编辑', scope.row)"> 编辑 </el-button>
-          <el-button type="primary" link :icon="Delete" @click="handleDelData(scope.row)"> 删除 </el-button>
+          <el-button v-auth="'system:dict:edit'" type="primary" link :icon="EditPen" @click="openDataDrawer('编辑', scope.row)"> 编辑 </el-button>
+          <el-button v-auth="'system:dict:delete'" type="primary" link :icon="Delete" @click="handleDelData(scope.row)"> 删除 </el-button>
         </template>
       </ProTable>
     </div>

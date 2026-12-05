@@ -2,7 +2,7 @@
   <div class="table-box">
     <ProTable ref="proTable" title="参数设置" row-key="id" :columns="columns" :requestApi="getConfigList" :pagination="true">
       <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增配置 </el-button>
+        <el-button v-auth="'system:config:add'" type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增配置 </el-button>
       </template>
       <template #configType="scope">
         <el-tag size="small">{{ getTypeText(scope.row.configType) }}</el-tag>
@@ -19,7 +19,7 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
-        <el-button type="primary" link :icon="Delete" :disabled="scope.row.isBuiltin"
+        <el-button v-auth="'system:config:delete'" type="primary" link :icon="Delete" :disabled="scope.row.isBuiltin"
           @click="handleDelConfig(scope.row)"> 删除 </el-button>
       </template>
     </ProTable>

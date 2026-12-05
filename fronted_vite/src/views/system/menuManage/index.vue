@@ -3,7 +3,7 @@
     <ProTable ref="proTable" title="菜单列表" row-key="path" :indent="20" :columns="columns" :requestApi="getAllMenuList">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增菜单 </el-button>
+        <el-button v-auth="'system:menu:add'" type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增菜单 </el-button>
       </template>
       <!-- 菜单图标 -->
       <template #icon="scope">
@@ -15,8 +15,8 @@
       <template #operation="scope">
         <el-button type="primary" :disabled="scope.row.type === 1" link :icon="CirclePlus"
           @click="openDrawer('新增', scope.row)"> 新增 </el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDelMenu(scope.row)"> 删除 </el-button>
+        <el-button v-auth="'system:menu:edit'" type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
+        <el-button v-auth="'system:menu:delete'" type="primary" link :icon="Delete" @click="handleDelMenu(scope.row)"> 删除 </el-button>
       </template>
     </ProTable>
     <MenuDrawer ref="drawerRef" />

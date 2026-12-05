@@ -11,15 +11,15 @@
       :data-callback="dataCallback"
     >
       <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增部门</el-button>
+        <el-button v-auth="'system:dept:add'" type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增部门</el-button>
       </template>
       <template #status="scope">
         <el-tag :type="scope.row.status ? 'success' : 'danger'">{{ scope.row.status ? "启用" : "禁用" }}</el-tag>
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="CirclePlus" @click="openDrawer('新增', scope.row)">新增下级</el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)">编辑</el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDelDepartment(scope.row)">删除</el-button>
+        <el-button v-auth="'system:dept:edit'" type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)">编辑</el-button>
+        <el-button v-auth="'system:dept:delete'" type="primary" link :icon="Delete" @click="handleDelDepartment(scope.row)">删除</el-button>
       </template>
     </ProTable>
     <DepartmentDrawer ref="drawerRef" />

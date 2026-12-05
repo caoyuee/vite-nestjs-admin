@@ -4,13 +4,13 @@
       :pagination="true">
       <!-- 表格 header 按钮 -->
       <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增角色 </el-button>
-        <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+        <el-button v-auth="'system:role:add'" type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增角色 </el-button>
+        <el-button v-auth="'system:role:export'" type="warning" :icon="Download" @click="handleExport">导出</el-button>
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="Magnet" @click="openAuth(scope.row)"> 授权 </el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDelRole(scope.row)"> 删除 </el-button>
+        <el-button v-auth="'system:role:auth'" type="primary" link :icon="Magnet" @click="openAuth(scope.row)"> 授权 </el-button>
+        <el-button v-auth="'system:role:edit'" type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
+        <el-button v-auth="'system:role:delete'" type="primary" link :icon="Delete" @click="handleDelRole(scope.row)"> 删除 </el-button>
       </template>
     </ProTable>
     <RoleDrawer ref="drawerRef" />

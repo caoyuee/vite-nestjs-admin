@@ -2,8 +2,8 @@
   <div class="table-box">
     <ProTable ref="proTable" title="通知公告" row-key="id" :columns="columns" :requestApi="getNoticeList" :pagination="true">
       <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增公告 </el-button>
-              <el-button type="warning" :icon="Download" @click="handleExport">导出</el-button>
+        <el-button v-auth="'system:notice:add'" type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增公告 </el-button>
+              <el-button v-auth="'system:notice:export'" type="warning" :icon="Download" @click="handleExport">导出</el-button>
 </template>
       <template #type="scope">
         <el-tag :type="scope.row.type === 'info' ? 'info' : 'primary'" size="small">
@@ -18,10 +18,10 @@
       </template>
       <template #operation="scope">
         <el-button type="primary" link :icon="View" @click="openDetail(scope.row)"> 查看 </el-button>
-        <el-button v-if="scope.row.status !== 1" type="primary" link @click="handleStatus(scope.row, 1)"> 发布 </el-button>
-        <el-button v-else type="warning" link @click="handleStatus(scope.row, 2)"> 下线 </el-button>
-        <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDelNotice(scope.row)"> 删除 </el-button>
+        <el-button v-auth="'system:notice:edit'" v-if="scope.row.status !== 1" type="primary" link @click="handleStatus(scope.row, 1)"> 发布 </el-button>
+        <el-button v-auth="'system:notice:edit'" v-else type="warning" link @click="handleStatus(scope.row, 2)"> 下线 </el-button>
+        <el-button v-auth="'system:notice:edit'" type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
+        <el-button v-auth="'system:notice:delete'" type="primary" link :icon="Delete" @click="handleDelNotice(scope.row)"> 删除 </el-button>
       </template>
     </ProTable>
     <NoticeDrawer ref="drawerRef" />

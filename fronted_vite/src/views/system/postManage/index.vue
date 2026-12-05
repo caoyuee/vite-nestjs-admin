@@ -2,14 +2,14 @@
   <div class="table-box">
     <ProTable ref="proTable" title="岗位列表" row-key="id" :columns="columns" :requestApi="getPostList" :pagination="true">
       <template #tableHeader>
-        <el-button type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增岗位 </el-button>
+        <el-button v-auth="'system:post:add'" type="primary" :icon="CirclePlus" @click="openDrawer('新增')">新增岗位 </el-button>
       </template>
       <template #status="scope">
         <el-tag :type="scope.row.status ? 'success' : 'danger'">{{ scope.row.status ? '正常' : '禁用' }}</el-tag>
       </template>
       <template #operation="scope">
-        <el-button type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
-        <el-button type="primary" link :icon="Delete" @click="handleDelPost(scope.row)"> 删除 </el-button>
+        <el-button v-auth="'system:post:edit'" type="primary" link :icon="EditPen" @click="openDrawer('编辑', scope.row)"> 编辑 </el-button>
+        <el-button v-auth="'system:post:delete'" type="primary" link :icon="Delete" @click="handleDelPost(scope.row)"> 删除 </el-button>
       </template>
     </ProTable>
     <PostDrawer ref="drawerRef" />
