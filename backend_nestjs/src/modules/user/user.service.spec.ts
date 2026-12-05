@@ -1,11 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
+import { ExcelService } from '../../common/services/excel.service';
 import { UserService } from './user.service';
 
 type DelegateMock = Record<string, jest.Mock>;
 
 const createPrisma = () => ({
+  $transaction: jest.fn().mockImplementation(async (ops: unknown[]) => ops),
   user: {
     findFirst: jest.fn(),
     findMany: jest.fn(),
@@ -21,6 +23,9 @@ const createPrisma = () => ({
     findFirst: jest.fn(),
     findMany: jest.fn(),
   },
+  role: {
+    findMany: jest.fn(),
+  },
 });
 
 /** 数据权限服务 mock(默认豁免,不做过滤) */
@@ -31,17 +36,26 @@ const createDataScope = () => ({
   buildLoginLogWhere: jest.fn().mockResolvedValue({}),
 });
 
+/** Excel 服务 mock */
+const createExcel = () => ({
+  exportToBuffer: jest.fn().mockResolvedValue(Buffer.from('xlsx-bytes')),
+  readWorksheetRows: jest.fn().mockResolvedValue([]),
+});
+
 describe('UserService', () => {
   let prisma: ReturnType<typeof createPrisma>;
   let dataScope: ReturnType<typeof createDataScope>;
+  let excel: ReturnType<typeof createExcel>;
   let service: UserService;
 
   beforeEach(() => {
     prisma = createPrisma();
     dataScope = createDataScope();
+    excel = createExcel();
     service = new UserService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
+      excel as unknown as ExcelService,
     );
   });
 
@@ -161,6 +175,78 @@ describe('UserService', () => {
         }),
       }),
     );
+  });
+
+  it('导入用户名表内重复时报错且不入库', async () => {
+    excel.readWorksheetRows.mockResolvedValue([
+      { rowNumber: 2, values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 1, '初始密码': '123456' } },
+      { rowNumber: 3, values: { '用户名*': 'tom', '姓名*': '重复', '部门ID*': 1, '初始密码': '123456' } },
+    ]);
+    prisma.user.findMany.mockResolvedValue([{ username: 'existing' }]);
+    prisma.department.findMany.mockResolvedValue([{ id: 1 }]);
+
+    await expect(
+      service.importUsers({ buffer: Buffer.from('x') } as never),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.importUsers({ buffer: Buffer.from('x') } as never),
+    ).rejects.toThrow(/第3行/);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('导入部门不存在时报错明细', async () => {
+    excel.readWorksheetRows.mockResolvedValue([
+      { rowNumber: 2, values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 999 } },
+    ]);
+    prisma.user.findMany.mockResolvedValue([]);
+    prisma.department.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.importUsers({ buffer: Buffer.from('x') } as never),
+    ).rejects.toThrow(/部门不存在/);
+  });
+
+  it('导入成功走事务入库,密码缺省用默认值', async () => {
+    excel.readWorksheetRows.mockResolvedValue([
+      { rowNumber: 2, values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 1 } },
+    ]);
+    prisma.user.findMany.mockResolvedValue([]);
+    prisma.department.findMany.mockResolvedValue([{ id: 1 }]);
+    prisma.role.findMany.mockResolvedValue([]);
+    prisma.user.create.mockResolvedValue({ id: 1 });
+
+    const result = await service.importUsers({ buffer: Buffer.from('x') } as never);
+
+    expect(result.data.success).toBe(1);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    const created = (prisma.user.create as jest.Mock).mock.calls[0][0];
+    expect(created.data.username).toBe('tom');
+    expect(created.data.password).not.toBe('123456');
+  });
+
+  it('导出复用数据权限过滤', async () => {
+    dataScope.resolveScope.mockResolvedValue({
+      kind: 'filter',
+      deptIds: [1],
+      selfOnly: true,
+      userId: 9,
+    });
+    dataScope.buildUserWhere.mockReturnValue({ OR: [{ departmentId: { in: [1] } }] });
+    prisma.user.findMany.mockResolvedValue([]);
+    prisma.department.findMany.mockResolvedValue([]);
+    prisma.post.findMany.mockResolvedValue([]);
+    prisma.role.findMany.mockResolvedValue([]);
+
+    const result = await service.exportUsers({ pageNum: 1, pageSize: 10 }, '9');
+
+    expect(dataScope.resolveScope).toHaveBeenCalledWith('9');
+    expect(prisma.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ OR: [{ departmentId: { in: [1] } }] }),
+      }),
+    );
+    expect(result.buffer).toBeInstanceOf(Buffer);
+    expect(result.filename).toContain('用户列表');
   });
 
   it('saves postId when creating a user', async () => {
