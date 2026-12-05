@@ -90,6 +90,7 @@ model Auth {
   permission  String    @db.VarChar(255)
   type        String    @db.VarChar(255)
   description String    @db.VarChar(255)
+  menuId      Int?      @map("menu_id")
   createTime  DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
   updateTime  DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime  DateTime? @map("delete_time") @db.Timestamp(6)
