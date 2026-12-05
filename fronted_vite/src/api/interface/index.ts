@@ -75,7 +75,14 @@ export namespace Login {
     svg: string;
   }
   export interface ResAuthButtons {
-    [key: string]: string[];
+    /** 菜单 ID 列表 */
+    useMenus: number[] | string[];
+    /** 按钮权限标识符(扁平) */
+    authButton: string[];
+    /** 按菜单 routeName 分组的按钮权限(v-auth 使用) */
+    authButtonList: { [routeName: string]: string[] };
+    /** 表格列权限标识符 */
+    useProTable: string[];
   }
   export interface UserInfo {
     username: string;

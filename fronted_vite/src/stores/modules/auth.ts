@@ -33,9 +33,9 @@ export const useAuthStore = defineStore("geeker-auth", {
     // Get AuthButtonList
     async getAuthButtonList() {
       const { data } = await getAuthButtonListApi();
-      console.log(data, 'data===========');
-
-      this.authButtonList = data;
+      // 后端返回 { useMenus, authButton, authButtonList, useProTable },
+      // v-auth 需要的是按菜单 routeName 分组的 authButtonList
+      this.authButtonList = data.authButtonList ?? {};
     },
     // Get AuthMenuList
     async getAuthMenuList() {
