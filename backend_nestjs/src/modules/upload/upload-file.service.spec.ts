@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
+import { ExcelService } from '../../common/services/excel.service';
 import { UploadFileService } from './upload-file.service';
 
 const createPrisma = () => ({
@@ -21,17 +22,25 @@ const createDataScope = () => ({
   buildLoginLogWhere: jest.fn().mockResolvedValue({}),
 });
 
+const createExcel = () => ({
+  exportToBuffer: jest.fn().mockResolvedValue(Buffer.from('xlsx-bytes')),
+  readWorksheetRows: jest.fn().mockResolvedValue([]),
+});
+
 describe('UploadFileService', () => {
   let prisma: ReturnType<typeof createPrisma>;
   let dataScope: ReturnType<typeof createDataScope>;
+  let excel: ReturnType<typeof createExcel>;
   let service: UploadFileService;
 
   beforeEach(() => {
     prisma = createPrisma();
     dataScope = createDataScope();
+    excel = createExcel();
     service = new UploadFileService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
+      excel as unknown as ExcelService,
     );
   });
 
@@ -147,4 +156,20 @@ describe('UploadFileService', () => {
       }),
     );
   });
+
+  it('导出文件记录遵循数据权限', async () => {
+    dataScope.resolveScope.mockResolvedValue({ kind: 'filter', deptIds: [1], selfOnly: true, userId: 9 });
+    dataScope.buildOwnerWhere.mockResolvedValue({ uploaderId: { in: [9] } });
+    prisma.uploadFile.findMany.mockResolvedValue([]);
+
+    const result = await service.exportFileList({ pageNum: 1, pageSize: 10 }, '9');
+
+    expect(prisma.uploadFile.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ uploaderId: { in: [9] } }),
+      }),
+    );
+    expect(result.buffer).toBeInstanceOf(Buffer);
+  });
+
 });

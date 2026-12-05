@@ -18,6 +18,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
+import { ExcelService } from '../../common/services/excel.service';
+import dayjs from 'dayjs';
 import { Prisma } from '../../generated/prisma/client';
 import { FileListQueryDto } from './dto/file-list-query.dto';
 
@@ -47,6 +49,7 @@ export class UploadFileService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly dataScopeService: DataScopeService,
+    private readonly excelService: ExcelService,
   ) {}
 
   /**
@@ -72,9 +75,7 @@ export class UploadFileService {
       };
     }
 
-    // 数据权限:仅可见范围内用户上传的文件
-    const scope = await this.dataScopeService.resolveScope(userId);
-    Object.assign(where, await this.dataScopeService.buildOwnerWhere(scope, 'uploaderId'));
+    Object.assign(where, await this.buildFileScopeFilter(userId));
 
     const [list, total] = await Promise.all([
       this.prisma.uploadFile.findMany({
@@ -91,6 +92,58 @@ export class UploadFileService {
       message: 'success',
       data: { list, total, pageNum, pageSize },
     };
+  }
+
+  /**
+   * 构建文件列表数据权限过滤(列表与导出共用)
+   */
+  private async buildFileScopeFilter(userId: string) {
+    // 数据权限:仅可见范围内用户上传的文件
+    const scope = await this.dataScopeService.resolveScope(userId);
+    return this.dataScopeService.buildOwnerWhere(scope, 'uploaderId');
+  }
+
+  /** 字节数可读化 */
+  private formatSize(bytes: number): string {
+    if (!Number.isFinite(bytes)) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  }
+
+  /**
+   * 导出文件记录列表(遵循数据权限,不分页,上限 10 万行)
+   */
+  async exportFileList(query: FileListQueryDto, userId: string) {
+    const { pageNum: _pageNum, pageSize: _pageSize, ...filters } = query;
+    const where: Prisma.UploadFileWhereInput = { deleteTime: null };
+    if (filters.category) where.category = filters.category;
+    if (filters.originalName) where.originalName = { contains: filters.originalName };
+    if (filters.uploaderName) where.uploaderName = { contains: filters.uploaderName };
+    if (filters.startTime || filters.endTime) {
+      where.createTime = {
+        gte: filters.startTime ? new Date(`${filters.startTime} 00:00:00`) : undefined,
+        lte: filters.endTime ? new Date(`${filters.endTime} 23:59:59`) : undefined,
+      };
+    }
+    Object.assign(where, await this.buildFileScopeFilter(userId));
+
+    const rows = await this.prisma.uploadFile.findMany({
+      where,
+      orderBy: { createTime: 'desc' },
+      take: 100000,
+    });
+
+    const columns = [
+      { header: 'ID', key: 'id', width: 8 },
+      { header: '文件名', key: 'originalName', width: 32 },
+      { header: '分类', key: 'category', width: 12 },
+      { header: '大小', key: 'sizeText', width: 12, formatter: (r: (typeof rows)[number]) => this.formatSize(r.size) },
+      { header: '上传人', key: 'uploaderName', width: 12 },
+      { header: '上传时间', key: 'createTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+    ];
+    const buffer = await this.excelService.exportToBuffer(columns, rows, '文件记录');
+    return { buffer, filename: `文件记录_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 
   /**
