@@ -29,6 +29,8 @@ import {
 import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { TokenStoreService } from '../services/token-store.service';
+import type { Request } from 'express';
 import type { JwtPayload } from '../interfaces/response.interface';
 
 /**
@@ -55,10 +57,13 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   /**
    * 构造函数
    *
-   * @param {Reflector} reflector - 用于读取装饰器元数据
-   * Reflector 可以读取 @Public() 等装饰器设置的元数据
+   * @param reflector - 用于读取装饰器元数据（@Public() 等）
+   * @param tokenStore - 会话存储服务（全局模块提供），用于主动失效比对
    */
-  constructor(private reflector: Reflector) {
+  constructor(
+    private reflector: Reflector,
+    private readonly tokenStore: TokenStoreService,
+  ) {
     super();
   }
 
@@ -70,7 +75,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
    *
    * @throws {UnauthorizedException} 当用户未登录时抛出
    */
-  canActivate(context: ExecutionContext) {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -80,7 +85,28 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       return true;
     }
 
-    return super.canActivate(context);
+    // Passport 验证签名与过期时间
+    await super.canActivate(context);
+
+    // 主动失效比对：请求 token 必须与 Redis 存储一致（登出/强退/被顶号后立即失效）
+    const request = context.switchToHttp().getRequest<Request>();
+    const user = request.user as JwtPayload | undefined;
+    const authorization = request.headers.authorization;
+    if (!user?.sub || !authorization) {
+      throw new UnauthorizedException('未授权，请先登录');
+    }
+    const token = authorization.replace(/^Bearer\s+/i, '');
+    try {
+      const valid = await this.tokenStore.isTokenValid(user.sub, token);
+      if (!valid) {
+        throw new UnauthorizedException('登录已失效，请重新登录');
+      }
+    } catch (error) {
+      if (error instanceof UnauthorizedException) throw error;
+      // Redis 故障 fail-closed：拒绝请求，安全优先
+      throw new UnauthorizedException('登录状态校验失败，请重新登录');
+    }
+    return true;
   }
 
   /**
