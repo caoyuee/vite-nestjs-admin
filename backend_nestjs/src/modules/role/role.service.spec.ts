@@ -14,6 +14,7 @@ const createPrisma = () => ({
   department: { findMany: jest.fn() },
   user: { findFirst: jest.fn() },
   auth: { findMany: jest.fn() },
+  menu: { findMany: jest.fn() },
 });
 
 describe('RoleService 数据范围字段', () => {
@@ -136,5 +137,25 @@ describe('RoleService 数据范围字段', () => {
     );
     expect(result.buffer).toBeInstanceOf(Buffer);
     expect(result.filename).toContain('角色列表');
+  });
+
+  it('getRoleInfo 返回按菜单分组的 authButtonList', async () => {
+    prisma.user.findFirst.mockResolvedValue({ id: 9, roles: '2', departmentId: 1, deleteTime: null });
+    prisma.role.findMany.mockResolvedValue([
+      { id: 2, role: 'admin', status: true, useMenus: '', useProTable: '', authButton: '3,7', deleteTime: null },
+    ]);
+    // auth.findMany 返回带 menuId 的权限记录
+    prisma.auth.findMany.mockResolvedValue([
+      { id: 3, permission: 'system:user:add', menuId: 4 },
+      { id: 7, permission: 'system:user:delete', menuId: 4 },
+    ]);
+    prisma.menu.findMany.mockResolvedValue([{ id: 4, name: 'userManage' }]);
+
+    const result = await service.getRoleInfo('9');
+
+    expect(result.data.authButtonList).toEqual({
+      userManage: ['system:user:add', 'system:user:delete'],
+    });
+    expect(result.data.authButton).toEqual(['system:user:add', 'system:user:delete']);
   });
 });

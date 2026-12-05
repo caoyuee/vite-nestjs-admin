@@ -348,18 +348,39 @@ export class RoleService {
         })),
       );
 
-    // 根据 ID 查询按钮权限的标识符
-    // authButton 存储的是权限 ID，需要转换为权限标识符
-    // 判空避免 Prisma `in: []` 抛错
+    // 根据 ID 查询按钮权限记录(含 menuId,用于按菜单 routeName 分组)
     const buttonIds = (authButtonIds || []).map(Number);
-    const authButtonPermissions =
+    const buttonAuthRows =
       buttonIds.length > 0
-        ? (
-            await this.prisma.auth.findMany({
-              where: { id: { in: buttonIds }, deleteTime: null },
-            })
-          )?.map((item) => item.permission) || []
+        ? await this.prisma.auth.findMany({
+            where: { id: { in: buttonIds }, deleteTime: null },
+          })
         : [];
+    const authButtonPermissions = buttonAuthRows.map((item) => item.permission);
+
+    // 按菜单 routeName(menu.name)分组:v-auth 按 routeName 取当前页面的按钮权限
+    const buttonMenuIds = Array.from(
+      new Set(
+        buttonAuthRows
+          .map((item) => item.menuId)
+          .filter((id): id is number => typeof id === 'number'),
+      ),
+    );
+    const buttonMenus =
+      buttonMenuIds.length > 0
+        ? await this.prisma.menu.findMany({
+            where: { id: { in: buttonMenuIds }, deleteTime: null },
+            select: { id: true, name: true },
+          })
+        : [];
+    const menuNameMap = new Map(buttonMenus.map((m) => [m.id, m.name]));
+    const authButtonList: Record<string, string[]> = {};
+    for (const row of buttonAuthRows) {
+      if (typeof row.menuId !== 'number') continue;
+      const routeName = menuNameMap.get(row.menuId);
+      if (!routeName) continue;
+      (authButtonList[routeName] ??= []).push(row.permission);
+    }
 
     // 根据 ID 查询表格权限的标识符
     const proTableIds = (useProTableIds || []).map(Number);
@@ -378,7 +399,8 @@ export class RoleService {
       message: 'success',
       data: {
         useMenus, // 菜单 ID 列表
-        authButton: authButtonPermissions, // 按钮权限标识符列表
+        authButton: authButtonPermissions, // 按钮权限标识符列表(扁平)
+        authButtonList, // 按菜单 routeName 分组的按钮权限(v-auth 使用)
         useProTable: useProTablePermissions, // 表格权限标识符列表
       },
     };
