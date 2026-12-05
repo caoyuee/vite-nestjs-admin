@@ -9,13 +9,17 @@
  * - 无第三方依赖
  */
 
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, BadRequestException } from '@nestjs/common';
 import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
+import Redis from 'ioredis';
 import { PrismaService } from '../../common/services/prisma.service';
 import { TokenStoreService } from '../../common/services/token-store.service';
 import { OnlineUserQueryDto } from './dto/online-user-query.dto';
+import { CacheKeysQueryDto } from './dto/cache-keys-query.dto';
+import { REDIS_CLIENT } from '../../config/redis.config';
+import { CACHE_KEY_PREFIXES, CACHE_VALUE_PREVIEW_LENGTH } from '../../common/constants/cache.constants';
 
 /** 服务器状态 */
 export interface ServerInfo {
@@ -73,6 +77,7 @@ export class MonitorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokenStore: TokenStoreService,
+    @Inject(REDIS_CLIENT) private readonly redis: Redis,
   ) {}
 
   /**
@@ -102,6 +107,112 @@ export class MonitorService {
   async forceLogout(userId: string) {
     await this.tokenStore.removeSession(userId);
     return { code: 200, message: '强退成功', data: null };
+  }
+
+  /**
+   * 缓存概览:Redis 运行信息 + 白名单前缀的 key 计数
+   */
+  async getCacheInfo() {
+    const [info, dbSize] = await Promise.all([this.redis.info(), this.redis.dbsize()]);
+
+    // 解析 info 文本(段落按 \r\n 分节,行格式 key:value)
+    const parsed: Record<string, string> = {};
+    for (const line of info.split(/\r?\n/)) {
+      const idx = line.indexOf(':');
+      if (idx > 0 && !line.startsWith('#')) {
+        parsed[line.slice(0, idx)] = line.slice(idx + 1);
+      }
+    }
+    const hits = Number(parsed.keyspace_hits ?? 0);
+    const misses = Number(parsed.keyspace_misses ?? 0);
+    const hitRate = hits + misses > 0 ? Math.round((hits / (hits + misses)) * 100) : 0;
+
+    const prefixes: { prefix: string; count: number }[] = [];
+    for (const prefix of CACHE_KEY_PREFIXES) {
+      prefixes.push({ prefix, count: await this.scanCount(`${prefix}*`) });
+    }
+
+    return {
+      code: 200,
+      message: 'success',
+      data: {
+        redisVersion: parsed.redis_version ?? '',
+        connectedClients: Number(parsed.connected_clients ?? 0),
+        usedMemory: parsed.used_memory_human ?? '',
+        usedMemoryPeak: parsed.used_memory_peak_human ?? '',
+        maxMemory: parsed.maxmemory_human ?? '',
+        dbSize,
+        keyspaceHits: hits,
+        keyspaceMisses: misses,
+        hitRate,
+        prefixes,
+      },
+    };
+  }
+
+  /**
+   * 指定前缀的 key 列表(白名单校验,SCAN + TTL + 值预览,按 key 名排序内存分页)
+   */
+  async getCacheKeys(query: CacheKeysQueryDto) {
+    const { prefix, pageNum = 1, pageSize = 10 } = query;
+    if (!CACHE_KEY_PREFIXES.some((p) => prefix.startsWith(p))) {
+      throw new BadRequestException('仅允许查看已知业务缓存前缀');
+    }
+
+    const keys = await this.scanKeys(`${prefix}*`).then((list) => list.sort());
+    const start = (pageNum - 1) * pageSize;
+    const pageKeys = keys.slice(start, start + pageSize);
+
+    const list: { key: string; type: string; ttl: number; value: string }[] = [];
+    for (const key of pageKeys) {
+      const type = await this.redis.type(key);
+      const ttl = await this.redis.ttl(key);
+      let value: string;
+      if (type === 'hash') {
+        const hash = await this.redis.hgetall(key);
+        value = JSON.stringify(hash);
+      } else {
+        value = (await this.redis.get(key)) ?? '';
+      }
+      if (value.length > CACHE_VALUE_PREVIEW_LENGTH) {
+        value = `${value.slice(0, CACHE_VALUE_PREVIEW_LENGTH)}...`;
+      }
+      list.push({ key, type, ttl, value });
+    }
+
+    return {
+      code: 200,
+      message: 'success',
+      data: { list, total: keys.length, pageNum, pageSize },
+    };
+  }
+
+  /**
+   * 删除缓存 key(白名单校验,防误删)
+   */
+  async deleteCacheKey(key: string) {
+    if (!CACHE_KEY_PREFIXES.some((p) => key.startsWith(p))) {
+      throw new BadRequestException('仅允许删除已知业务缓存前缀的 key');
+    }
+    const deleted = await this.redis.del(key);
+    return { code: 200, message: '删除成功', data: { deleted } };
+  }
+
+  /** SCAN 遍历匹配的 key(不使用 KEYS,防阻塞) */
+  private async scanKeys(pattern: string): Promise<string[]> {
+    const keys: string[] = [];
+    let cursor = '0';
+    do {
+      const [next, batch] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+      cursor = next;
+      keys.push(...batch);
+    } while (cursor !== '0');
+    return keys;
+  }
+
+  /** SCAN 统计匹配 key 数量 */
+  private async scanCount(pattern: string): Promise<number> {
+    return (await this.scanKeys(pattern)).length;
   }
 
   /**

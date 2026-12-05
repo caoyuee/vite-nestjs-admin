@@ -53,9 +53,9 @@ describe('MonitorService 缓存监控', () => {
   });
 
   it('缓存概览解析 info 与前缀计数', async () => {
-    redis.scan.mockImplementation(async (cursor: string, _m: string, _p: string) => {
-      return cursor === '0' ? ['0', ['token_1', 'token_2']] : ['0', []];
-    });
+    redis.scan.mockImplementation((cursor: string, _m: string, _p: string) =>
+      Promise.resolve(cursor === '0' ? ['0', ['token_1', 'token_2']] : ['0', []]),
+    );
 
     const result = await service.getCacheInfo();
     const data = result.data;
@@ -76,10 +76,12 @@ describe('MonitorService 缓存监控', () => {
   });
 
   it('key 列表返回类型/TTL/值预览并分页', async () => {
-    redis.scan.mockImplementation(async (cursor: string, _m: string, _p: string) => {
-      return cursor === '0' ? ['0', ['token_1', 'token_info_1']] : ['0', []];
-    });
-    redis.type.mockImplementation(async (key: string) => (key.startsWith('token_info_') ? 'hash' : 'string'));
+    redis.scan.mockImplementation((cursor: string, _m: string, _p: string) =>
+      Promise.resolve(cursor === '0' ? ['0', ['token_1', 'token_info_1']] : ['0', []]),
+    );
+    redis.type.mockImplementation((key: string) =>
+      Promise.resolve(key.startsWith('token_info_') ? 'hash' : 'string'),
+    );
 
     const result = await service.getCacheKeys({ prefix: 'token_', pageNum: 1, pageSize: 10 });
     const list = result.data.list;
@@ -118,6 +120,7 @@ describe('MonitorService', () => {
     service = new MonitorService(
       prisma as unknown as PrismaService,
       tokenStore as unknown as TokenStoreService,
+      createRedis() as unknown as Redis,
     );
   });
 

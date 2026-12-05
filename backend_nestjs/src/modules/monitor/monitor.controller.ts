@@ -9,6 +9,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { MonitorService } from './monitor.service';
 import { OnlineUserQueryDto } from './dto/online-user-query.dto';
+import { CacheKeysQueryDto } from './dto/cache-keys-query.dto';
 
 /**
  * 系统监控控制器
@@ -43,5 +44,24 @@ export class MonitorController {
   @ApiOperation({ summary: '强制下线' })
   forceLogout(@Param('userId') userId: string) {
     return this.monitorService.forceLogout(userId);
+  }
+
+  @Get('cache')
+  @ApiOperation({ summary: '缓存监控概览' })
+  getCacheInfo() {
+    return this.monitorService.getCacheInfo();
+  }
+
+  @Get('cache/keys')
+  @ApiOperation({ summary: '缓存 key 列表' })
+  getCacheKeys(@Query() query: CacheKeysQueryDto) {
+    return this.monitorService.getCacheKeys(query);
+  }
+
+  @Delete('cache/:key')
+  @OperationLog('缓存监控')
+  @ApiOperation({ summary: '删除缓存 key' })
+  deleteCacheKey(@Param('key') key: string) {
+    return this.monitorService.deleteCacheKey(decodeURIComponent(key));
   }
 }
