@@ -13,6 +13,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../common/services/prisma.service';
+import { DataScopeService } from '../../common/services/data-scope.service';
 import { LogQueryDto } from './dto/log-query.dto';
 import { ClearLogDto } from './dto/clear-log.dto';
 import { LoginLogQueryDto } from './dto/login-log-query.dto';
@@ -60,7 +61,10 @@ export class LogService {
   // 日志根目录路径
   private readonly logRootDir = path.join(process.cwd(), 'logs');
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly dataScopeService: DataScopeService,
+  ) {}
 
   /**
    * 匹配指定前缀的日志文件路径列表（兼容 daily-rotate 的日期命名）
@@ -392,7 +396,7 @@ export class LogService {
   /**
    * 分页查询登录日志
    */
-  async getLoginLogs(options: LoginLogQueryDto) {
+  async getLoginLogs(options: LoginLogQueryDto, userId: string) {
     const {
       pageNumber = 1,
       pageSize = 10,
@@ -410,6 +414,10 @@ export class LogService {
         lte: endTime ? new Date(`${endTime} 23:59:59`) : undefined,
       },
     };
+
+    // 数据权限:仅可见范围内用户的登录日志(LoginLog 无 userId,按 username 集合过滤)
+    const scope = await this.dataScopeService.resolveScope(userId);
+    Object.assign(where, await this.dataScopeService.buildLoginLogWhere(scope));
 
     const [list, total] = await Promise.all([
       this.prisma.loginLog.findMany({
@@ -434,7 +442,7 @@ export class LogService {
   /**
    * 分页查询操作日志
    */
-  async getOperationLogs(options: OperationLogQueryDto) {
+  async getOperationLogs(options: OperationLogQueryDto, userId: string) {
     const {
       pageNumber = 1,
       pageSize = 10,
@@ -454,6 +462,10 @@ export class LogService {
         lte: endTime ? new Date(`${endTime} 23:59:59`) : undefined,
       },
     };
+
+    // 数据权限:仅可见范围内用户的操作日志
+    const scope = await this.dataScopeService.resolveScope(userId);
+    Object.assign(where, await this.dataScopeService.buildOwnerWhere(scope, 'userId'));
 
     const [list, total] = await Promise.all([
       this.prisma.operationLog.findMany({

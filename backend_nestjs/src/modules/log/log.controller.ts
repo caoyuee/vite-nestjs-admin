@@ -81,8 +81,8 @@ export class SystemLogController {
    */
   @Get('login')
   @ApiOperation({ summary: '分页查询登录日志' })
-  async getLoginLogs(@Query() query: LoginLogQueryDto) {
-    const result = await this.logService.getLoginLogs(query);
+  async getLoginLogs(@Query() query: LoginLogQueryDto, @CurrentUser() user: JwtPayload) {
+    const result = await this.logService.getLoginLogs(query, user.sub);
     return {
       code: 200,
       message: '获取成功',
@@ -110,8 +110,8 @@ export class SystemLogController {
    */
   @Get('operation')
   @ApiOperation({ summary: '分页查询操作日志' })
-  async getOperationLogs(@Query() query: OperationLogQueryDto) {
-    const result = await this.logService.getOperationLogs(query);
+  async getOperationLogs(@Query() query: OperationLogQueryDto, @CurrentUser() user: JwtPayload) {
+    const result = await this.logService.getOperationLogs(query, user.sub);
     return {
       code: 200,
       message: '获取成功',
