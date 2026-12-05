@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { ExcelService } from '../../common/services/excel.service';
 import { RoleService } from './role.service';
 
 const createPrisma = () => ({
@@ -21,7 +22,14 @@ describe('RoleService 数据范围字段', () => {
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new RoleService(prisma as unknown as PrismaService);
+    const excel = {
+      exportToBuffer: jest.fn().mockResolvedValue(Buffer.from('xlsx-bytes')),
+      readWorksheetRows: jest.fn().mockResolvedValue([]),
+    };
+    service = new RoleService(
+      prisma as unknown as PrismaService,
+      excel as unknown as ExcelService,
+    );
   });
 
   it('创建角色默认数据范围为 1(全部),customDept 为空 CSV', async () => {
@@ -116,5 +124,17 @@ describe('RoleService 数据范围字段', () => {
   it('编辑不存在的角色仍抛 NotFoundException', async () => {
     prisma.role.findFirst.mockResolvedValue(null);
     await expect(service.updateRole('99', { name: 'x' })).rejects.toThrow(NotFoundException);
+  });
+
+  it('导出角色列表调用 Excel 生成', async () => {
+    prisma.role.findMany.mockResolvedValue([
+      { id: 1, role: 'admin', name: '管理员', status: true, dataScope: 1, customDept: '', createTime: new Date() },
+    ]);
+    const result = await service.exportRoles({});
+    expect(prisma.role.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { deleteTime: null } }),
+    );
+    expect(result.buffer).toBeInstanceOf(Buffer);
+    expect(result.filename).toContain('角色列表');
   });
 });

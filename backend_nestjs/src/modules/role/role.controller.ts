@@ -25,7 +25,9 @@ import {
   Param, // 获取路径参数
   Query, // 获取查询参数
   UseGuards, // 使用守卫
+  Res, // 直写响应(文件流导出)
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { RoleService } from './role.service';
 import { CreateRoleDto } from './dto/create-role.dto';
@@ -35,6 +37,7 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
+import { SkipResponse } from '../../common/decorators/skip-response.decorator';
 import type { JwtPayload } from '../../common/interfaces/response.interface';
 
 /**
@@ -62,6 +65,23 @@ export class SystemRoleController {
   @ApiOperation({ summary: '获取角色列表' })
   async getRoleList(@Query() query: RoleListQueryDto) {
     return this.roleService.getRoleList(query);
+  }
+
+  /**
+   * 导出角色列表
+   */
+  @Post('export')
+  @OperationLog('角色管理')
+  @ApiOperation({ summary: '导出角色列表' })
+  @SkipResponse()
+  async exportRoles(@Body() query: RoleListQueryDto, @Res() res: Response) {
+    const { buffer, filename } = await this.roleService.exportRoles(query);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="roles.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
+    );
+    res.end(buffer);
   }
 
   /**

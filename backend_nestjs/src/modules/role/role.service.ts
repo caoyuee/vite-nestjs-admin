@@ -26,9 +26,11 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { ExcelService, ExcelColumn } from '../../common/services/excel.service';
 import { Prisma } from '../../generated/prisma/client';
 import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
-import { DATA_SCOPE } from '../../common/constants/data-scope.constants';
+import { DATA_SCOPE, DATA_SCOPE_LABELS } from '../../common/constants/data-scope.constants';
+import dayjs from 'dayjs';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { RoleListQueryDto } from './dto/role-list-query.dto';
 import { RolePermissionDto } from './dto/role-permission.dto';
@@ -42,11 +44,15 @@ import { extractAndMergeAuthDataAdvanced } from '../../utils/menu-tree.util';
 @Injectable()
 export class RoleService {
   /**
-   * 构造函数 - 注入 PrismaService
+   * 构造函数 - 注入 PrismaService 与 ExcelService
    *
    * @param prisma - Prisma 数据库服务（全局模块提供）
+   * @param excelService - Excel 服务（全局模块提供）
    */
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly excelService: ExcelService,
+  ) {}
 
   /**
    * 校验并组装数据范围字段
@@ -171,6 +177,51 @@ export class RoleService {
         pageSize,
       },
     };
+  }
+
+  /**
+   * 导出角色列表(不分页,上限 10 万行)
+   */
+  async exportRoles(query: RoleListQueryDto) {
+    const { pageNum: _pageNum, pageSize: _pageSize, ...filters } = query;
+    const where: Prisma.RoleWhereInput = { deleteTime: null };
+    if (filters.role) where.role = filters.role;
+    if (filters.name) where.name = filters.name;
+    if (filters.status !== undefined) where.status = filters.status;
+
+    const rows = await this.prisma.role.findMany({
+      where,
+      orderBy: [{ sort: 'asc' }, { createTime: 'desc' }],
+      take: 100000,
+    });
+
+    const columns: ExcelColumn<(typeof rows)[number]>[] = [
+      { header: 'ID', key: 'id', width: 8 },
+      { header: '角色标识', key: 'role', width: 16 },
+      { header: '名称', key: 'name', width: 16 },
+      { header: '描述', key: 'description', width: 24 },
+      { header: '状态', key: 'status', width: 8, formatter: (r) => (r.status ? '启用' : '禁用') },
+      {
+        header: '数据权限',
+        key: 'dataScopeText',
+        width: 18,
+        formatter: (r) => {
+          const label = DATA_SCOPE_LABELS[r.dataScope] ?? String(r.dataScope);
+          // 自定义范围附上部门 ID,便于核对
+          return r.dataScope === DATA_SCOPE.CUSTOM
+            ? `${label}(${parseCsvArray(r.customDept).join(',')})`
+            : label;
+        },
+      },
+      {
+        header: '创建时间',
+        key: 'createTimeText',
+        width: 20,
+        formatter: (r) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : ''),
+      },
+    ];
+    const buffer = await this.excelService.exportToBuffer(columns, rows, '角色列表');
+    return { buffer, filename: `角色列表_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 
   /**
