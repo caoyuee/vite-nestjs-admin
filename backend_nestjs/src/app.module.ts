@@ -45,6 +45,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { HttpLoggingInterceptor } from './common/interceptors/http-logging.interceptor';
 import { OperationLogInterceptor } from './common/interceptors/operation-log.interceptor';
 import { WinstonLoggerService } from './common/services/logger.service';
+import { RedisModule } from './common/redis.module';
 import { PrismaModule } from './common/prisma.module';
 import { DataScopeModule } from './common/data-scope.module';
 
@@ -72,6 +73,7 @@ import { DataScopeModule } from './common/data-scope.module';
 
     // PrismaModule: 数据库访问模块（全局）
     // 使用 @prisma/adapter-pg 驱动适配器连接 PostgreSQL
+    RedisModule,
     PrismaModule,
 
     // DataScopeModule: 数据权限模块（全局），提供 DataScopeService 供各业务模块注入

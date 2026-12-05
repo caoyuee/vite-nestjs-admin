@@ -25,7 +25,6 @@ import { LogModule } from '../log/log.module';
 
 // 导入配置
 import { getJwtConfig } from '../../config/jwt.config';
-import { REDIS_CLIENT, createRedisClient } from '../../config/redis.config';
 
 /**
  * 认证模块
@@ -92,13 +91,7 @@ import { REDIS_CLIENT, createRedisClient } from '../../config/redis.config';
     AuthService,
     CaptchaService,
     JwtStrategy,
-    // 自定义 Provider：Redis 客户端
-    // provide: 提供令牌（类似 Vue 的 provide key）
-    // useFactory: 工厂函数，创建 Provider 实例
-    {
-      provide: REDIS_CLIENT,
-      useFactory: createRedisClient,
-    },
+    // REDIS_CLIENT 由全局 RedisModule 提供,不再重复注册
   ],
 
   /**
@@ -107,6 +100,6 @@ import { REDIS_CLIENT, createRedisClient } from '../../config/redis.config';
    * 导出后，其他模块导入 AuthModule 时可以使用这些服务
    * 类似于 Vue 组件的 expose
    */
-  exports: [AuthService, CaptchaService, JwtStrategy, REDIS_CLIENT],
+  exports: [AuthService, CaptchaService, JwtStrategy],
 })
 export class AuthModule {}
