@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { DataScopeService } from '../../common/services/data-scope.service';
 import { UploadFileService } from './upload-file.service';
 
 const createPrisma = () => ({
@@ -12,13 +13,26 @@ const createPrisma = () => ({
   },
 });
 
+/** 数据权限服务 mock(默认豁免,不做过滤) */
+const createDataScope = () => ({
+  resolveScope: jest.fn().mockResolvedValue({ kind: 'all' }),
+  buildUserWhere: jest.fn().mockReturnValue({}),
+  buildOwnerWhere: jest.fn().mockResolvedValue({}),
+  buildLoginLogWhere: jest.fn().mockResolvedValue({}),
+});
+
 describe('UploadFileService', () => {
   let prisma: ReturnType<typeof createPrisma>;
+  let dataScope: ReturnType<typeof createDataScope>;
   let service: UploadFileService;
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new UploadFileService(prisma as unknown as PrismaService);
+    dataScope = createDataScope();
+    service = new UploadFileService(
+      prisma as unknown as PrismaService,
+      dataScope as unknown as DataScopeService,
+    );
   });
 
   it('returns paginated files filtered by category and name', async () => {
@@ -27,12 +41,15 @@ describe('UploadFileService', () => {
     ]);
     prisma.uploadFile.count.mockResolvedValue(1);
 
-    const result = await service.getFileList({
-      pageNum: 1,
-      pageSize: 10,
-      category: 'image',
-      originalName: 'a',
-    });
+    const result = await service.getFileList(
+      {
+        pageNum: 1,
+        pageSize: 10,
+        category: 'image',
+        originalName: 'a',
+      },
+      '1',
+    );
 
     expect(result.data.total).toBe(1);
     expect(prisma.uploadFile.findMany).toHaveBeenCalledWith(
@@ -103,6 +120,31 @@ describe('UploadFileService', () => {
     expect(file?.path).toBe('resource/upload/images/a.png');
     expect(prisma.uploadFile.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: { md5: 'abc', deleteTime: null } }),
+    );
+  });
+
+
+  it('文件列表按数据范围过滤 uploaderId', async () => {
+    dataScope.resolveScope.mockResolvedValue({
+      kind: 'filter',
+      deptIds: [1],
+      selfOnly: true,
+      userId: 9,
+    });
+    dataScope.buildOwnerWhere.mockResolvedValue({ uploaderId: { in: [9] } });
+    prisma.uploadFile.findMany.mockResolvedValue([]);
+    prisma.uploadFile.count.mockResolvedValue(0);
+
+    await service.getFileList({ pageNum: 1, pageSize: 10 }, '9');
+
+    expect(dataScope.buildOwnerWhere).toHaveBeenCalledWith(
+      { kind: 'filter', deptIds: [1], selfOnly: true, userId: 9 },
+      'uploaderId',
+    );
+    expect(prisma.uploadFile.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ deleteTime: null, uploaderId: { in: [9] } }),
+      }),
     );
   });
 });

@@ -17,6 +17,7 @@ import {
 import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../../common/services/prisma.service';
+import { DataScopeService } from '../../common/services/data-scope.service';
 import { Prisma } from '../../generated/prisma/client';
 import { FileListQueryDto } from './dto/file-list-query.dto';
 
@@ -43,12 +44,15 @@ export interface RegisterFileData {
 export class UploadFileService {
   private readonly logger = new Logger(UploadFileService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly dataScopeService: DataScopeService,
+  ) {}
 
   /**
    * 分页查询文件列表
    */
-  async getFileList(query: FileListQueryDto) {
+  async getFileList(query: FileListQueryDto, userId: string) {
     const { pageNum = 1, pageSize = 10, ...filters } = query;
     const where: Prisma.UploadFileWhereInput = { deleteTime: null };
 
@@ -67,6 +71,10 @@ export class UploadFileService {
           : undefined,
       };
     }
+
+    // 数据权限:仅可见范围内用户上传的文件
+    const scope = await this.dataScopeService.resolveScope(userId);
+    Object.assign(where, await this.dataScopeService.buildOwnerWhere(scope, 'uploaderId'));
 
     const [list, total] = await Promise.all([
       this.prisma.uploadFile.findMany({

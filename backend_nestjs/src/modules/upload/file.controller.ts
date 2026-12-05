@@ -14,6 +14,8 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import type { JwtPayload } from '../../common/interfaces/response.interface';
 import { UploadFileService } from './upload-file.service';
 import { FileListQueryDto } from './dto/file-list-query.dto';
 
@@ -29,8 +31,8 @@ export class FileController {
 
   @Get()
   @ApiOperation({ summary: '获取文件列表' })
-  getFileList(@Query() query: FileListQueryDto) {
-    return this.uploadFileService.getFileList(query);
+  getFileList(@Query() query: FileListQueryDto, @CurrentUser() user: JwtPayload) {
+    return this.uploadFileService.getFileList(query, user.sub);
   }
 
   @Delete(':id')
