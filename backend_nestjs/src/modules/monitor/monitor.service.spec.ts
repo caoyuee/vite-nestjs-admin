@@ -1,6 +1,104 @@
+import { BadRequestException } from '@nestjs/common';
+import { Redis } from 'ioredis';
 import { PrismaService } from '../../common/services/prisma.service';
 import { TokenStoreService } from '../../common/services/token-store.service';
 import { MonitorService } from './monitor.service';
+
+/** ioredis multi mock 的最小形态(TokenStoreService 用) */
+const createRedis = () => ({
+  info: jest.fn().mockResolvedValue(
+    [
+      '# Server',
+      'redis_version:7.2.4',
+      '# Clients',
+      'connected_clients:5',
+      '# Memory',
+      'used_memory:1048576',
+      'used_memory_human:1.00M',
+      'used_memory_peak_human:2.00M',
+      'maxmemory_human:0',
+      '# Stats',
+      'keyspace_hits:80',
+      'keyspace_misses:20',
+    ].join('\r\n'),
+  ),
+  dbsize: jest.fn().mockResolvedValue(42),
+  scan: jest.fn().mockResolvedValue(['0', []]),
+  type: jest.fn().mockResolvedValue('string'),
+  get: jest.fn().mockResolvedValue('jwt-value'),
+  hgetall: jest.fn().mockResolvedValue({ username: 'tom' }),
+  ttl: jest.fn().mockResolvedValue(3600),
+  del: jest.fn().mockResolvedValue(1),
+});
+
+describe('MonitorService 缓存监控', () => {
+  let service: MonitorService;
+  let redis: ReturnType<typeof createRedis>;
+  let tokenStore: { listSessions: jest.Mock; removeSession: jest.Mock };
+
+  beforeEach(() => {
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ version: 'PostgreSQL 16.4' }]),
+    };
+    redis = createRedis();
+    tokenStore = {
+      listSessions: jest.fn().mockResolvedValue([]),
+      removeSession: jest.fn().mockResolvedValue(undefined),
+    };
+    service = new MonitorService(
+      prisma as unknown as PrismaService,
+      tokenStore as unknown as TokenStoreService,
+      redis as unknown as Redis,
+    );
+  });
+
+  it('缓存概览解析 info 与前缀计数', async () => {
+    redis.scan.mockImplementation(async (cursor: string, _m: string, _p: string) => {
+      return cursor === '0' ? ['0', ['token_1', 'token_2']] : ['0', []];
+    });
+
+    const result = await service.getCacheInfo();
+    const data = result.data;
+
+    expect(data.redisVersion).toBe('7.2.4');
+    expect(data.connectedClients).toBe(5);
+    expect(data.dbSize).toBe(42);
+    // 命中率 = 80 / (80 + 20) = 80%
+    expect(data.hitRate).toBe(80);
+    const tokenStat = data.prefixes.find((p: { prefix: string }) => p.prefix === 'token_');
+    expect(tokenStat.count).toBe(2);
+  });
+
+  it('key 列表仅允许白名单前缀', async () => {
+    await expect(
+      service.getCacheKeys({ prefix: 'other_', pageNum: 1, pageSize: 10 }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('key 列表返回类型/TTL/值预览并分页', async () => {
+    redis.scan.mockImplementation(async (cursor: string, _m: string, _p: string) => {
+      return cursor === '0' ? ['0', ['token_1', 'token_info_1']] : ['0', []];
+    });
+    redis.type.mockImplementation(async (key: string) => (key.startsWith('token_info_') ? 'hash' : 'string'));
+
+    const result = await service.getCacheKeys({ prefix: 'token_', pageNum: 1, pageSize: 10 });
+    const list = result.data.list;
+
+    expect(result.data.total).toBe(2);
+    expect(list[0]).toEqual(
+      expect.objectContaining({ key: 'token_1', type: 'string', value: 'jwt-value', ttl: 3600 }),
+    );
+    const hashItem = list.find((item: { key: string }) => item.key === 'token_info_1');
+    expect(hashItem.value).toContain('username');
+  });
+
+  it('删除 key 校验白名单', async () => {
+    await expect(service.deleteCacheKey('evil_key')).rejects.toThrow(BadRequestException);
+    const result = await service.deleteCacheKey('token_9');
+    expect(redis.del).toHaveBeenCalledWith('token_9');
+    expect(result.data.deleted).toBe(1);
+  });
+});
 
 describe('MonitorService', () => {
   let service: MonitorService;
