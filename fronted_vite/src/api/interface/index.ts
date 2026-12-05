@@ -581,6 +581,7 @@ export namespace Auth {
     permission: string;
     type: string;
     description: string;
+    menuId?: number;
     createTime: Date;
     updateTime: Date | null;
     deleteTime: Date | null;
