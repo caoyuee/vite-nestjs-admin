@@ -12,6 +12,7 @@ import {
   IsOptional,
   IsString,
   Min,
+  Max,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
@@ -88,4 +89,32 @@ export class UpdateRoleDto {
   @IsOptional()
   @IsArray()
   useProTable?: string[];
+
+  /**
+   * 数据范围
+   *
+   * 1=全部数据 2=自定义部门 3=本部门 4=本部门及以下 5=仅本人
+   * 与若依对齐,默认 1(全部),存量行为不变
+   */
+  @ApiPropertyOptional({
+    description: '数据范围:1全部 2自定义部门 3本部门 4本部门及以下 5仅本人',
+    enum: [1, 2, 3, 4, 5],
+    default: 1,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  dataScope?: number;
+
+  /**
+   * 自定义部门 ID 列表(dataScope=2 时必填)
+   */
+  @ApiPropertyOptional({ description: '自定义部门ID列表(dataScope=2时必填)', type: [Number] })
+  @IsOptional()
+  @IsArray()
+  @Type(() => Number)
+  @IsInt({ each: true })
+  customDept?: number[];
 }

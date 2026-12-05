@@ -28,6 +28,7 @@ import {
 import { PrismaService } from '../../common/services/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
+import { DATA_SCOPE } from '../../common/constants/data-scope.constants';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { RoleListQueryDto } from './dto/role-list-query.dto';
 import { RolePermissionDto } from './dto/role-permission.dto';
@@ -48,6 +49,50 @@ export class RoleService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * 校验并组装数据范围字段
+   *
+   * 规则(与若依对齐):
+   * - dataScope=2(自定义部门)时 customDept 必填非空
+   * - customDept 中每个部门必须存在且未被软删除
+   *
+   * @param base 既有角色记录(编辑时传入,创建时传 null)
+   * @param dto 含 dataScope/customDept 的提交数据
+   * @returns 最终落库值
+   */
+  private async resolveDataScopeFields(
+    base: { dataScope: number; customDept: string } | null,
+    dto: { dataScope?: number; customDept?: number[] },
+  ): Promise<{ dataScope: number; customDept: string }> {
+    const dataScope = dto.dataScope ?? base?.dataScope ?? DATA_SCOPE.ALL;
+    let deptIds: number[];
+    if (dataScope !== DATA_SCOPE.CUSTOM) {
+      deptIds = [];
+    } else if (dto.customDept !== undefined) {
+      deptIds = dto.customDept;
+    } else if (base) {
+      deptIds = parseCsvArray(base.customDept).map(Number);
+    } else {
+      deptIds = [];
+    }
+
+    if (dataScope === DATA_SCOPE.CUSTOM) {
+      if (deptIds.length === 0) {
+        throw new BadRequestException('自定义数据范围时必须选择部门');
+      }
+      const uniqueIds = Array.from(new Set(deptIds));
+      const departments = await this.prisma.department.findMany({
+        where: { id: { in: uniqueIds }, deleteTime: null },
+        select: { id: true },
+      });
+      if (departments.length !== uniqueIds.length) {
+        throw new BadRequestException('自定义部门中包含不存在或已删除的部门');
+      }
+    }
+
+    return { dataScope, customDept: toCsvArray(deptIds) };
+  }
+
+  /**
    * 创建角色
    *
    * @param createRoleDto - 创建角色的数据
@@ -58,6 +103,8 @@ export class RoleService {
     const useProTable = toCsvArray(createRoleDto.useProTable || []);
     const authButton = toCsvArray(createRoleDto.authButton || []);
     const useMenus = toCsvArray((createRoleDto.useMenus || []).map(String));
+    // 校验并组装数据范围字段(默认 1=全部,存量行为不变)
+    const scopeFields = await this.resolveDataScopeFields(null, createRoleDto);
 
     // 保存到数据库
     const result = await this.prisma.role.create({
@@ -70,6 +117,8 @@ export class RoleService {
         useProTable, // 表格权限
         authButton, // 按钮权限
         useMenus, // 菜单权限
+        dataScope: scopeFields.dataScope, // 数据范围
+        customDept: scopeFields.customDept, // 自定义部门 CSV
       },
     });
     if (!result) {
@@ -114,7 +163,13 @@ export class RoleService {
     return {
       code: 200,
       message: 'success',
-      data: { list, total, pageNum, pageSize },
+      data: {
+        // customDept CSV 对外还原为数字数组(遵循 simple-array 对外返回数组的约定)
+        list: list.map((r) => ({ ...r, customDept: parseCsvArray(r.customDept).map(Number) })),
+        total,
+        pageNum,
+        pageSize,
+      },
     };
   }
 
@@ -152,6 +207,11 @@ export class RoleService {
       updateData.authButton = toCsvArray(updateRoleDto.authButton);
     if (updateRoleDto.useProTable !== undefined)
       updateData.useProTable = toCsvArray(updateRoleDto.useProTable);
+
+    // 校验并组装数据范围字段(未传时回写原值,等价于不变更)
+    const scopeFields = await this.resolveDataScopeFields(role, updateRoleDto);
+    updateData.dataScope = scopeFields.dataScope;
+    updateData.customDept = scopeFields.customDept;
 
     // 执行更新
     // updateMany 返回 { count }，count 表示受影响的行数
