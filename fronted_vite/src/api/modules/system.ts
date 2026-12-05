@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Monitor, Upload } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Monitor, Upload, Online } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -278,4 +278,13 @@ export const getServerInfo = () => {
 //应用信息
 export const getAppInfo = () => {
   return http.get<Monitor.AppInfo>(PORT1 + `/monitor/app`);
+};
+
+//在线用户列表
+export const getOnlineUserList = (params: Online.QueryOnlineUser) => {
+  return http.get<ResPage<Online.OnlineUserItem>>(PORT1 + `/monitor/online`, params);
+};
+//强制下线
+export const forceLogoutOnlineUser = (userId: number | string) => {
+  return http.delete<void>(PORT1 + `/monitor/online/${userId}`);
 };

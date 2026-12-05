@@ -688,3 +688,23 @@ export namespace System {
     createTime: Date | string; // 操作时间
   }
 }
+
+//在线用户模块
+export namespace Online {
+  /** 在线用户列表项 */
+  export interface OnlineUserItem {
+    userId: number;
+    username: string;
+    name: string;
+    ip: string;
+    browser: string;
+    os: string;
+    loginTime: string;
+    ttl: number;
+  }
+
+  export interface QueryOnlineUser extends ReqPage {
+    username?: string;
+    [key: string]: unknown;
+  }
+}
