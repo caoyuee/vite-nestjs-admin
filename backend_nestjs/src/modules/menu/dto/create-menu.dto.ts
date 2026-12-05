@@ -194,13 +194,15 @@ export class CreateMenuDto {
    * 组件路径
    *
    * 对应 Vue Router 的 component
-   * 例如：'system/user/index'、'layout'
+   * 例如：'system/user/index'
    * 前端会根据这个路径动态导入组件
+   *
+   * 页面类型(type=1)必填;分组类型(type=0)为目录无组件,可空(入库存空串)
    */
-  @ApiProperty({ description: '组件路径' })
+  @ApiPropertyOptional({ description: '组件路径(页面类型必填,分组可空)' })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: '组件路径不能为空' })
-  component: string;
+  component?: string;
 
   /**
    * 路由重定向地址

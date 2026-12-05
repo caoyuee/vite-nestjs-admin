@@ -6,7 +6,7 @@
         <el-input v-model="drawerProps.row!.index" placeholder="请填写排序" clearable></el-input>
       </el-form-item>
       <el-form-item label="类型" prop="type">
-        <el-radio-group v-model="drawerProps.row!.type" @input="updateRules">
+        <el-radio-group v-model="drawerProps.row!.type" @change="updateRules">
           <el-radio :value="0">分组</el-radio>
           <el-radio :value="1">页面</el-radio>
         </el-radio-group>
@@ -18,10 +18,10 @@
         <el-input v-model="drawerProps.row!.name" placeholder="请填写路由名称" clearable></el-input>
       </el-form-item>
       <el-form-item label="重定向地址" prop="redirect">
-        <el-input v-model="drawerProps.row!.redirect" placeholder="请填写重定向地址" clearable></el-input>
+        <el-input v-model="drawerProps.row!.redirect" placeholder="分组菜单可填,用于点击分组时跳转" clearable></el-input>
       </el-form-item>
-      <el-form-item label="组件地址" prop="component">
-        <el-input v-model="drawerProps.row!.component" placeholder="请填写组件地址" clearable></el-input>
+      <el-form-item v-if="drawerProps.row!.type === 1" label="组件地址" prop="component">
+        <el-input v-model="drawerProps.row!.component" placeholder="请填写组件地址(分组菜单无组件)" clearable></el-input>
       </el-form-item>
       <el-form-item label="菜单状态" prop="status">
         <el-radio-group v-model="drawerProps.row!.status">
@@ -130,6 +130,8 @@ const drawerProps = ref<DrawerProps>({
 // 接收父组件传过来的参数
 const acceptParams = (params: DrawerProps) => {
   drawerProps.value = params;
+  // 按当前类型初始化组件地址的必填规则(编辑分组/新增分组时不必填)
+  updateRules();
   drawerVisible.value = true;
 };
 

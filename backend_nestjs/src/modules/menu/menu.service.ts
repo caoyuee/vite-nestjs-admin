@@ -56,6 +56,12 @@ export class MenuService {
    * 3. 返回结果
    */
   async createMenu(createMenuDto: CreateMenuDto) {
+    // 语义校验:页面类型必须有组件地址,分组(目录)无组件存空串
+    const type = createMenuDto.type ?? 0;
+    if (type === 1 && !createMenuDto.component) {
+      throw new BadRequestException('页面类型必须填写组件地址');
+    }
+
     // 保存到数据库
     // meta 为 JSON 字段，转为 Prisma.InputJsonValue
     const result = await this.prisma.menu.create({
@@ -65,8 +71,8 @@ export class MenuService {
         path: createMenuDto.path, // 路由路径
         name: createMenuDto.name, // 路由名称
         nameZH: createMenuDto.meta?.title ?? '', // 中文名称，从 meta 中获取
-        type: createMenuDto.type ?? 0, // 菜单类型
-        component: createMenuDto.component, // 组件路径
+        type: type, // 菜单类型
+        component: createMenuDto.component ?? '', // 组件路径(分组为空串)
         redirect: createMenuDto.redirect ?? null, // 重定向地址
         meta: (createMenuDto.meta ??
           undefined) as unknown as Prisma.InputJsonValue, // 元数据
@@ -124,6 +130,16 @@ export class MenuService {
       updateData.redirect = updateMenuDto.redirect;
     if (updateMenuDto.status !== undefined)
       updateData.status = updateMenuDto.status;
+
+    // 语义校验:更新后为页面类型(type=1)时组件地址不能为空
+    const finalType = updateMenuDto.type ?? menu.type;
+    const finalComponent =
+      updateMenuDto.component !== undefined
+        ? updateMenuDto.component
+        : menu.component;
+    if (finalType === 1 && !finalComponent) {
+      throw new BadRequestException('页面类型必须填写组件地址');
+    }
 
     // 特殊处理 meta 字段：合并原有 meta 和新的 meta
     if (updateMenuDto.meta !== undefined) {
