@@ -86,12 +86,27 @@ describe('MonitorService 缓存监控', () => {
     const result = await service.getCacheKeys({ prefix: 'token_', pageNum: 1, pageSize: 10 });
     const list = result.data.list;
 
-    expect(result.data.total).toBe(2);
+    // token_ 前缀查询须排除 token_info_1(glob 重叠防护)
+    expect(result.data.total).toBe(1);
     expect(list[0]).toEqual(
       expect.objectContaining({ key: 'token_1', type: 'string', value: 'jwt-value', ttl: 3600 }),
     );
-    const hashItem = list.find((item: { key: string }) => item.key === 'token_info_1');
-    expect(hashItem.value).toContain('username');
+  });
+
+  it('token_ 前缀查询不混入 token_info_ 的 key', async () => {
+    redis.scan.mockImplementation((_c: string, _m: string, pattern: string) =>
+      Promise.resolve(
+        // 模拟 redis glob:token_* 会同时匹配 token_info_1
+        pattern === 'token_*' ? ['0', ['token_1', 'token_info_1']] : ['0', ['token_info_1']],
+      ),
+    );
+    redis.type.mockResolvedValue('string');
+    redis.get.mockResolvedValue('jwt');
+
+    const result = await service.getCacheKeys({ prefix: 'token_', pageNum: 1, pageSize: 10 });
+
+    expect(result.data.total).toBe(1);
+    expect(result.data.list[0].key).toBe('token_1');
   });
 
   it('删除 key 校验白名单', async () => {

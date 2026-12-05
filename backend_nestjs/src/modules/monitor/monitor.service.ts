@@ -129,7 +129,7 @@ export class MonitorService {
 
     const prefixes: { prefix: string; count: number }[] = [];
     for (const prefix of CACHE_KEY_PREFIXES) {
-      prefixes.push({ prefix, count: await this.scanCount(`${prefix}*`) });
+      prefixes.push({ prefix, count: (await this.scanPrefixedKeys(prefix)).length });
     }
 
     return {
@@ -159,7 +159,7 @@ export class MonitorService {
       throw new BadRequestException('仅允许查看已知业务缓存前缀');
     }
 
-    const keys = await this.scanKeys(`${prefix}*`).then((list) => list.sort());
+    const keys = (await this.scanPrefixedKeys(prefix)).sort();
     const start = (pageNum - 1) * pageSize;
     const pageKeys = keys.slice(start, start + pageSize);
 
@@ -208,6 +208,20 @@ export class MonitorService {
       keys.push(...batch);
     } while (cursor !== '0');
     return keys;
+  }
+
+  /**
+   * SCAN 遍历指定前缀的 key,并排除更长前缀的干扰
+   *
+   * glob `token_*` 会把 `token_info_x` 也匹配进来;业务 key 格式为"前缀+数字",
+   * 因此要求去掉前缀后首字符是数字,保证 token_ 与 token_info_ 互不污染。
+   */
+  private async scanPrefixedKeys(prefix: string): Promise<string[]> {
+    const all = await this.scanKeys(`${prefix}*`);
+    return all.filter((key) => {
+      const rest = key.slice(prefix.length);
+      return rest.length > 0 && /^\d/.test(rest);
+    });
   }
 
   /** SCAN 统计匹配 key 数量 */
