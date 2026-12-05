@@ -101,6 +101,8 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       if (!valid) {
         throw new UnauthorizedException('登录已失效，请重新登录');
       }
+      // 滑动续期:活跃会话剩余 TTL 低于阈值时续满(失败静默,不影响本次请求)
+      await this.tokenStore.renewSessionTtlIfNeeded(user.sub);
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
       // Redis 故障 fail-closed：拒绝请求，安全优先

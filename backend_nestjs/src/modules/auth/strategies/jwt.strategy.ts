@@ -68,12 +68,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
 
       /**
-       * ignoreExpiration: 是否忽略 token 过期检查
+       * ignoreExpiration: true
        *
-       * false 表示不忽略，会检查 token 是否过期
-       * 如果 token 过期，会自动返回 401 Unauthorized
+       * JWT 自身的 exp 不再作为过期权威,过期完全由 Redis 会话 TTL 管理:
+       * - 守卫每次请求比对 Redis(登出/强退/顶号立即失效)
+       * - 活跃会话滑动续期,7 天无操作自然过期
+       * - JWT 签名仍正常校验,不可伪造
        */
-      ignoreExpiration: false,
+      ignoreExpiration: true,
 
       /**
        * secretOrKey: JWT 签名密钥
