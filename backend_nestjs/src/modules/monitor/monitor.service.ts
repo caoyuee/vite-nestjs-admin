@@ -14,6 +14,8 @@ import * as os from 'os';
 import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../../common/services/prisma.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
+import { OnlineUserQueryDto } from './dto/online-user-query.dto';
 
 /** 服务器状态 */
 export interface ServerInfo {
@@ -68,7 +70,39 @@ function formatDuration(seconds: number): string {
  */
 @Injectable()
 export class MonitorService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokenStore: TokenStoreService,
+  ) {}
+
+  /**
+   * 在线用户分页列表
+   *
+   * SCAN 汇总在线会话（量级=在线用户数），username 过滤后按登录时间倒序内存分页。
+   */
+  async getOnlineUserList(query: OnlineUserQueryDto) {
+    const { pageNum = 1, pageSize = 10, username } = query;
+    const all = await this.tokenStore.listSessions();
+    const filtered = username
+      ? all.filter((s) => s.username.includes(username))
+      : all;
+    filtered.sort((a, b) => b.loginTime.localeCompare(a.loginTime));
+    const start = (pageNum - 1) * pageSize;
+    const list = filtered.slice(start, start + pageSize);
+    return {
+      code: 200,
+      message: 'success',
+      data: { list, total: filtered.length, pageNum, pageSize },
+    };
+  }
+
+  /**
+   * 强制下线（删除会话 token 与信息，守卫比对后立即失效）
+   */
+  async forceLogout(userId: string) {
+    await this.tokenStore.removeSession(userId);
+    return { code: 200, message: '强退成功', data: null };
+  }
 
   /**
    * 采集服务器状态

@@ -3,10 +3,12 @@
  * @description 系统监控控制器
  */
 
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Delete, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { MonitorService } from './monitor.service';
+import { OnlineUserQueryDto } from './dto/online-user-query.dto';
 
 /**
  * 系统监控控制器
@@ -28,5 +30,18 @@ export class MonitorController {
   @ApiOperation({ summary: '获取应用信息' })
   getAppInfo() {
     return this.monitorService.getAppInfo();
+  }
+
+  @Get('online')
+  @ApiOperation({ summary: '在线用户列表' })
+  getOnlineUserList(@Query() query: OnlineUserQueryDto) {
+    return this.monitorService.getOnlineUserList(query);
+  }
+
+  @Delete('online/:userId')
+  @OperationLog('在线用户')
+  @ApiOperation({ summary: '强制下线' })
+  forceLogout(@Param('userId') userId: string) {
+    return this.monitorService.forceLogout(userId);
   }
 }
