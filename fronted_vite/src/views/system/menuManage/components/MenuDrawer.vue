@@ -119,6 +119,26 @@
           </el-form-item>
         </el-form>
       </el-form-item>
+      <!-- 按钮权限管理(仅编辑已有菜单时可用,新增先保存菜单再维护) -->
+      <el-form-item v-if="rowId" label="按钮权限">
+        <div class="btn-perm-box">
+          <el-table :data="btnList" size="small" border>
+            <el-table-column prop="name" label="名称" min-width="90" />
+            <el-table-column prop="permission" label="标识" min-width="150" show-overflow-tooltip />
+            <el-table-column label="操作" width="70">
+              <template #default="scope">
+                <el-button type="danger" link size="small" @click="handleDelBtn(scope.row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div class="btn-perm-add">
+            <el-input v-model="btnForm.name" size="small" placeholder="按钮名称" style="width: 110px" />
+            <el-input v-model="btnForm.permission" size="small" placeholder="标识:模块:实体:动作" style="width: 180px" />
+            <el-button type="primary" size="small" :disabled="!btnForm.name || !btnForm.permission"
+              @click="handleAddBtn">添加</el-button>
+          </div>
+        </div>
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="drawerVisible = false">取消</el-button>
@@ -131,6 +151,8 @@
 import { ref, reactive } from 'vue';
 import { ElMessage, type FormInstance } from 'element-plus';
 import type { Menu } from '@/api/interface';
+import { getAuthBtnsList, createAuth, deleteAuth } from '@/api/modules/system';
+import type { Auth } from '@/api/interface';
 import * as ElementPlusIconsVue from '@element-plus/icons-vue';
 const iconOptions = Object.entries(ElementPlusIconsVue).map(([key, icon]) => ({ key, icon }));
 const rules = reactive({
@@ -169,8 +191,38 @@ const drawerProps = ref<DrawerProps>({
 });
 
 // 接收父组件传过来的参数
+// 按钮权限管理(编辑已有菜单时)
+const rowId = ref<number | null>(null);
+const btnList = ref<Auth.AuthDataList[]>([]);
+const btnForm = reactive({ name: '', permission: '' });
+
+const loadBtnList = async () => {
+  if (!rowId.value) return;
+  const result = await getAuthBtnsList({ menuId: rowId.value, pageNum: 1, pageSize: 100 });
+  btnList.value = result.data.list ?? [];
+};
+
+const handleAddBtn = async () => {
+  await createAuth({ name: btnForm.name, permission: btnForm.permission, menuId: rowId.value! });
+  ElMessage.success('按钮权限已添加');
+  btnForm.name = '';
+  btnForm.permission = '';
+  loadBtnList();
+};
+
+const handleDelBtn = async (row: Record<string, unknown>) => {
+  await deleteAuth(String(row.id));
+  ElMessage.success('按钮权限已删除');
+  loadBtnList();
+};
+
 const acceptParams = (params: DrawerProps) => {
   drawerProps.value = params;
+  rowId.value = params.row.id ? Number(params.row.id) : null;
+  btnList.value = [];
+  btnForm.name = '';
+  btnForm.permission = '';
+  if (rowId.value) loadBtnList().catch(() => ElMessage.error('按钮权限加载失败'));
   // 按当前类型初始化组件地址的必填规则(编辑分组/新增分组时不必填)
   updateRules();
   drawerVisible.value = true;
@@ -237,3 +289,14 @@ defineExpose({
   acceptParams,
 });
 </script>
+
+<style scoped>
+.btn-perm-box {
+  width: 100%;
+}
+.btn-perm-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+</style>

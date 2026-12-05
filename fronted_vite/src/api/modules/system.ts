@@ -19,7 +19,7 @@ export const getAllMenuList = (params: Menu.QueryMenuList) => {
   );
 };
 // 获取所有权限按钮
-export const getAuthBtnsList = (params: { type?: string }) => {
+export const getAuthBtnsList = (params: { type?: string; menuId?: number; pageNum?: number; pageSize?: number }) => {
   return http.get<ResPage<Auth.AuthDataList>>(
     PORT1 + `/permissions`,
     params
@@ -315,3 +315,12 @@ export const getCacheKeys = (params: Cache.QueryCacheKeys) =>
 //删除缓存 key
 export const deleteCacheKey = (key: string) =>
   http.delete<{ deleted: number }>(PORT1 + `/monitor/cache/${encodeURIComponent(key)}`);
+
+//新增按钮权限
+export const createAuth = (data: { name: string; permission: string; menuId: number; type?: string; description?: string; sort?: number }) =>
+  http.post<void>(PORT1 + `/permissions`, data);
+//更新按钮权限
+export const updateAuth = (id: number | string, data: Partial<{ name: string; permission: string; menuId: number; type?: string; description?: string; sort?: number }>) =>
+  http.put<void>(PORT1 + `/permissions/${id}`, data);
+//删除按钮权限
+export const deleteAuth = (id: number | string) => http.delete<void>(PORT1 + `/permissions/${id}`);
