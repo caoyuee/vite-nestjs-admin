@@ -1,4 +1,4 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Monitor, Upload, Online } from "@/api/interface/index";
+import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Monitor, Upload, Online, Cache } from "@/api/interface/index";
 import { PORT1 } from "@/api/config/servicePort";
 import http from "@/api";
 
@@ -306,3 +306,12 @@ export const exportOperationLogs = (params?: object) => http.download(PORT1 + `/
 export const exportNotices = (params?: object) => http.download(PORT1 + `/notices/export`, params ?? {});
 //导出文件记录
 export const exportFiles = (params?: object) => http.download(PORT1 + `/files/export`, params ?? {});
+
+//缓存监控概览
+export const getCacheInfo = () => http.get<Cache.CacheInfo>(PORT1 + `/monitor/cache`);
+//缓存 key 列表
+export const getCacheKeys = (params: Cache.QueryCacheKeys) =>
+  http.get<ResPage<Cache.CacheKeyItem>>(PORT1 + `/monitor/cache/keys`, params);
+//删除缓存 key
+export const deleteCacheKey = (key: string) =>
+  http.delete<{ deleted: number }>(PORT1 + `/monitor/cache/${encodeURIComponent(key)}`);

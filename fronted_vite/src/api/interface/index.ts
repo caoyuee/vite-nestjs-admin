@@ -708,3 +708,35 @@ export namespace Online {
     [key: string]: unknown;
   }
 }
+
+//缓存监控模块
+export namespace Cache {
+  /** 缓存概览 */
+  export interface CacheInfo {
+    redisVersion: string;
+    connectedClients: number;
+    usedMemory: string;
+    usedMemoryPeak: string;
+    maxMemory: string;
+    dbSize: number;
+    keyspaceHits: number;
+    keyspaceMisses: number;
+    hitRate: number;
+    prefixes: { prefix: string; count: number }[];
+  }
+
+  /** 缓存 key 列表项 */
+  export interface CacheKeyItem {
+    key: string;
+    type: string;
+    ttl: number;
+    value: string;
+  }
+
+  export interface QueryCacheKeys {
+    prefix: string;
+    pageNum?: number;
+    pageSize?: number;
+    [key: string]: unknown;
+  }
+}
