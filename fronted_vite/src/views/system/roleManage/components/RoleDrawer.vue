@@ -8,7 +8,7 @@
       <el-form-item label="角色" prop="role">
         <el-input v-model="drawerProps.row!.role" placeholder="请填写角色" clearable></el-input>
       </el-form-item>
-      <el-form-item label="描述" prop="description" v-if="drawerProps.title === '新增'">
+      <el-form-item label="描述" prop="description">
         <el-input v-model="drawerProps.row!.description" placeholder="请描述" clearable></el-input>
       </el-form-item>
       <el-form-item label="角色状态" prop="status">
