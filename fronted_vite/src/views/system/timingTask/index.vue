@@ -21,6 +21,22 @@
           <el-button type="primary" link :icon="View" @click="handleViewLogs(scope.row)"
             >查看日志</el-button
           >
+          <el-button
+            v-auth="'system:task:edit'"
+            type="primary"
+            link
+            :icon="EditPen"
+            @click="openTaskDrawer('编辑', scope.row)"
+            >编辑</el-button
+          >
+          <el-button
+            v-auth="'system:task:delete'"
+            type="danger"
+            link
+            :icon="Delete"
+            @click="handleDeleteTask(scope.row)"
+            >删除</el-button
+          >
         </template>
       </ProTable>
     </div>
@@ -37,6 +53,13 @@
         :request-auto="false"
       >
         <template #tableHeader>
+          <el-button
+            v-auth="'system:task:add'"
+            type="primary"
+            :icon="CirclePlus"
+            @click="openTaskDrawer('新增')"
+            >新增任务</el-button
+          >
           <el-button type="danger" :icon="Delete" plain @click="handleClearLogs"
             >清空日志</el-button
           >
@@ -51,18 +74,26 @@
         </template>
       </ProTable>
     </div>
+    <TaskDrawer ref="taskDrawerRef" />
   </div>
 </template>
 
 <script setup lang="ts" name="timingTask">
 import { ref } from 'vue';
-import { Delete, View } from '@element-plus/icons-vue';
+import { CirclePlus, Delete, EditPen, View } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import ProTable from '@/components/ProTable/index.vue';
-import { getTaskList, toggleTask, getTaskLogs, clearTaskLogs } from '@/api/modules/system';
+import {
+    getTaskList,
+    toggleTask,
+    getTaskLogs,
+    clearTaskLogs,
+    deleteTask,
+  } from '@/api/modules/system';
 import { useHandleData } from '@/hooks/useHandleData';
 import type { Task } from '@/api/interface';
 import type { ProTableInstance, ColumnProps, SearchParam } from '@/components/ProTable/interface';
+import TaskDrawer from '@/views/system/timingTask/components/TaskDrawer.vue';
 
 const taskTableRef = ref<ProTableInstance>();
 const logTableRef = ref<ProTableInstance>();
@@ -97,7 +128,23 @@ const handleToggle = async (row: Task.CronTask, val: string | number | boolean) 
   }
 };
 
-const handleViewLogs = (row: Task.CronTask) => {
+// 新增/编辑任务抽屉
+  const taskDrawerRef = ref<InstanceType<typeof TaskDrawer> | null>(null);
+  const openTaskDrawer = (title: '新增' | '编辑', row?: Task.CronTask) => {
+    taskDrawerRef.value?.acceptParams({
+      title,
+      row: row ?? {},
+      getTableList: () => taskTableRef.value?.getTableList?.(),
+    });
+  };
+
+  // 删除任务(含执行日志)
+  const handleDeleteTask = async (row: Task.CronTask) => {
+    await useHandleData(deleteTask, row.taskKey, `删除【${row.taskName}】任务`);
+    taskTableRef.value?.getTableList?.();
+  };
+
+  const handleViewLogs = (row: Task.CronTask) => {
   selectedTask.value = row;
   logTableRef.value?.reset?.();
 };

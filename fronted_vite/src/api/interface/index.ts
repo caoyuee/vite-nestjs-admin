@@ -453,7 +453,11 @@ export namespace Task {
     taskKey: string; // 任务键
     taskName: string; // 任务名称
     cron: string; // Cron 表达式
-    status: number; // 状态：0=停用 1=启用
+    status: number;
+    /** 动作类型 */
+    actionType: string;
+    /** 动作参数 */
+    config: { retainDays?: number; keepCount?: number } | null; // 状态：0=停用 1=启用
     description?: string; // 描述
     createTime?: Date | string;
     updateTime?: Date | null | string;
