@@ -139,6 +139,88 @@ export class TokenStoreService {
     await this.redis.del(this.failKey(username));
   }
 
+  /** 权限缓存 TTL(秒):短 TTL 自动过期兜底,变更时主动失效 */
+  static readonly CACHE_TTL_SECONDS = 300;
+
+  /**
+   * 读取权限缓存(按钮权限标识 + 可见菜单 routeName)
+   */
+  async getPermissionCache(
+    userId: number | string,
+  ): Promise<{ permissions: string[]; useMenus: string[] } | null> {
+    const raw = await this.redis.get(`perm_cache_${userId}`);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as { permissions: string[]; useMenus: string[] };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * 写入权限缓存
+   */
+  async setPermissionCache(
+    userId: number | string,
+    data: { permissions: string[]; useMenus: string[] },
+  ): Promise<void> {
+    await this.redis.set(
+      `perm_cache_${userId}`,
+      JSON.stringify(data),
+      'EX',
+      TokenStoreService.CACHE_TTL_SECONDS,
+    );
+  }
+
+  /**
+   * 读取数据范围缓存
+   */
+  async getDataScopeCache(userId: number | string): Promise<unknown> {
+    const raw = await this.redis.get(`scope_cache_${userId}`);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * 写入数据范围缓存
+   */
+  async setDataScopeCache(userId: number | string, result: unknown): Promise<void> {
+    await this.redis.set(
+      `scope_cache_${userId}`,
+      JSON.stringify(result),
+      'EX',
+      TokenStoreService.CACHE_TTL_SECONDS,
+    );
+  }
+
+  /**
+   * 失效单个用户的权限与数据范围缓存
+   */
+  async invalidateUserCache(userId: number | string): Promise<void> {
+    await this.redis.del(`perm_cache_${userId}`, `scope_cache_${userId}`);
+  }
+
+  /**
+   * 失效全部用户的权限与数据范围缓存(SCAN 逐个删除)
+   *
+   * 角色授权/角色变更/按钮权限变更等影响多用户的场景调用。
+   */
+  async invalidateAllCaches(): Promise<void> {
+    const patterns = ['perm_cache_*', 'scope_cache_*'];
+    for (const pattern of patterns) {
+      let cursor = '0';
+      do {
+        const [next, keys] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+        cursor = next;
+        if (keys.length > 0) await this.redis.del(...keys);
+      } while (cursor !== '0');
+    }
+  }
+
   /**
    * 遍历在线会话(SCAN token_info_*,避免 KEYS 阻塞)
    */

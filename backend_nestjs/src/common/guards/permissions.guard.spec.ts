@@ -3,7 +3,10 @@ import { PrismaService } from './prisma.service';
 import { PermissionsGuard } from './permissions.guard';
 
 /** 构造 ExecutionContext mock:仅提供 switchToHttp().getRequest 与 Reflector 元数据读取 */
-const createContext = (user: unknown) => {
+const createContext = (
+  user: unknown,
+  meta: Record<string, unknown> = {},
+) => {
   const request = { user };
   return {
     switchToHttp: () => ({ getRequest: () => request }),
@@ -12,14 +15,22 @@ const createContext = (user: unknown) => {
   } as never;
 };
 
-const createReflector = (required: string[] | undefined) =>
-  ({ getAllAndOverride: jest.fn().mockReturnValue(required) }) as never;
+/** Reflector mock:按 KEY 返回元数据 */
+const createReflector = (meta: Record<string, unknown>) =>
+  ({ getAllAndOverride: jest.fn((key: string) => meta[key]) }) as never;
 
 const createPrisma = () => ({
   user: { findFirst: jest.fn() },
   role: { findMany: jest.fn() },
   auth: { findMany: jest.fn() },
+  menu: { findMany: jest.fn() },
 });
+
+/** 构造守卫实例 */
+const buildGuard = (
+  prisma: ReturnType<typeof createPrisma>,
+  meta: Record<string, unknown>,
+) => new PermissionsGuard(createReflector(meta), prisma as never);
 
 describe('PermissionsGuard', () => {
   let prisma: ReturnType<typeof createPrisma>;
@@ -27,11 +38,10 @@ describe('PermissionsGuard', () => {
 
   beforeEach(() => {
     prisma = createPrisma();
-    guard = new PermissionsGuard(createReflector(undefined), prisma as never);
+    guard = buildGuard(prisma, {});
   });
 
-  it('未标注 @RequirePermission 的接口直接放行', async () => {
-    guard = new PermissionsGuard(createReflector(undefined), prisma as never);
+  it('未标注装饰器的接口直接放行', async () => {
     await expect(guard.canActivate(createContext({ sub: '9' }))).resolves.toBe(
       true,
     );
@@ -39,57 +49,55 @@ describe('PermissionsGuard', () => {
   });
 
   it('用户 ID=1 豁免全部权限', async () => {
-    guard = new PermissionsGuard(
-      createReflector(['system:user:delete']),
-      prisma as never,
-    );
+    guard = buildGuard(prisma, {
+      [PERMISSION]: ['system:user:delete'],
+    });
     prisma.user.findFirst.mockResolvedValue({ id: 1, roles: '' });
 
-    await expect(guard.canActivate(createContext({ sub: '1' }))).resolves.toBe(
-      true,
-    );
+    await expect(
+      guard.canActivate(createContext({ sub: '1' })),
+    ).resolves.toBe(true);
     expect(prisma.role.findMany).not.toHaveBeenCalled();
   });
 
   it('admin 角色豁免全部权限', async () => {
-    guard = new PermissionsGuard(
-      createReflector(['system:user:delete']),
-      prisma as never,
-    );
+    guard = buildGuard(prisma, {
+      [PERMISSION]: ['system:user:delete'],
+    });
     prisma.user.findFirst.mockResolvedValue({ id: 2, roles: '3' });
-    prisma.role.findMany.mockResolvedValue([{ role: 'admin', authButton: '' }]);
+    prisma.role.findMany.mockResolvedValue([
+      { role: 'admin', authButton: '', useMenus: '' },
+    ]);
 
-    await expect(guard.canActivate(createContext({ sub: '2' }))).resolves.toBe(
-      true,
-    );
+    await expect(
+      guard.canActivate(createContext({ sub: '2' })),
+    ).resolves.toBe(true);
   });
 
-  it('角色拥有所需权限时放行', async () => {
-    guard = new PermissionsGuard(
-      createReflector(['system:user:delete']),
-      prisma as never,
-    );
+  it('角色拥有所需按钮权限时放行', async () => {
+    guard = buildGuard(prisma, {
+      [PERMISSION]: ['system:user:delete'],
+    });
     prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
     prisma.role.findMany.mockResolvedValue([
-      { role: 'editor', authButton: '3' },
+      { role: 'editor', authButton: '3', useMenus: '' },
     ]);
     prisma.auth.findMany.mockResolvedValue([
       { permission: 'system:user:delete' },
     ]);
 
-    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(
-      true,
-    );
+    await expect(
+      guard.canActivate(createContext({ sub: '5' })),
+    ).resolves.toBe(true);
   });
 
-  it('角色缺少权限时抛 403', async () => {
-    guard = new PermissionsGuard(
-      createReflector(['system:user:delete']),
-      prisma as never,
-    );
+  it('角色缺少按钮权限时抛 403', async () => {
+    guard = buildGuard(prisma, {
+      [PERMISSION]: ['system:user:delete'],
+    });
     prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
     prisma.role.findMany.mockResolvedValue([
-      { role: 'editor', authButton: '3' },
+      { role: 'editor', authButton: '3', useMenus: '' },
     ]);
     prisma.auth.findMany.mockResolvedValue([
       { permission: 'system:user:edit' },
@@ -100,21 +108,77 @@ describe('PermissionsGuard', () => {
     ).rejects.toThrow('没有操作权限');
   });
 
-  it('多个权限标识任一满足即放行', async () => {
-    guard = new PermissionsGuard(
-      createReflector(['system:user:delete', 'system:user:export']),
-      prisma as never,
-    );
+  it('多个按钮权限标识任一满足即放行', async () => {
+    guard = buildGuard(prisma, {
+      [PERMISSION]: ['system:user:delete', 'system:user:export'],
+    });
     prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
     prisma.role.findMany.mockResolvedValue([
-      { role: 'editor', authButton: '5' },
+      { role: 'editor', authButton: '5', useMenus: '' },
     ]);
     prisma.auth.findMany.mockResolvedValue([
       { permission: 'system:user:export' },
     ]);
 
-    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(
-      true,
-    );
+    await expect(
+      guard.canActivate(createContext({ sub: '5' })),
+    ).resolves.toBe(true);
+  });
+
+  describe('菜单可见性校验', () => {
+    it('角色的 useMenus 包含所需菜单时放行', async () => {
+      guard = buildGuard(prisma, { [MENU]: ['userManage'] });
+      prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+      prisma.role.findMany.mockResolvedValue([
+        { role: 'editor', authButton: '', useMenus: '4' },
+      ]);
+      prisma.menu.findMany.mockResolvedValue([{ name: 'userManage' }]);
+
+      await expect(
+        guard.canActivate(createContext({ sub: '5' })),
+      ).resolves.toBe(true);
+      expect(prisma.menu.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            deleteTime: null,
+            status: true,
+          }),
+        }),
+      );
+    });
+
+    it('useMenus 不含所需菜单时抛 403', async () => {
+      guard = buildGuard(prisma, { [MENU]: ['roleManage'] });
+      prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+      prisma.role.findMany.mockResolvedValue([
+        { role: 'editor', authButton: '', useMenus: '4' },
+      ]);
+      prisma.menu.findMany.mockResolvedValue([{ name: 'userManage' }]);
+
+      await expect(
+        guard.canActivate(createContext({ sub: '5' })),
+      ).rejects.toThrow('没有访问该页面的权限');
+    });
+
+    it('按钮权限与菜单可见性组合时需同时满足', async () => {
+      guard = buildGuard(prisma, {
+        [PERMISSION]: ['system:user:edit'],
+        [MENU]: ['userManage'],
+      });
+      // 按钮权限满足,菜单不满足 → 403
+      prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+      prisma.role.findMany.mockResolvedValue([
+        { role: 'editor', authButton: '3', useMenus: '' },
+      ]);
+      prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:edit' }]);
+      prisma.menu.findMany.mockResolvedValue([]);
+
+      await expect(
+        guard.canActivate(createContext({ sub: '5' })),
+      ).rejects.toThrow('没有访问该页面的权限');
+    });
   });
 });
+
+const PERMISSION = 'require_permission';
+const MENU = 'require_menu';

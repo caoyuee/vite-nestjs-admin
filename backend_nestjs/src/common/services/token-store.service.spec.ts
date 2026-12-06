@@ -48,12 +48,7 @@ describe('TokenStoreService', () => {
     });
 
     expect(redis.multi).toHaveBeenCalled();
-    expect(multi.set).toHaveBeenCalledWith(
-      'token_9',
-      'jwt-abc',
-      'EX',
-      7 * 24 * 60 * 60,
-    );
+    expect(multi.set).toHaveBeenCalledWith('token_9', 'jwt-abc', 'EX', 7 * 24 * 60 * 60);
     expect(multi.del).toHaveBeenCalledWith('token_info_9');
     expect(multi.hset).toHaveBeenCalledWith(
       'token_info_9',
@@ -93,13 +88,7 @@ describe('TokenStoreService', () => {
 
     const sessions = await service.listSessions();
 
-    expect(redis.scan).toHaveBeenCalledWith(
-      '0',
-      'MATCH',
-      'token_info_*',
-      'COUNT',
-      100,
-    );
+    expect(redis.scan).toHaveBeenCalledWith('0', 'MATCH', 'token_info_*', 'COUNT', 100);
     expect(sessions).toEqual([
       {
         userId: 9,
@@ -117,8 +106,8 @@ describe('TokenStoreService', () => {
   describe('renewSessionTtlIfNeeded', () => {
     it('剩余 TTL 低于阈值时续满两个 key', async () => {
       redis.ttl
-        .mockResolvedValueOnce(100) // token_ 剩余 100 秒 < 3 天
-        .mockResolvedValueOnce(50); // token_info_
+        .mockResolvedValueOnce(100)
+        .mockResolvedValueOnce(50);
       redis.expire.mockResolvedValue(1);
       const multi = {
         expire: jest.fn(),
@@ -129,15 +118,12 @@ describe('TokenStoreService', () => {
       await service.renewSessionTtlIfNeeded('9');
 
       expect(multi.expire).toHaveBeenCalledWith('token_9', 7 * 24 * 60 * 60);
-      expect(multi.expire).toHaveBeenCalledWith(
-        'token_info_9',
-        7 * 24 * 60 * 60,
-      );
+      expect(multi.expire).toHaveBeenCalledWith('token_info_9', 7 * 24 * 60 * 60);
       expect(multi.exec).toHaveBeenCalled();
     });
 
     it('剩余 TTL 高于阈值时不续期', async () => {
-      redis.ttl.mockResolvedValue(6 * 24 * 60 * 60); // 6 天 > 3 天
+      redis.ttl.mockResolvedValue(6 * 24 * 60 * 60);
 
       await service.renewSessionTtlIfNeeded('9');
 
@@ -177,6 +163,70 @@ describe('TokenStoreService', () => {
     it('clearFail 删除计数', async () => {
       await service.clearFail('tom');
       expect(redis.del).toHaveBeenCalledWith('login_fail_tom');
+    });
+  });
+
+  describe('权限与数据范围缓存', () => {
+    it('getPermissionCache 命中返回缓存对象', async () => {
+      redis.get.mockResolvedValue(
+        JSON.stringify({ permissions: ['system:user:edit'], useMenus: ['userManage'] }),
+      );
+      await expect(service.getPermissionCache('9')).resolves.toEqual({
+        permissions: ['system:user:edit'],
+        useMenus: ['userManage'],
+      });
+    });
+
+    it('getPermissionCache 未命中返回 null', async () => {
+      redis.get.mockResolvedValue(null);
+      await expect(service.getPermissionCache('9')).resolves.toBeNull();
+    });
+
+    it('setPermissionCache 写入并设置 TTL', async () => {
+      redis.set.mockResolvedValue('OK');
+      await service.setPermissionCache('9', {
+        permissions: ['system:user:edit'],
+        useMenus: ['userManage'],
+      });
+      expect(redis.set).toHaveBeenCalledWith(
+        'perm_cache_9',
+        expect.stringContaining('system:user:edit'),
+        'EX',
+        300,
+      );
+    });
+
+    it('getDataScopeCache 命中返回数据范围结果', async () => {
+      redis.get.mockResolvedValue(JSON.stringify({ kind: 'all' }));
+      await expect(service.getDataScopeCache('9')).resolves.toEqual({ kind: 'all' });
+    });
+
+    it('setDataScopeCache 写入并设置 TTL', async () => {
+      redis.set.mockResolvedValue('OK');
+      await service.setDataScopeCache('9', { kind: 'all' });
+      expect(redis.set).toHaveBeenCalledWith(
+        'scope_cache_9',
+        expect.stringContaining('all'),
+        'EX',
+        300,
+      );
+    });
+
+    it('invalidateUserCache 删除权限与数据范围缓存', async () => {
+      redis.del.mockResolvedValue(2);
+      await service.invalidateUserCache('9');
+      expect(redis.del).toHaveBeenCalledWith('perm_cache_9', 'scope_cache_9');
+    });
+
+    it('invalidateAllCaches 遍历删除全部权限缓存 key', async () => {
+      redis.scan
+        .mockResolvedValueOnce(['0', ['perm_cache_1', 'scope_cache_1']])
+        .mockResolvedValueOnce(['0', []]);
+      redis.del.mockResolvedValue(2);
+
+      await service.invalidateAllCaches();
+
+      expect(redis.del).toHaveBeenCalledWith('perm_cache_1', 'scope_cache_1');
     });
   });
 });
