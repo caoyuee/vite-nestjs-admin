@@ -12,7 +12,9 @@ export function wrapperEnv(envConf: Recordable): ViteEnv {
     if (envName === "VITE_PROXY") {
       try {
         realName = JSON.parse(realName);
-      } catch (error) { }
+      } catch {
+        // JSON 解析失败按原值使用
+      }
     }
     ret[envName] = realName;
   }

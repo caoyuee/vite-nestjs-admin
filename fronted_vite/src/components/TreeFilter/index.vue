@@ -112,8 +112,6 @@ const getNestedData = (data: unknown, path: string): unknown => {
 onBeforeMount(async () => {
   setSelected();
   if (props.requestApi) {
-    console.log(props.params, '=========');
-
     const { data } = await props.requestApi!((props.params ?? {}) as never);
     const resolvedData = getNestedData(data, props.dataPath);
     treeData.value = Array.isArray(resolvedData) ? (resolvedData as TreeNodeData[]) : [];
@@ -164,7 +162,7 @@ const toggleTreeNodes = (isExpand: boolean) => {
   const nodes = treeRef.value?.store.nodesMap;
   if (!nodes) return;
   for (const node in nodes) {
-    if (nodes.hasOwnProperty(node)) {
+    if (Object.prototype.hasOwnProperty.call(nodes, node)) {
       nodes[node]!.expanded = isExpand;
     }
   }

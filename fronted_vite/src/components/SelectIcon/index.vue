@@ -46,7 +46,7 @@ import type { Component } from 'vue';
 type IconComponent = Component & { name?: string };
 
 interface SelectIconProps {
-  iconValue: string;
+  iconValue?: string;
   title?: string;
   clearable?: boolean;
   placeholder?: string;
