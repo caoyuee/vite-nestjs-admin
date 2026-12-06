@@ -11,6 +11,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import Redis from 'ioredis';
 import { REDIS_CLIENT } from '../../config/redis.config';
+import type { DataScopeResult } from '../constants/data-scope.constants';
 
 /** 会话 TTL(秒):与 JWT 有效期一致 */
 export const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -179,7 +180,7 @@ export class TokenStoreService {
     const raw = await this.redis.get(`scope_cache_${userId}`);
     if (!raw) return null;
     try {
-      return JSON.parse(raw);
+      return JSON.parse(raw) as DataScopeResult;
     } catch {
       return null;
     }
