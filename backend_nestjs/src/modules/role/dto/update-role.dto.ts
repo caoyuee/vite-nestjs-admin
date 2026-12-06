@@ -14,7 +14,15 @@ import {
   Min,
   Max,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+
+// CSV 字符串与数组双兼容:旧列表数据(字符串)和表单提交(数组)都能通过校验
+const csvToArray = ({ value }: { value: unknown }) =>
+  typeof value === 'string'
+    ? value.split(',').map((item) => item.trim()).filter((item) => item !== '')
+    : value;
+
+
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
@@ -71,6 +79,7 @@ export class UpdateRoleDto {
    */
   @ApiPropertyOptional({ description: '菜单权限ID列表', type: [String] })
   @IsOptional()
+  @Transform(csvToArray)
   @IsArray()
   useMenus?: (string | number)[];
 
@@ -79,6 +88,7 @@ export class UpdateRoleDto {
    */
   @ApiPropertyOptional({ description: '按钮权限ID列表', type: [String] })
   @IsOptional()
+  @Transform(csvToArray)
   @IsArray()
   authButton?: string[];
 
@@ -87,6 +97,7 @@ export class UpdateRoleDto {
    */
   @ApiPropertyOptional({ description: '表格权限ID列表', type: [String] })
   @IsOptional()
+  @Transform(csvToArray)
   @IsArray()
   useProTable?: string[];
 

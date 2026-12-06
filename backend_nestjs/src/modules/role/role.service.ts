@@ -170,8 +170,14 @@ export class RoleService {
       code: 200,
       message: 'success',
       data: {
-        // customDept CSV 对外还原为数字数组(遵循 simple-array 对外返回数组的约定)
-        list: list.map((r) => ({ ...r, customDept: parseCsvArray(r.customDept).map(Number) })),
+        // simple-array CSV 列对外统一还原为数组(编辑表单依赖数组提交)
+        list: list.map((r) => ({
+          ...r,
+          useMenus: parseCsvArray(r.useMenus),
+          useProTable: parseCsvArray(r.useProTable),
+          authButton: parseCsvArray(r.authButton),
+          customDept: parseCsvArray(r.customDept).map(Number),
+        })),
         total,
         pageNum,
         pageSize,

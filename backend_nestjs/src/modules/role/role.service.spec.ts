@@ -122,6 +122,26 @@ describe('RoleService 数据范围字段', () => {
     ]);
   });
 
+  it('列表返回的 useMenus/useProTable/authButton 为数组(编辑表单依赖)', async () => {
+    prisma.role.findMany.mockResolvedValue([
+      {
+        id: 1,
+        useMenus: '1,2,3',
+        useProTable: '',
+        authButton: '5,7',
+        dataScope: 1,
+        customDept: '',
+      },
+    ]);
+    prisma.role.count.mockResolvedValue(1);
+    const result = await service.getRoleList({ pageNum: 1, pageSize: 10 });
+
+    const row = result.data.list[0];
+    expect(row.useMenus).toEqual(['1', '2', '3']);
+    expect(row.useProTable).toEqual([]);
+    expect(row.authButton).toEqual(['5', '7']);
+  });
+
   it('编辑不存在的角色仍抛 NotFoundException', async () => {
     prisma.role.findFirst.mockResolvedValue(null);
     await expect(service.updateRole('99', { name: 'x' })).rejects.toThrow(NotFoundException);
