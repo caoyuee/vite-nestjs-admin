@@ -23,7 +23,17 @@ describe('TaskService', () => {
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new TaskService(prisma as unknown as PrismaService);
+    service = new TaskService(
+      prisma as unknown as PrismaService,
+      {
+        addCronJob: jest.fn(),
+        deleteCronJob: jest.fn(),
+      } as never,
+      {
+        registerJobFromRecord: jest.fn(),
+        unregisterJob: jest.fn(),
+      } as never,
+    );
   });
 
   it('returns paginated tasks filtered by status', async () => {
@@ -113,26 +123,5 @@ describe('TaskService', () => {
     );
   });
 
-  it('records a task log', async () => {
-    prisma.cronLog.create.mockResolvedValue({ id: 1 });
 
-    await service.recordLog({
-      taskKey: 'clean_operation_log',
-      taskName: '清理操作日志',
-      startTime: new Date(),
-      endTime: new Date(),
-      duration: 100,
-      status: 1,
-      message: 'ok',
-    });
-
-    expect(prisma.cronLog.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          taskKey: 'clean_operation_log',
-          status: 1,
-        }),
-      }),
-    );
-  });
 });

@@ -1,267 +1,194 @@
 /**
  * @file task-cleaner.service.ts
- * @description 定时清理服务 - 内置清理类定时任务
+ * @description 定时清理服务 - 任务动作的具体执行实现
  *
- * 【启停机制】
- * 每个任务执行前读取 cron_task.status：
- * - 启用（status=1）:执行清理并写执行日志
- * - 停用（status=0）:跳过执行，仅记录"任务已停用"日志
+ * 【职责边界】
+ * - 本服务只实现动作分发与清理逻辑（由 TaskSchedulerService 的 cron 回调调用）
+ * - 调度注册/启停由 TaskSchedulerService 管理；任务数据 CRUD 由 TaskService 管理
  *
- * 【保留期】
- * - 操作日志/登录日志：保留 30 天
- * - 临时文件：resource/upload 下超过 7 天的文件
+ * 【动作类型】
+ * - clean_operation_log:清理过期操作日志(config.retainDays,默认 30)
+ * - clean_login_log:清理过期登录日志(config.retainDays,默认 30)
+ * - clean_temp_file:扫描上传目录过期文件(config.retainDays,默认 7,仅统计不删除)
+ * - clean_task_log:清理任务执行日志(config.keepCount,默认 1000)
  */
 
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as path from 'path';
 import { PrismaService } from '../../common/services/prisma.service';
-import { TaskService } from './task.service';
 
-/** 操作日志/登录日志保留天数 */
-const LOG_RETENTION_DAYS = 30;
-/** 临时文件保留天数 */
-const TEMP_FILE_RETENTION_DAYS = 7;
-/** 执行日志保留条数 */
-const LOG_KEEP_COUNT = 1000;
-/** 上传文件根目录 */
+/** 临时文件上传根目录 */
 const UPLOAD_ROOT = path.join(process.cwd(), 'resource', 'upload');
 
-/**
- * 内置任务定义
- *
- * cron 值与 @Cron 装饰器中的 CronExpression 保持一致：
- * EVERY_DAY_AT_2AM='0 02 * * *'、EVERY_DAY_AT_3AM='0 03 * * *'、EVERY_DAY_AT_4AM='0 04 * * *'
- */
-const BUILTIN_TASKS = [
-  {
-    taskKey: 'clean_operation_log',
-    taskName: '清理过期操作日志',
-    cron: '0 02 * * *',
-    description: '每天 2 点清理 30 天前的操作日志',
-  },
-  {
-    taskKey: 'clean_login_log',
-    taskName: '清理过期登录日志',
-    cron: '0 03 * * *',
-    description: '每天 3 点清理 30 天前的登录日志',
-  },
-  {
-    taskKey: 'clean_temp_file',
-    taskName: '清理过期临时文件',
-    cron: '0 04 * * *',
-    description: '每天 4 点扫描 7 天前的上传临时文件',
-  },
-  {
-    taskKey: 'clean_task_log',
-    taskName: '清理任务执行日志',
-    cron: '0 05 * * *',
-    description: '每天 5 点清理执行日志，仅保留最近 1000 条',
-  },
-];
+/** 任务动作参数(从 cron_task.config 解析) */
+export interface TaskActionConfig {
+  retainDays?: number;
+  keepCount?: number;
+}
 
-/**
- * 定时清理服务
- */
+/** 任务动作上下文(供状态检查与日志记录) */
+export interface TaskActionContext {
+  taskKey: string;
+  taskName: string;
+}
+
 @Injectable()
-export class TaskCleanerService implements OnModuleInit {
+export class TaskCleanerService {
   private readonly logger = new Logger(TaskCleanerService.name);
 
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly taskService: TaskService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * 应用启动时初始化内置任务种子数据
+   * 执行任务动作:检查启停状态 → 分发动作 → 记录执行日志
    */
-  async onModuleInit() {
-    for (const task of BUILTIN_TASKS) {
-      await this.prisma.cronTask.upsert({
-        where: { taskKey: task.taskKey },
-        update: {},
-        create: {
-          taskKey: task.taskKey,
-          taskName: task.taskName,
-          cron: task.cron,
-          status: 1,
-          description: task.description,
-        },
-      });
-    }
-    this.logger.log(`已初始化 ${BUILTIN_TASKS.length} 个内置定时任务`);
-  }
-
-  /**
-   * 清理过期操作日志（每天 2 点）
-   */
-  @Cron(CronExpression.EVERY_DAY_AT_2AM, { name: 'clean_operation_log' })
-  async cleanOperationLog() {
-    const taskKey = 'clean_operation_log';
+  async executeTaskAction(
+    task: { taskKey: string; taskName: string; actionType: string },
+    config: TaskActionConfig | null,
+  ): Promise<void> {
     const startTime = new Date();
-    await this.runCleanTask(
-      taskKey,
-      '清理过期操作日志',
-      startTime,
-      async () => {
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - LOG_RETENTION_DAYS);
-        const result = await this.prisma.operationLog.deleteMany({
-          where: { createTime: { lt: cutoff } },
-        });
-        return `已清理 ${result.count} 条过期操作日志`;
-      },
-    );
-  }
-
-  /**
-   * 清理过期登录日志（每天 3 点）
-   */
-  @Cron(CronExpression.EVERY_DAY_AT_3AM, { name: 'clean_login_log' })
-  async cleanLoginLog() {
-    const taskKey = 'clean_login_log';
-    const startTime = new Date();
-    await this.runCleanTask(
-      taskKey,
-      '清理过期登录日志',
-      startTime,
-      async () => {
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - LOG_RETENTION_DAYS);
-        const result = await this.prisma.loginLog.deleteMany({
-          where: { createTime: { lt: cutoff } },
-        });
-        return `已清理 ${result.count} 条过期登录日志`;
-      },
-    );
-  }
-
-  /**
-   * 扫描上传目录中超过保留期的文件（每天 4 点）
-   *
-   * 注意：resource/upload 为永久上传存储（头像、公告图片等），
-   * 且本模块无孤儿文件判定机制，因此仅统计不删除，避免误删在用数据。
-   */
-  @Cron(CronExpression.EVERY_DAY_AT_4AM, { name: 'clean_temp_file' })
-  async cleanTempFile() {
-    const taskKey = 'clean_temp_file';
-    const startTime = new Date();
-    await this.runCleanTask(taskKey, '清理过期临时文件', startTime, () => {
-      const cutoff =
-        Date.now() - TEMP_FILE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
-      if (!fs.existsSync(UPLOAD_ROOT)) {
-        return '上传目录不存在，跳过';
-      }
-      let expired = 0;
-      const walk = (dir: string) => {
-        const entries = fs.readdirSync(dir, { withFileTypes: true });
-        for (const entry of entries) {
-          const full = path.join(dir, entry.name);
-          if (entry.isDirectory()) {
-            walk(full);
-          } else {
-            const stat = fs.statSync(full);
-            if (stat.mtimeMs < cutoff) {
-              expired++;
-            }
-          }
-        }
-      };
-      walk(UPLOAD_ROOT);
-      return `扫描完成：上传目录中 ${expired} 个文件超过 ${TEMP_FILE_RETENTION_DAYS} 天（未删除，需人工确认孤儿）`;
+    const dbTask = await this.prisma.cronTask.findFirst({
+      where: { taskKey: task.taskKey, deleteTime: null },
     });
-  }
-
-  /**
-   * 清理过期任务执行日志（每天 5 点）
-   *
-   * 保留最近 LOG_KEEP_COUNT 条执行日志，删除更早的记录，避免日志无限增长。
-   */
-  @Cron(CronExpression.EVERY_DAY_AT_5AM, { name: 'clean_task_log' })
-  async cleanTaskLog() {
-    const taskKey = 'clean_task_log';
-    const startTime = new Date();
-    await this.runCleanTask(
-      taskKey,
-      '清理任务执行日志',
-      startTime,
-      async () => {
-        // 查询第 LOG_KEEP_COUNT 条之后的记录并删除
-        const keepIds = await this.prisma.cronLog.findMany({
-          orderBy: { createTime: 'desc' },
-          take: LOG_KEEP_COUNT,
-          select: { id: true },
-        });
-        const keepIdSet = new Set(keepIds.map((item) => item.id));
-        const allIds = await this.prisma.cronLog.findMany({
-          select: { id: true },
-        });
-        const deleteIds = allIds
-          .filter((item) => !keepIdSet.has(item.id))
-          .map((item) => item.id);
-        if (deleteIds.length === 0) {
-          return `执行日志无需清理（${LOG_KEEP_COUNT} 条以内）`;
-        }
-        const result = await this.prisma.cronLog.deleteMany({
-          where: { id: { in: deleteIds } },
-        });
-        return `已清理 ${result.count} 条过期执行日志`;
-      },
-    );
-  }
-
-  /**
-   * 通用清理执行器：检查任务状态、执行、写日志
-   */
-  private async runCleanTask(
-    taskKey: string,
-    taskName: string,
-    startTime: Date,
-    action: () => string | Promise<string>,
-  ) {
-    const task = await this.taskService.findByKey(taskKey);
     const endTime = new Date();
     const duration = endTime.getTime() - startTime.getTime();
 
-    // 任务未注册或已停用：跳过执行
-    if (!task || task.status !== 1) {
-      await this.taskService.recordLog({
-        taskKey,
-        taskName,
+    // 任务未注册或已停用:跳过执行
+    if (!dbTask || dbTask.status !== 1) {
+      await this.recordLog(
+        task,
         startTime,
-        endTime,
         duration,
-        status: 0,
-        message: task ? '任务已停用，跳过执行' : '任务未注册，跳过执行',
-      });
-      this.logger.warn(`[${taskName}] 已停用或未注册，跳过`);
+        0,
+        dbTask ? '任务已停用，跳过执行' : '任务未注册，跳过执行',
+      );
+      this.logger.warn(`[${task.taskName}] 已停用或未注册，跳过`);
       return;
     }
 
     try {
-      const message = await action();
-      await this.taskService.recordLog({
-        taskKey,
-        taskName,
-        startTime,
-        endTime: new Date(),
-        duration: new Date().getTime() - startTime.getTime(),
-        status: 1,
-        message,
-      });
-      this.logger.log(`[${taskName}] ${message}`);
+      const message = await this.dispatch(task.actionType, config);
+      await this.recordLog(task, startTime, new Date().getTime() - startTime.getTime(), 1, message);
+      this.logger.log(`[${task.taskName}] ${message}`);
     } catch (err) {
-      await this.taskService.recordLog({
-        taskKey,
-        taskName,
+      await this.recordLog(
+        task,
         startTime,
-        endTime: new Date(),
-        duration: new Date().getTime() - startTime.getTime(),
-        status: 0,
-        message: err instanceof Error ? err.message : '执行失败',
-      });
-      this.logger.error(`[${taskName}] 执行失败: ${String(err)}`);
+        new Date().getTime() - startTime.getTime(),
+        0,
+        err instanceof Error ? err.message : '执行失败',
+      );
+      this.logger.error(`[${task.taskName}] 执行失败: ${String(err)}`);
     }
+  }
+
+  /** 记录执行日志 */
+  private async recordLog(
+    task: { taskKey: string; taskName: string },
+    startTime: Date,
+    duration: number,
+    status: number,
+    message: string,
+  ): Promise<void> {
+    try {
+      await this.prisma.cronLog.create({
+        data: {
+          taskKey: task.taskKey,
+          taskName: task.taskName,
+          startTime,
+          endTime: new Date(),
+          duration,
+          status,
+          message,
+        },
+      });
+    } catch (err) {
+      this.logger.error('[定时任务] 写入执行日志失败:', err);
+    }
+  }
+
+  /** 动作分发 */
+  private async dispatch(
+    actionType: string,
+    config: TaskActionConfig | null,
+  ): Promise<string> {
+    switch (actionType) {
+      case 'clean_operation_log':
+        return this.cleanOperationLogData(config?.retainDays ?? 30);
+      case 'clean_login_log':
+        return this.cleanLoginLogData(config?.retainDays ?? 30);
+      case 'clean_temp_file':
+        return this.cleanTempFileData(config?.retainDays ?? 7);
+      case 'clean_task_log':
+        return this.cleanTaskLogData(config?.keepCount ?? 1000);
+      default:
+        throw new Error(`未知任务动作类型: ${actionType}`);
+    }
+  }
+
+  /** 清理过期操作日志 */
+  private async cleanOperationLogData(retainDays: number): Promise<string> {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - retainDays);
+    const result = await this.prisma.operationLog.deleteMany({
+      where: { createTime: { lt: cutoff } },
+    });
+    return `已清理 ${result.count} 条过期操作日志`;
+  }
+
+  /** 清理过期登录日志 */
+  private async cleanLoginLogData(retainDays: number): Promise<string> {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - retainDays);
+    const result = await this.prisma.loginLog.deleteMany({
+      where: { createTime: { lt: cutoff } },
+    });
+    return `已清理 ${result.count} 条过期登录日志`;
+  }
+
+  /** 扫描上传目录过期文件(仅统计不删除,避免误删在用数据) */
+  private cleanTempFileData(retainDays: number): string {
+    const cutoff = Date.now() - retainDays * 24 * 60 * 60 * 1000;
+    if (!fs.existsSync(UPLOAD_ROOT)) {
+      return '上传目录不存在，跳过';
+    }
+    let expired = 0;
+    const walk = (dir: string) => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else {
+          const stat = fs.statSync(full);
+          if (stat.mtimeMs < cutoff) {
+            expired++;
+          }
+        }
+      }
+    };
+    walk(UPLOAD_ROOT);
+    return `扫描完成：上传目录中 ${expired} 个文件超过 ${retainDays} 天（未删除，需人工确认孤儿）`;
+  }
+
+  /** 清理任务执行日志(保留最近 keepCount 条) */
+  private async cleanTaskLogData(keepCount: number): Promise<string> {
+    const keepIds = await this.prisma.cronLog.findMany({
+      orderBy: { createTime: 'desc' },
+      take: keepCount,
+      select: { id: true },
+    });
+    const keepIdSet = new Set(keepIds.map((item) => item.id));
+    const allIds = await this.prisma.cronLog.findMany({ select: { id: true } });
+    const deleteIds = allIds
+      .filter((item) => !keepIdSet.has(item.id))
+      .map((item) => item.id);
+    if (deleteIds.length === 0) {
+      return `执行日志无需清理（${keepCount} 条以内）`;
+    }
+    const result = await this.prisma.cronLog.deleteMany({
+      where: { id: { in: deleteIds } },
+    });
+    return `已清理 ${result.count} 条过期执行日志`;
   }
 }

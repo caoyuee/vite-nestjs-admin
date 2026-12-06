@@ -67,7 +67,33 @@ describe('API e2e (核心场景固化)', () => {
       (p: { permission: string }) => p.permission === 'system:user:edit',
     );
 
-    // 创建受限角色:数据范围仅本人,仅用户编辑权限
+    // 查询用户管理菜单 ID(菜单列表为树形,递归查找;菜单可见性校验依赖 useMenus)
+    const menuRes = await server
+      .get('/api/system/menus?pageSize=200')
+      .set('Authorization', `Bearer ${adminToken}`);
+    interface MenuNode {
+      id: number | string;
+      name: string;
+      children?: MenuNode[];
+    }
+    const findMenuByName = (
+      nodes: MenuNode[],
+      target: string,
+    ): MenuNode | undefined => {
+      for (const n of nodes) {
+        if (n.name === target) return n;
+        const found = n.children ? findMenuByName(n.children, target) : undefined;
+        if (found) return found;
+      }
+      return undefined;
+    };
+    const userManageMenu = findMenuByName(
+      menuRes.body.data.list as MenuNode[],
+      'userManage',
+    );
+    const userManageMenuId = userManageMenu?.id;
+
+    // 创建受限角色:数据范围仅本人,仅用户编辑权限,可见菜单=用户管理
     await server
       .post('/api/system/roles')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -76,7 +102,7 @@ describe('API e2e (核心场景固化)', () => {
         name: 'E2E受限角色',
         description: 'e2e 专用',
         status: true,
-        useMenus: [],
+        useMenus: userManageMenuId ? [Number(userManageMenuId)] : [],
         useProTable: [],
         authButton: [Number(editAuth.id)],
         dataScope: 5,
