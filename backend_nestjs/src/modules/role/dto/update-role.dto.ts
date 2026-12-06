@@ -16,7 +16,6 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 /**
@@ -113,7 +112,10 @@ export class UpdateRoleDto {
   /**
    * 自定义部门 ID 列表(dataScope=2 时必填)
    */
-  @ApiPropertyOptional({ description: '自定义部门ID列表(dataScope=2时必填)', type: [Number] })
+  @ApiPropertyOptional({
+    description: '自定义部门ID列表(dataScope=2时必填)',
+    type: [Number],
+  })
   @IsOptional()
   @IsArray()
   @Type(() => Number)

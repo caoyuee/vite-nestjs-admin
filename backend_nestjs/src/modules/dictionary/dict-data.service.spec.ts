@@ -49,7 +49,9 @@ describe('DictDataService', () => {
   it('throws NotFoundException when data does not exist', async () => {
     prisma.dictData.findFirst.mockResolvedValue(null);
 
-    await expect(service.getDictDataDetail(99)).rejects.toThrow(NotFoundException);
+    await expect(service.getDictDataDetail(99)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('creates a dict data item', async () => {
@@ -100,9 +102,9 @@ describe('DictDataService', () => {
   it('throws NotFoundException when updating a missing item', async () => {
     prisma.dictData.findFirst.mockResolvedValueOnce(null);
 
-    await expect(
-      service.updateDictData(99, { label: 'x' }),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.updateDictData(99, { label: 'x' })).rejects.toThrow(
+      NotFoundException,
+    );
     expect(prisma.dictData.updateMany).not.toHaveBeenCalled();
   });
 
@@ -110,9 +112,9 @@ describe('DictDataService', () => {
     prisma.dictData.findFirst.mockResolvedValueOnce({ id: 1, label: '男' });
     prisma.dictData.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(
-      service.updateDictData(1, { label: '男士' }),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.updateDictData(1, { label: '男士' })).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('soft-deletes a dict data item', async () => {
@@ -150,6 +152,8 @@ describe('DictDataService', () => {
   it('throws BadRequestException when deleting a missing item', async () => {
     prisma.dictData.findFirst.mockResolvedValue(null);
 
-    await expect(service.deleteDictData(99)).rejects.toThrow(BadRequestException);
+    await expect(service.deleteDictData(99)).rejects.toThrow(
+      BadRequestException,
+    );
   });
 });

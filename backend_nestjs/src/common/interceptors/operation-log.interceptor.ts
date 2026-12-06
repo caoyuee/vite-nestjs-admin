@@ -71,8 +71,7 @@ export class OperationLogInterceptor implements NestInterceptor {
 
     // 合并并脱敏请求参数（body + query），存为 JSON
     const params = this.buildParams(request) as
-      | Prisma.InputJsonValue
-      | undefined;
+      Prisma.InputJsonValue | undefined;
 
     return next.handle().pipe(
       tap({

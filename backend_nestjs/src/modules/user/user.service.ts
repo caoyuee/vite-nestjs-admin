@@ -484,13 +484,20 @@ export class UserService {
       { header: '岗位', key: 'postName', width: 14 },
       { header: '手机', key: 'phone', width: 15 },
       { header: '邮箱', key: 'email', width: 22 },
-      { header: '状态', key: 'status', width: 8, formatter: (r) => (r.status ? '启用' : '禁用') },
+      {
+        header: '状态',
+        key: 'status',
+        width: 8,
+        formatter: (r) => (r.status ? '启用' : '禁用'),
+      },
       {
         header: '角色',
         key: 'roleNames',
         width: 20,
         formatter: (r) =>
-          r.roles.map((id) => roleNameMap.get(Number(id)) ?? String(id)).join('、'),
+          r.roles
+            .map((id) => roleNameMap.get(Number(id)) ?? String(id))
+            .join('、'),
       },
       {
         header: '创建时间',
@@ -500,7 +507,11 @@ export class UserService {
           r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '',
       },
     ];
-    const buffer = await this.excelService.exportToBuffer(columns, enriched, '用户列表');
+    const buffer = await this.excelService.exportToBuffer(
+      columns,
+      enriched,
+      '用户列表',
+    );
     return { buffer, filename: `用户列表_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 
@@ -520,8 +531,24 @@ export class UserService {
       '角色ID(多个逗号分隔)',
     ];
     sheet.columns = headers.map((h) => ({ header: h, key: h, width: 24 }));
-    sheet.addRow({ '用户名*': 'zhangsan', '姓名*': '张三', '部门ID*': 1, '初始密码': '123456', '手机': '13800000000', '邮箱': 'zhangsan@example.com', '角色ID(多个逗号分隔)': '1,2' });
-    sheet.addRow({ '用户名*': 'lisi', '姓名*': '李四', '部门ID*': 2, '初始密码': '', '手机': '', '邮箱': '', '角色ID(多个逗号分隔)': '' });
+    sheet.addRow({
+      '用户名*': 'zhangsan',
+      '姓名*': '张三',
+      '部门ID*': 1,
+      初始密码: '123456',
+      手机: '13800000000',
+      邮箱: 'zhangsan@example.com',
+      '角色ID(多个逗号分隔)': '1,2',
+    });
+    sheet.addRow({
+      '用户名*': 'lisi',
+      '姓名*': '李四',
+      '部门ID*': 2,
+      初始密码: '',
+      手机: '',
+      邮箱: '',
+      '角色ID(多个逗号分隔)': '',
+    });
 
     const tips = workbook.addWorksheet('填写说明');
     const tipLines = [
@@ -537,7 +564,10 @@ export class UserService {
     tips.getColumn(1).width = 60;
 
     const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
-    return { buffer, filename: `用户导入模板_${dayjs().format('YYYYMMDD')}.xlsx` };
+    return {
+      buffer,
+      filename: `用户导入模板_${dayjs().format('YYYYMMDD')}.xlsx`,
+    };
   }
 
   /**
@@ -622,7 +652,10 @@ export class UserService {
     // 库内唯一性(一次 in 查询)
     if (pending.length > 0) {
       const existing = await this.prisma.user.findMany({
-        where: { username: { in: pending.map((p) => p.username) }, deleteTime: null },
+        where: {
+          username: { in: pending.map((p) => p.username) },
+          deleteTime: null,
+        },
         select: { username: true },
       });
       const existingSet = new Set(existing.map((u) => u.username));

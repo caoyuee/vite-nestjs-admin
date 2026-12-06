@@ -45,16 +45,26 @@ describe('NoticeService', () => {
     service = new NoticeService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
-      excel as unknown as ExcelService,
+      excel,
     );
   });
 
   it('导出公告列表遵循数据权限', async () => {
-    dataScope.resolveScope.mockResolvedValue({ kind: 'filter', deptIds: [1], selfOnly: false, userId: 9 });
-    dataScope.buildOwnerWhere.mockResolvedValue({ publisherId: { in: [3, 4] } });
+    dataScope.resolveScope.mockResolvedValue({
+      kind: 'filter',
+      deptIds: [1],
+      selfOnly: false,
+      userId: 9,
+    });
+    dataScope.buildOwnerWhere.mockResolvedValue({
+      publisherId: { in: [3, 4] },
+    });
     prisma.notice.findMany.mockResolvedValue([]);
 
-    const result = await service.exportNoticeList({ pageNum: 1, pageSize: 10 }, '9');
+    const result = await service.exportNoticeList(
+      { pageNum: 1, pageSize: 10 },
+      '9',
+    );
 
     expect(prisma.notice.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -71,7 +81,9 @@ describe('NoticeService', () => {
       selfOnly: false,
       userId: 9,
     });
-    dataScope.buildOwnerWhere.mockResolvedValue({ publisherId: { in: [3, 4] } });
+    dataScope.buildOwnerWhere.mockResolvedValue({
+      publisherId: { in: [3, 4] },
+    });
     prisma.notice.findMany.mockResolvedValue([]);
     prisma.notice.count.mockResolvedValue(0);
 
@@ -83,7 +95,10 @@ describe('NoticeService', () => {
     );
     expect(prisma.notice.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ deleteTime: null, publisherId: { in: [3, 4] } }),
+        where: expect.objectContaining({
+          deleteTime: null,
+          publisherId: { in: [3, 4] },
+        }),
       }),
     );
   });
@@ -157,13 +172,17 @@ describe('NoticeService', () => {
   it('rejects invalid status change', async () => {
     prisma.notice.findFirst.mockResolvedValue(null);
 
-    await expect(
-      service.updateStatus(1, 2, currentUser),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.updateStatus(1, 2, currentUser)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('writes publisher info when publishing via updateStatus', async () => {
-    prisma.notice.findFirst.mockResolvedValueOnce({ id: 1, title: '公告', status: 0 });
+    prisma.notice.findFirst.mockResolvedValueOnce({
+      id: 1,
+      title: '公告',
+      status: 0,
+    });
     prisma.user.findFirst.mockResolvedValueOnce({ id: 1, name: '张三' });
     prisma.notice.updateMany.mockResolvedValue({ count: 1 });
 

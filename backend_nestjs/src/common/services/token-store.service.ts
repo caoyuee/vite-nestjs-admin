@@ -56,7 +56,11 @@ export class TokenStoreService {
   /**
    * 登录成功后保存 token 与会话信息(覆盖旧会话,单端登录语义)
    */
-  async saveSession(userId: number | string, token: string, info: SessionInfo): Promise<void> {
+  async saveSession(
+    userId: number | string,
+    token: string,
+    info: SessionInfo,
+  ): Promise<void> {
     const multi = this.redis.multi();
     multi.set(this.tokenKey(userId), token, 'EX', TOKEN_TTL_SECONDS);
     // hset 不会清空旧字段,先删再写保证结构干净
@@ -135,7 +139,13 @@ export class TokenStoreService {
     const sessions: OnlineSession[] = [];
     let cursor = '0';
     do {
-      const [next, keys] = await this.redis.scan(cursor, 'MATCH', 'token_info_*', 'COUNT', 100);
+      const [next, keys] = await this.redis.scan(
+        cursor,
+        'MATCH',
+        'token_info_*',
+        'COUNT',
+        100,
+      );
       cursor = next;
       for (const key of keys) {
         const userId = Number(key.replace('token_info_', ''));

@@ -79,7 +79,10 @@ export class SystemRoleController {
   @SkipResponse()
   async exportRoles(@Body() query: RoleListQueryDto, @Res() res: Response) {
     const { buffer, filename } = await this.roleService.exportRoles(query);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="roles.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,

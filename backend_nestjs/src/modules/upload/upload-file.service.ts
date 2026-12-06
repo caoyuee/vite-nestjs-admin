@@ -118,12 +118,18 @@ export class UploadFileService {
     const { pageNum: _pageNum, pageSize: _pageSize, ...filters } = query;
     const where: Prisma.UploadFileWhereInput = { deleteTime: null };
     if (filters.category) where.category = filters.category;
-    if (filters.originalName) where.originalName = { contains: filters.originalName };
-    if (filters.uploaderName) where.uploaderName = { contains: filters.uploaderName };
+    if (filters.originalName)
+      where.originalName = { contains: filters.originalName };
+    if (filters.uploaderName)
+      where.uploaderName = { contains: filters.uploaderName };
     if (filters.startTime || filters.endTime) {
       where.createTime = {
-        gte: filters.startTime ? new Date(`${filters.startTime} 00:00:00`) : undefined,
-        lte: filters.endTime ? new Date(`${filters.endTime} 23:59:59`) : undefined,
+        gte: filters.startTime
+          ? new Date(`${filters.startTime} 00:00:00`)
+          : undefined,
+        lte: filters.endTime
+          ? new Date(`${filters.endTime} 23:59:59`)
+          : undefined,
       };
     }
     Object.assign(where, await this.buildFileScopeFilter(userId));
@@ -138,11 +144,26 @@ export class UploadFileService {
       { header: 'ID', key: 'id', width: 8 },
       { header: '文件名', key: 'originalName', width: 32 },
       { header: '分类', key: 'category', width: 12 },
-      { header: '大小', key: 'sizeText', width: 12, formatter: (r: (typeof rows)[number]) => this.formatSize(r.size) },
+      {
+        header: '大小',
+        key: 'sizeText',
+        width: 12,
+        formatter: (r: (typeof rows)[number]) => this.formatSize(r.size),
+      },
       { header: '上传人', key: 'uploaderName', width: 12 },
-      { header: '上传时间', key: 'createTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+      {
+        header: '上传时间',
+        key: 'createTimeText',
+        width: 20,
+        formatter: (r: (typeof rows)[number]) =>
+          r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '',
+      },
     ];
-    const buffer = await this.excelService.exportToBuffer(columns, rows, '文件记录');
+    const buffer = await this.excelService.exportToBuffer(
+      columns,
+      rows,
+      '文件记录',
+    );
     return { buffer, filename: `文件记录_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 

@@ -36,7 +36,10 @@ export class FileController {
 
   @Get()
   @ApiOperation({ summary: '获取文件列表' })
-  getFileList(@Query() query: FileListQueryDto, @CurrentUser() user: JwtPayload) {
+  getFileList(
+    @Query() query: FileListQueryDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.uploadFileService.getFileList(query, user.sub);
   }
 
@@ -49,8 +52,14 @@ export class FileController {
     @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { buffer, filename } = await this.uploadFileService.exportFileList(query, user.sub);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const { buffer, filename } = await this.uploadFileService.exportFileList(
+      query,
+      user.sub,
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="files.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,

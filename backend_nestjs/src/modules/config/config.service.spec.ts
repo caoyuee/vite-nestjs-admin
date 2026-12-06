@@ -49,14 +49,23 @@ describe('SystemConfigService', () => {
   it('throws NotFoundException when config does not exist', async () => {
     prisma.config.findFirst.mockResolvedValue(null);
 
-    await expect(service.getConfigDetail(99)).rejects.toThrow(NotFoundException);
+    await expect(service.getConfigDetail(99)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('rejects creating a config with duplicate key', async () => {
-    prisma.config.findFirst.mockResolvedValueOnce({ id: 2, configKey: 'sys_name' });
+    prisma.config.findFirst.mockResolvedValueOnce({
+      id: 2,
+      configKey: 'sys_name',
+    });
 
     await expect(
-      service.createConfig({ name: '系统名称', configKey: 'sys_name', configValue: 'x' }),
+      service.createConfig({
+        name: '系统名称',
+        configKey: 'sys_name',
+        configValue: 'x',
+      }),
     ).rejects.toThrow(BadRequestException);
     expect(prisma.config.create).not.toHaveBeenCalled();
   });
@@ -69,7 +78,11 @@ describe('SystemConfigService', () => {
     });
 
     await expect(
-      service.createConfig({ name: '系统名称', configKey: 'sys_name', configValue: 'x' }),
+      service.createConfig({
+        name: '系统名称',
+        configKey: 'sys_name',
+        configValue: 'x',
+      }),
     ).rejects.toThrow(BadRequestException);
     expect(prisma.config.create).not.toHaveBeenCalled();
   });

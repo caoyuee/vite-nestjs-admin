@@ -12,7 +12,12 @@
  * - 不通过返回 403「没有操作权限」
  */
 
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PERMISSION_KEY } from '../decorators/require-permission.decorator';
 import { PrismaService } from '../services/prisma.service';
@@ -28,10 +33,10 @@ export class PermissionsGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     // 支持方法级覆盖类级(与 @Public 的读取方式一致)
-    const required = this.reflector.getAllAndOverride<string[]>(PERMISSION_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const required = this.reflector.getAllAndOverride<string[]>(
+      PERMISSION_KEY,
+      [context.getHandler(), context.getClass()],
+    );
     if (!required || required.length === 0) {
       return true;
     }

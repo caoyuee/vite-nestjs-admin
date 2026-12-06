@@ -113,8 +113,12 @@ export class AuthService {
     }
 
     // 登录锁定:密码验证前检查失败计数(参数走系统参数表,缺省 5 次 / 10 分钟)
-    const maxFailValue = await this.systemConfigService.getValue('system.login.maxFailCount');
-    const lockMinutesValue = await this.systemConfigService.getValue('system.login.lockMinutes');
+    const maxFailValue = await this.systemConfigService.getValue(
+      'system.login.maxFailCount',
+    );
+    const lockMinutesValue = await this.systemConfigService.getValue(
+      'system.login.lockMinutes',
+    );
     const maxFailCount =
       typeof maxFailValue === 'number' && maxFailValue > 0
         ? maxFailValue
@@ -133,7 +137,9 @@ export class AuthService {
         status: false,
         message: '账号已锁定',
       });
-      throw new UnauthorizedException(`账号已锁定,请 ${lockMinutes} 分钟后再试`);
+      throw new UnauthorizedException(
+        `账号已锁定,请 ${lockMinutes} 分钟后再试`,
+      );
     }
 
     // 步骤 2：验证密码
@@ -152,7 +158,9 @@ export class AuthService {
           status: false,
           message: '密码错误次数达上限,账号已锁定',
         });
-        throw new UnauthorizedException(`密码错误次数已达上限,账号已锁定 ${lockMinutes} 分钟`);
+        throw new UnauthorizedException(
+          `密码错误次数已达上限,账号已锁定 ${lockMinutes} 分钟`,
+        );
       }
       await this.logService.recordLoginLog({
         username: loginDto.username,
@@ -162,7 +170,9 @@ export class AuthService {
         status: false,
         message: '密码错误',
       });
-      throw new UnauthorizedException(`密码错误,还可尝试 ${maxFailCount - failCount - 1} 次`);
+      throw new UnauthorizedException(
+        `密码错误,还可尝试 ${maxFailCount - failCount - 1} 次`,
+      );
     }
 
     // 步骤 3：生成 JWT token

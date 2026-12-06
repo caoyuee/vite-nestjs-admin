@@ -29,7 +29,10 @@ import { PrismaService } from '../../common/services/prisma.service';
 import { ExcelService, ExcelColumn } from '../../common/services/excel.service';
 import { Prisma } from '../../generated/prisma/client';
 import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
-import { DATA_SCOPE, DATA_SCOPE_LABELS } from '../../common/constants/data-scope.constants';
+import {
+  DATA_SCOPE,
+  DATA_SCOPE_LABELS,
+} from '../../common/constants/data-scope.constants';
 import dayjs from 'dayjs';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { RoleListQueryDto } from './dto/role-list-query.dto';
@@ -206,7 +209,12 @@ export class RoleService {
       { header: '角色标识', key: 'role', width: 16 },
       { header: '名称', key: 'name', width: 16 },
       { header: '描述', key: 'description', width: 24 },
-      { header: '状态', key: 'status', width: 8, formatter: (r) => (r.status ? '启用' : '禁用') },
+      {
+        header: '状态',
+        key: 'status',
+        width: 8,
+        formatter: (r) => (r.status ? '启用' : '禁用'),
+      },
       {
         header: '数据权限',
         key: 'dataScopeText',
@@ -223,10 +231,15 @@ export class RoleService {
         header: '创建时间',
         key: 'createTimeText',
         width: 20,
-        formatter: (r) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : ''),
+        formatter: (r) =>
+          r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '',
       },
     ];
-    const buffer = await this.excelService.exportToBuffer(columns, rows, '角色列表');
+    const buffer = await this.excelService.exportToBuffer(
+      columns,
+      rows,
+      '角色列表',
+    );
     return { buffer, filename: `角色列表_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 

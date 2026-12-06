@@ -93,7 +93,10 @@ export class DataScopeService {
       }
     }
 
-    const deptIds = await this.filterAndExpandDepts(candidateDeptIds, needTreeExpansion);
+    const deptIds = await this.filterAndExpandDepts(
+      candidateDeptIds,
+      needTreeExpansion,
+    );
     return { kind: 'filter', deptIds, selfOnly, userId: user.id };
   }
 
@@ -112,7 +115,9 @@ export class DataScopeService {
       select: { id: true, parentId: true },
     });
     const activeIds = new Set(departments.map((d) => d.id));
-    const result = new Set<number>([...candidateIds].filter((id) => activeIds.has(id)));
+    const result = new Set<number>(
+      [...candidateIds].filter((id) => activeIds.has(id)),
+    );
 
     if (expandChildren) {
       const childrenMap = new Map<number, number[]>();
@@ -140,7 +145,8 @@ export class DataScopeService {
     scope: Extract<DataScopeResult, { kind: 'filter' }>,
   ): Prisma.UserWhereInput[] {
     const or: Prisma.UserWhereInput[] = [];
-    if (scope.deptIds.length > 0) or.push({ departmentId: { in: scope.deptIds } });
+    if (scope.deptIds.length > 0)
+      or.push({ departmentId: { in: scope.deptIds } });
     if (scope.selfOnly) or.push({ id: scope.userId });
     return or;
   }
@@ -187,7 +193,9 @@ export class DataScopeService {
    * LoginLog 只存 username(无 userId),先解析范围内用户的 username 集合再过滤。
    * 已知限制:用户改名前的历史日志无法与新 username 关联,存在匹配缺口(设计已接受)。
    */
-  async buildLoginLogWhere(scope: DataScopeResult): Promise<Prisma.LoginLogWhereInput> {
+  async buildLoginLogWhere(
+    scope: DataScopeResult,
+  ): Promise<Prisma.LoginLogWhereInput> {
     if (scope.kind === 'all') return {};
     const or = this.buildVisibleUserCondition(scope);
     if (or.length === 0) return { username: { in: [MATCH_NOTHING_USERNAME] } };
@@ -196,6 +204,10 @@ export class DataScopeService {
       select: { username: true },
     });
     const usernames = users.map((u) => u.username);
-    return { username: { in: usernames.length > 0 ? usernames : [MATCH_NOTHING_USERNAME] } };
+    return {
+      username: {
+        in: usernames.length > 0 ? usernames : [MATCH_NOTHING_USERNAME],
+      },
+    };
   }
 }

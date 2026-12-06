@@ -80,7 +80,10 @@ export class SystemUsersController {
    */
   @Get()
   @ApiOperation({ summary: '获取用户列表' })
-  async getUserList(@Query() query: UserListQueryDto, @CurrentUser() user: JwtPayload) {
+  async getUserList(
+    @Query() query: UserListQueryDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.userService.getUserList(query, user.sub);
   }
 
@@ -97,8 +100,14 @@ export class SystemUsersController {
     @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { buffer, filename } = await this.userService.exportUsers(query, user.sub);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const { buffer, filename } = await this.userService.exportUsers(
+      query,
+      user.sub,
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="users.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
@@ -114,7 +123,10 @@ export class SystemUsersController {
   @SkipResponse()
   async getImportTemplate(@Res() res: Response) {
     const { buffer, filename } = await this.userService.getUserImportTemplate();
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="user-template.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,

@@ -6,22 +6,24 @@ import { MonitorService } from './monitor.service';
 
 /** ioredis multi mock 的最小形态(TokenStoreService 用) */
 const createRedis = () => ({
-  info: jest.fn().mockResolvedValue(
-    [
-      '# Server',
-      'redis_version:7.2.4',
-      '# Clients',
-      'connected_clients:5',
-      '# Memory',
-      'used_memory:1048576',
-      'used_memory_human:1.00M',
-      'used_memory_peak_human:2.00M',
-      'maxmemory_human:0',
-      '# Stats',
-      'keyspace_hits:80',
-      'keyspace_misses:20',
-    ].join('\r\n'),
-  ),
+  info: jest
+    .fn()
+    .mockResolvedValue(
+      [
+        '# Server',
+        'redis_version:7.2.4',
+        '# Clients',
+        'connected_clients:5',
+        '# Memory',
+        'used_memory:1048576',
+        'used_memory_human:1.00M',
+        'used_memory_peak_human:2.00M',
+        'maxmemory_human:0',
+        '# Stats',
+        'keyspace_hits:80',
+        'keyspace_misses:20',
+      ].join('\r\n'),
+    ),
   dbsize: jest.fn().mockResolvedValue(42),
   scan: jest.fn().mockResolvedValue(['0', []]),
   type: jest.fn().mockResolvedValue('string'),
@@ -54,7 +56,9 @@ describe('MonitorService 缓存监控', () => {
 
   it('缓存概览解析 info 与前缀计数', async () => {
     redis.scan.mockImplementation((cursor: string, _m: string, _p: string) =>
-      Promise.resolve(cursor === '0' ? ['0', ['token_1', 'token_2']] : ['0', []]),
+      Promise.resolve(
+        cursor === '0' ? ['0', ['token_1', 'token_2']] : ['0', []],
+      ),
     );
 
     const result = await service.getCacheInfo();
@@ -65,7 +69,9 @@ describe('MonitorService 缓存监控', () => {
     expect(data.dbSize).toBe(42);
     // 命中率 = 80 / (80 + 20) = 80%
     expect(data.hitRate).toBe(80);
-    const tokenStat = data.prefixes.find((p: { prefix: string }) => p.prefix === 'token_');
+    const tokenStat = data.prefixes.find(
+      (p: { prefix: string }) => p.prefix === 'token_',
+    );
     expect(tokenStat.count).toBe(2);
   });
 
@@ -77,19 +83,30 @@ describe('MonitorService 缓存监控', () => {
 
   it('key 列表返回类型/TTL/值预览并分页', async () => {
     redis.scan.mockImplementation((cursor: string, _m: string, _p: string) =>
-      Promise.resolve(cursor === '0' ? ['0', ['token_1', 'token_info_1']] : ['0', []]),
+      Promise.resolve(
+        cursor === '0' ? ['0', ['token_1', 'token_info_1']] : ['0', []],
+      ),
     );
     redis.type.mockImplementation((key: string) =>
       Promise.resolve(key.startsWith('token_info_') ? 'hash' : 'string'),
     );
 
-    const result = await service.getCacheKeys({ prefix: 'token_', pageNum: 1, pageSize: 10 });
+    const result = await service.getCacheKeys({
+      prefix: 'token_',
+      pageNum: 1,
+      pageSize: 10,
+    });
     const list = result.data.list;
 
     // token_ 前缀查询须排除 token_info_1(glob 重叠防护)
     expect(result.data.total).toBe(1);
     expect(list[0]).toEqual(
-      expect.objectContaining({ key: 'token_1', type: 'string', value: 'jwt-value', ttl: 3600 }),
+      expect.objectContaining({
+        key: 'token_1',
+        type: 'string',
+        value: 'jwt-value',
+        ttl: 3600,
+      }),
     );
   });
 
@@ -97,20 +114,28 @@ describe('MonitorService 缓存监控', () => {
     redis.scan.mockImplementation((_c: string, _m: string, pattern: string) =>
       Promise.resolve(
         // 模拟 redis glob:token_* 会同时匹配 token_info_1
-        pattern === 'token_*' ? ['0', ['token_1', 'token_info_1']] : ['0', ['token_info_1']],
+        pattern === 'token_*'
+          ? ['0', ['token_1', 'token_info_1']]
+          : ['0', ['token_info_1']],
       ),
     );
     redis.type.mockResolvedValue('string');
     redis.get.mockResolvedValue('jwt');
 
-    const result = await service.getCacheKeys({ prefix: 'token_', pageNum: 1, pageSize: 10 });
+    const result = await service.getCacheKeys({
+      prefix: 'token_',
+      pageNum: 1,
+      pageSize: 10,
+    });
 
     expect(result.data.total).toBe(1);
     expect(result.data.list[0].key).toBe('token_1');
   });
 
   it('删除 key 校验白名单', async () => {
-    await expect(service.deleteCacheKey('evil_key')).rejects.toThrow(BadRequestException);
+    await expect(service.deleteCacheKey('evil_key')).rejects.toThrow(
+      BadRequestException,
+    );
     const result = await service.deleteCacheKey('token_9');
     expect(redis.del).toHaveBeenCalledWith('token_9');
     expect(result.data.deleted).toBe(1);
@@ -141,9 +166,36 @@ describe('MonitorService', () => {
 
   it('在线用户列表按 username 过滤并倒序分页', async () => {
     tokenStore.listSessions.mockResolvedValue([
-      { userId: 1, username: 'admin', name: '管理员', ip: '1.1.1.1', browser: 'Chrome', os: 'Windows', loginTime: '2026-12-05T09:00:00.000Z', ttl: 100 },
-      { userId: 2, username: 'tom', name: '汤姆', ip: '2.2.2.2', browser: 'Firefox', os: 'macOS', loginTime: '2026-12-05T10:00:00.000Z', ttl: 200 },
-      { userId: 3, username: 'tommy', name: '汤米', ip: '3.3.3.3', browser: 'Edge', os: 'Linux', loginTime: '2026-12-05T08:00:00.000Z', ttl: 300 },
+      {
+        userId: 1,
+        username: 'admin',
+        name: '管理员',
+        ip: '1.1.1.1',
+        browser: 'Chrome',
+        os: 'Windows',
+        loginTime: '2026-12-05T09:00:00.000Z',
+        ttl: 100,
+      },
+      {
+        userId: 2,
+        username: 'tom',
+        name: '汤姆',
+        ip: '2.2.2.2',
+        browser: 'Firefox',
+        os: 'macOS',
+        loginTime: '2026-12-05T10:00:00.000Z',
+        ttl: 200,
+      },
+      {
+        userId: 3,
+        username: 'tommy',
+        name: '汤米',
+        ip: '3.3.3.3',
+        browser: 'Edge',
+        os: 'Linux',
+        loginTime: '2026-12-05T08:00:00.000Z',
+        ttl: 300,
+      },
     ]);
 
     const result = await service.getOnlineUserList({

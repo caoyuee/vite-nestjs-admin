@@ -94,18 +94,45 @@ export class NoticeService {
       take: 100000,
     });
 
-    const statusText: Record<number, string> = { 0: '草稿', 1: '已发布', 2: '已下线' };
+    const statusText: Record<number, string> = {
+      0: '草稿',
+      1: '已发布',
+      2: '已下线',
+    };
     const columns = [
       { header: 'ID', key: 'id', width: 8 },
       { header: '标题', key: 'title', width: 30 },
       { header: '类型', key: 'type', width: 10 },
-      { header: '置顶', key: 'isTopText', width: 8, formatter: (r: (typeof rows)[number]) => (r.isTop ? '是' : '否') },
-      { header: '状态', key: 'statusText', width: 10, formatter: (r: (typeof rows)[number]) => statusText[r.status] ?? String(r.status) },
+      {
+        header: '置顶',
+        key: 'isTopText',
+        width: 8,
+        formatter: (r: (typeof rows)[number]) => (r.isTop ? '是' : '否'),
+      },
+      {
+        header: '状态',
+        key: 'statusText',
+        width: 10,
+        formatter: (r: (typeof rows)[number]) =>
+          statusText[r.status] ?? String(r.status),
+      },
       { header: '发布人', key: 'publisherName', width: 12 },
-      { header: '发布时间', key: 'publishTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.publishTime ? dayjs(r.publishTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+      {
+        header: '发布时间',
+        key: 'publishTimeText',
+        width: 20,
+        formatter: (r: (typeof rows)[number]) =>
+          r.publishTime
+            ? dayjs(r.publishTime).format('YYYY-MM-DD HH:mm:ss')
+            : '',
+      },
       { header: '浏览量', key: 'viewCount', width: 10 },
     ];
-    const buffer = await this.excelService.exportToBuffer(columns, rows, '通知公告');
+    const buffer = await this.excelService.exportToBuffer(
+      columns,
+      rows,
+      '通知公告',
+    );
     return { buffer, filename: `通知公告_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 

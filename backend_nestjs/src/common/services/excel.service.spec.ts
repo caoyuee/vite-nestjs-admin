@@ -12,7 +12,11 @@ describe('ExcelService', () => {
     const buffer = await service.exportToBuffer(
       [
         { header: '用户名', key: 'username', width: 20 },
-        { header: '状态', key: 'status', formatter: (row) => (row.status ? '启用' : '禁用') },
+        {
+          header: '状态',
+          key: 'status',
+          formatter: (row) => (row.status ? '启用' : '禁用'),
+        },
       ],
       [
         { username: 'tom', status: true },

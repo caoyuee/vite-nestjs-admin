@@ -32,46 +32,72 @@ describe('PermissionsGuard', () => {
 
   it('未标注 @RequirePermission 的接口直接放行', async () => {
     guard = new PermissionsGuard(createReflector(undefined), prisma as never);
-    await expect(guard.canActivate(createContext({ sub: '9' }))).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '9' }))).resolves.toBe(
+      true,
+    );
     expect(prisma.user.findFirst).not.toHaveBeenCalled();
   });
 
   it('用户 ID=1 豁免全部权限', async () => {
-    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
+    guard = new PermissionsGuard(
+      createReflector(['system:user:delete']),
+      prisma as never,
+    );
     prisma.user.findFirst.mockResolvedValue({ id: 1, roles: '' });
 
-    await expect(
-      guard.canActivate(createContext({ sub: '1' })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '1' }))).resolves.toBe(
+      true,
+    );
     expect(prisma.role.findMany).not.toHaveBeenCalled();
   });
 
   it('admin 角色豁免全部权限', async () => {
-    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
+    guard = new PermissionsGuard(
+      createReflector(['system:user:delete']),
+      prisma as never,
+    );
     prisma.user.findFirst.mockResolvedValue({ id: 2, roles: '3' });
     prisma.role.findMany.mockResolvedValue([{ role: 'admin', authButton: '' }]);
 
-    await expect(guard.canActivate(createContext({ sub: '2' }))).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '2' }))).resolves.toBe(
+      true,
+    );
   });
 
   it('角色拥有所需权限时放行', async () => {
-    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
+    guard = new PermissionsGuard(
+      createReflector(['system:user:delete']),
+      prisma as never,
+    );
     prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
-    prisma.role.findMany.mockResolvedValue([{ role: 'editor', authButton: '3' }]);
-    prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:delete' }]);
+    prisma.role.findMany.mockResolvedValue([
+      { role: 'editor', authButton: '3' },
+    ]);
+    prisma.auth.findMany.mockResolvedValue([
+      { permission: 'system:user:delete' },
+    ]);
 
-    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(
+      true,
+    );
   });
 
   it('角色缺少权限时抛 403', async () => {
-    guard = new PermissionsGuard(createReflector(['system:user:delete']), prisma as never);
-    prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
-    prisma.role.findMany.mockResolvedValue([{ role: 'editor', authButton: '3' }]);
-    prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:edit' }]);
-
-    await expect(guard.canActivate(createContext({ sub: '5' }))).rejects.toThrow(
-      '没有操作权限',
+    guard = new PermissionsGuard(
+      createReflector(['system:user:delete']),
+      prisma as never,
     );
+    prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+    prisma.role.findMany.mockResolvedValue([
+      { role: 'editor', authButton: '3' },
+    ]);
+    prisma.auth.findMany.mockResolvedValue([
+      { permission: 'system:user:edit' },
+    ]);
+
+    await expect(
+      guard.canActivate(createContext({ sub: '5' })),
+    ).rejects.toThrow('没有操作权限');
   });
 
   it('多个权限标识任一满足即放行', async () => {
@@ -80,9 +106,15 @@ describe('PermissionsGuard', () => {
       prisma as never,
     );
     prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
-    prisma.role.findMany.mockResolvedValue([{ role: 'editor', authButton: '5' }]);
-    prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:export' }]);
+    prisma.role.findMany.mockResolvedValue([
+      { role: 'editor', authButton: '5' },
+    ]);
+    prisma.auth.findMany.mockResolvedValue([
+      { permission: 'system:user:export' },
+    ]);
 
-    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(
+      true,
+    );
   });
 });

@@ -48,7 +48,12 @@ describe('TokenStoreService', () => {
     });
 
     expect(redis.multi).toHaveBeenCalled();
-    expect(multi.set).toHaveBeenCalledWith('token_9', 'jwt-abc', 'EX', 7 * 24 * 60 * 60);
+    expect(multi.set).toHaveBeenCalledWith(
+      'token_9',
+      'jwt-abc',
+      'EX',
+      7 * 24 * 60 * 60,
+    );
     expect(multi.del).toHaveBeenCalledWith('token_info_9');
     expect(multi.hset).toHaveBeenCalledWith(
       'token_info_9',
@@ -88,7 +93,13 @@ describe('TokenStoreService', () => {
 
     const sessions = await service.listSessions();
 
-    expect(redis.scan).toHaveBeenCalledWith('0', 'MATCH', 'token_info_*', 'COUNT', 100);
+    expect(redis.scan).toHaveBeenCalledWith(
+      '0',
+      'MATCH',
+      'token_info_*',
+      'COUNT',
+      100,
+    );
     expect(sessions).toEqual([
       {
         userId: 9,
@@ -118,7 +129,10 @@ describe('TokenStoreService', () => {
       await service.renewSessionTtlIfNeeded('9');
 
       expect(multi.expire).toHaveBeenCalledWith('token_9', 7 * 24 * 60 * 60);
-      expect(multi.expire).toHaveBeenCalledWith('token_info_9', 7 * 24 * 60 * 60);
+      expect(multi.expire).toHaveBeenCalledWith(
+        'token_info_9',
+        7 * 24 * 60 * 60,
+      );
       expect(multi.exec).toHaveBeenCalled();
     });
 

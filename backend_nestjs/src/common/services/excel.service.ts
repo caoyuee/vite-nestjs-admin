@@ -31,12 +31,12 @@ function normalizeCellValue(value: ExcelJS.CellValue): string | number | null {
     if ('text' in value) return (value as { text?: string }).text ?? '';
     if (value instanceof Date) return value.toISOString();
     if ('richText' in value) {
-      return (value as { richText: { text: string }[] }).richText
-        .map((t) => t.text)
-        .join('');
+      return value.richText.map((t) => t.text).join('');
     }
     if ('result' in value) {
-      return normalizeCellValue((value as { result: ExcelJS.CellValue }).result);
+      return normalizeCellValue(
+        (value as { result: ExcelJS.CellValue }).result,
+      );
     }
     // 未识别的对象类型(如错误单元格)不参与字符串化,按空处理
     return null;

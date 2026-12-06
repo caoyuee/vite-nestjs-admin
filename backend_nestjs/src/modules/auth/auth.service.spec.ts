@@ -28,13 +28,16 @@ describe('AuthService captcha login', () => {
       clearFail: jest.fn().mockResolvedValue(undefined),
     };
     const configService = {
-      getValue: jest.fn().mockImplementation((key: string) =>
-        Promise.resolve(
-          key === 'system.login.maxFailCount' && options.maxFailCount !== undefined
-            ? options.maxFailCount
-            : null,
+      getValue: jest
+        .fn()
+        .mockImplementation((key: string) =>
+          Promise.resolve(
+            key === 'system.login.maxFailCount' &&
+              options.maxFailCount !== undefined
+              ? options.maxFailCount
+              : null,
+          ),
         ),
-      ),
     };
     const captchaService = new CaptchaService(() => 'A7K9');
     const logService = {
@@ -49,7 +52,15 @@ describe('AuthService captcha login', () => {
       configService as unknown as SystemConfigService,
     );
 
-    return { service, prisma, jwtService, tokenStore, captchaService, logService, configService };
+    return {
+      service,
+      prisma,
+      jwtService,
+      tokenStore,
+      captchaService,
+      logService,
+      configService,
+    };
   };
 
   it('rejects login before querying user when captcha is invalid', async () => {
@@ -113,7 +124,9 @@ describe('AuthService captcha login', () => {
     };
 
     it('失败计数达上限时拒绝登录(默认阈值 5)', async () => {
-      const { service, prisma, tokenStore, captchaService } = createService({ failCount: 5 });
+      const { service, prisma, tokenStore, captchaService } = createService({
+        failCount: 5,
+      });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',
@@ -132,7 +145,10 @@ describe('AuthService captcha login', () => {
     });
 
     it('失败计数达自定义上限(系统参数)时拒绝登录', async () => {
-      const { service, prisma, captchaService } = createService({ failCount: 2, maxFailCount: 2 });
+      const { service, prisma, captchaService } = createService({
+        failCount: 2,
+        maxFailCount: 2,
+      });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',
@@ -169,7 +185,9 @@ describe('AuthService captcha login', () => {
     });
 
     it('登录成功后清除失败计数', async () => {
-      const { service, prisma, tokenStore, captchaService } = createService({ failCount: 2 });
+      const { service, prisma, tokenStore, captchaService } = createService({
+        failCount: 2,
+      });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',
@@ -189,7 +207,10 @@ describe('AuthService captcha login', () => {
     });
 
     it('未达上限时正常登录', async () => {
-      const { service, prisma, captchaService } = createService({ failCount: 3, maxFailCount: 5 });
+      const { service, prisma, captchaService } = createService({
+        failCount: 3,
+        maxFailCount: 5,
+      });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',

@@ -27,17 +27,28 @@ describe('AuthPermissionService CRUD', () => {
     prisma.menu.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.createAuth({ name: '用户新增', permission: 'system:user:add', menuId: 99 }),
+      service.createAuth({
+        name: '用户新增',
+        permission: 'system:user:add',
+        menuId: 99,
+      }),
     ).rejects.toThrow('所属菜单不存在');
     expect(prisma.auth.create).not.toHaveBeenCalled();
   });
 
   it('创建按钮权限:标识重复时报 400', async () => {
-    prisma.auth.findFirst.mockResolvedValue({ id: 1, permission: 'system:user:add' });
+    prisma.auth.findFirst.mockResolvedValue({
+      id: 1,
+      permission: 'system:user:add',
+    });
     prisma.menu.findFirst.mockResolvedValue({ id: 4 });
 
     await expect(
-      service.createAuth({ name: '用户新增', permission: 'system:user:add', menuId: 4 }),
+      service.createAuth({
+        name: '用户新增',
+        permission: 'system:user:add',
+        menuId: 4,
+      }),
     ).rejects.toThrow('权限标识已存在');
     expect(prisma.auth.create).not.toHaveBeenCalled();
   });
@@ -47,7 +58,11 @@ describe('AuthPermissionService CRUD', () => {
     prisma.menu.findFirst.mockResolvedValue({ id: 4 });
     prisma.auth.create.mockResolvedValue({ id: 1 });
 
-    await service.createAuth({ name: '用户新增', permission: 'system:user:add', menuId: 4 });
+    await service.createAuth({
+      name: '用户新增',
+      permission: 'system:user:add',
+      menuId: 4,
+    });
 
     expect(prisma.auth.create).toHaveBeenCalledWith({
       data: expect.objectContaining({

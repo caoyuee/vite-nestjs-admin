@@ -28,11 +28,20 @@ describe('TaskService', () => {
 
   it('returns paginated tasks filtered by status', async () => {
     prisma.cronTask.findMany.mockResolvedValue([
-      { id: 1, taskKey: 'clean_operation_log', taskName: '清理操作日志', status: 1 },
+      {
+        id: 1,
+        taskKey: 'clean_operation_log',
+        taskName: '清理操作日志',
+        status: 1,
+      },
     ]);
     prisma.cronTask.count.mockResolvedValue(1);
 
-    const result = await service.getTaskList({ pageNum: 1, pageSize: 10, status: 1 });
+    const result = await service.getTaskList({
+      pageNum: 1,
+      pageSize: 10,
+      status: 1,
+    });
 
     expect(result.data.total).toBe(1);
     expect(prisma.cronTask.findMany).toHaveBeenCalledWith(
@@ -70,7 +79,12 @@ describe('TaskService', () => {
 
   it('returns paginated task logs filtered by taskKey', async () => {
     prisma.cronLog.findMany.mockResolvedValue([
-      { id: 1, taskKey: 'clean_operation_log', taskName: '清理操作日志', status: 1 },
+      {
+        id: 1,
+        taskKey: 'clean_operation_log',
+        taskName: '清理操作日志',
+        status: 1,
+      },
     ]);
     prisma.cronLog.count.mockResolvedValue(1);
 
@@ -114,7 +128,10 @@ describe('TaskService', () => {
 
     expect(prisma.cronLog.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ taskKey: 'clean_operation_log', status: 1 }),
+        data: expect.objectContaining({
+          taskKey: 'clean_operation_log',
+          status: 1,
+        }),
       }),
     );
   });

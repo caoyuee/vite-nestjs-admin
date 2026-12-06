@@ -50,7 +50,9 @@ describe('DictTypeService', () => {
   it('throws NotFoundException when type does not exist', async () => {
     prisma.dictType.findFirst.mockResolvedValue(null);
 
-    await expect(service.getDictTypeDetail(99)).rejects.toThrow(NotFoundException);
+    await expect(service.getDictTypeDetail(99)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('rejects creating a type with duplicate dictType', async () => {
@@ -81,7 +83,10 @@ describe('DictTypeService', () => {
     prisma.dictType.findFirst.mockResolvedValueOnce(null);
     prisma.dictType.create.mockResolvedValue({ id: 1 });
 
-    await service.createDictType({ name: '用户性别', dictType: 'sys_user_sex' });
+    await service.createDictType({
+      name: '用户性别',
+      dictType: 'sys_user_sex',
+    });
 
     expect(prisma.dictType.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -109,9 +114,14 @@ describe('DictTypeService', () => {
       name: '用户性别',
       dictType: 'sys_user_sex',
     });
-    prisma.dictData.findFirst.mockResolvedValueOnce({ id: 1, dictType: 'sys_user_sex' });
+    prisma.dictData.findFirst.mockResolvedValueOnce({
+      id: 1,
+      dictType: 'sys_user_sex',
+    });
 
-    await expect(service.deleteDictType(1)).rejects.toThrow(BadRequestException);
+    await expect(service.deleteDictType(1)).rejects.toThrow(
+      BadRequestException,
+    );
     expect(prisma.dictType.updateMany).not.toHaveBeenCalled();
   });
 

@@ -89,7 +89,10 @@ export class SystemLogController {
    */
   @Get('login')
   @ApiOperation({ summary: '分页查询登录日志' })
-  async getLoginLogs(@Query() query: LoginLogQueryDto, @CurrentUser() user: JwtPayload) {
+  async getLoginLogs(
+    @Query() query: LoginLogQueryDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     const result = await this.logService.getLoginLogs(query, user.sub);
     return {
       code: 200,
@@ -111,8 +114,14 @@ export class SystemLogController {
     @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { buffer, filename } = await this.logService.exportLoginLogs(query, user.sub);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const { buffer, filename } = await this.logService.exportLoginLogs(
+      query,
+      user.sub,
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="login-logs.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,
@@ -141,7 +150,10 @@ export class SystemLogController {
    */
   @Get('operation')
   @ApiOperation({ summary: '分页查询操作日志' })
-  async getOperationLogs(@Query() query: OperationLogQueryDto, @CurrentUser() user: JwtPayload) {
+  async getOperationLogs(
+    @Query() query: OperationLogQueryDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     const result = await this.logService.getOperationLogs(query, user.sub);
     return {
       code: 200,
@@ -163,8 +175,14 @@ export class SystemLogController {
     @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { buffer, filename } = await this.logService.exportOperationLogs(query, user.sub);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const { buffer, filename } = await this.logService.exportOperationLogs(
+      query,
+      user.sub,
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="operation-logs.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,

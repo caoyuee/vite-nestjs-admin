@@ -71,7 +71,10 @@ export class NoticeController {
    */
   @Get()
   @ApiOperation({ summary: '获取公告列表' })
-  getNoticeList(@Query() query: NoticeListQueryDto, @CurrentUser() user: JwtPayload) {
+  getNoticeList(
+    @Query() query: NoticeListQueryDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.noticeService.getNoticeList(query, user.sub);
   }
 
@@ -88,8 +91,14 @@ export class NoticeController {
     @CurrentUser() user: JwtPayload,
     @Res() res: Response,
   ) {
-    const { buffer, filename } = await this.noticeService.exportNoticeList(query, user.sub);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const { buffer, filename } = await this.noticeService.exportNoticeList(
+      query,
+      user.sub,
+    );
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="notices.xlsx"; filename*=UTF-8''${encodeURIComponent(filename)}`,

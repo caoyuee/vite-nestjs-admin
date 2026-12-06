@@ -113,10 +113,7 @@ export class PostService {
       throw new NotFoundException('岗位不存在');
     }
 
-    if (
-      updatePostDto.code !== undefined &&
-      updatePostDto.code !== post.code
-    ) {
+    if (updatePostDto.code !== undefined && updatePostDto.code !== post.code) {
       await this.assertCodeAvailable(updatePostDto.code, id);
     }
 

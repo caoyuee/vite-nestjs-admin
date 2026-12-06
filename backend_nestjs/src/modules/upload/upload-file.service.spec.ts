@@ -40,7 +40,7 @@ describe('UploadFileService', () => {
     service = new UploadFileService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
-      excel as unknown as ExcelService,
+      excel,
     );
   });
 
@@ -132,7 +132,6 @@ describe('UploadFileService', () => {
     );
   });
 
-
   it('文件列表按数据范围过滤 uploaderId', async () => {
     dataScope.resolveScope.mockResolvedValue({
       kind: 'filter',
@@ -152,17 +151,28 @@ describe('UploadFileService', () => {
     );
     expect(prisma.uploadFile.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ deleteTime: null, uploaderId: { in: [9] } }),
+        where: expect.objectContaining({
+          deleteTime: null,
+          uploaderId: { in: [9] },
+        }),
       }),
     );
   });
 
   it('导出文件记录遵循数据权限', async () => {
-    dataScope.resolveScope.mockResolvedValue({ kind: 'filter', deptIds: [1], selfOnly: true, userId: 9 });
+    dataScope.resolveScope.mockResolvedValue({
+      kind: 'filter',
+      deptIds: [1],
+      selfOnly: true,
+      userId: 9,
+    });
     dataScope.buildOwnerWhere.mockResolvedValue({ uploaderId: { in: [9] } });
     prisma.uploadFile.findMany.mockResolvedValue([]);
 
-    const result = await service.exportFileList({ pageNum: 1, pageSize: 10 }, '9');
+    const result = await service.exportFileList(
+      { pageNum: 1, pageSize: 10 },
+      '9',
+    );
 
     expect(prisma.uploadFile.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -171,5 +181,4 @@ describe('UploadFileService', () => {
     );
     expect(result.buffer).toBeInstanceOf(Buffer);
   });
-
 });

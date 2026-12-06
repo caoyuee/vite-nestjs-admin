@@ -11,7 +11,17 @@
  * - 角色授权页面：选择要分配的权限
  */
 
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthPermissionService } from './auth-permission.service';
 import { AuthQueryDto } from './dto/auth-query.dto';

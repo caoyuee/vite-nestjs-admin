@@ -10,7 +10,11 @@
  * - 软删除由 Prisma 手动实现：查询带 deleteTime: null 过滤
  */
 
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 import { AuthQueryDto } from './dto/auth-query.dto';
@@ -43,7 +47,14 @@ export class AuthPermissionService {
    * - 其他自定义类型
    */
   async getAuthBtns(query: AuthQueryDto) {
-    const { pageNum = 1, pageSize = 10, type, name, permission, menuId } = query;
+    const {
+      pageNum = 1,
+      pageSize = 10,
+      type,
+      name,
+      permission,
+      menuId,
+    } = query;
     // 兼容旧前端使用的 btn，同时统一新规则为 button
     const normalizedType = type === 'btn' ? 'button' : type;
 
@@ -86,7 +97,14 @@ export class AuthPermissionService {
    *
    * 校验:权限标识唯一(未删除)、所属菜单存在。
    */
-  async createAuth(dto: { name: string; permission: string; menuId: number; type?: string; description?: string; sort?: number }) {
+  async createAuth(dto: {
+    name: string;
+    permission: string;
+    menuId: number;
+    type?: string;
+    description?: string;
+    sort?: number;
+  }) {
     const dup = await this.prisma.auth.findFirst({
       where: { permission: dto.permission, deleteTime: null },
       select: { id: true },
@@ -119,7 +137,17 @@ export class AuthPermissionService {
    *
    * 校验:权限存在;标识唯一时排除自身;菜单存在。
    */
-  async updateAuth(id: string, dto: { name?: string; permission?: string; menuId?: number; type?: string; description?: string; sort?: number }) {
+  async updateAuth(
+    id: string,
+    dto: {
+      name?: string;
+      permission?: string;
+      menuId?: number;
+      type?: string;
+      description?: string;
+      sort?: number;
+    },
+  ) {
     const auth = await this.prisma.auth.findFirst({
       where: { id: Number(id), deleteTime: null },
       select: { id: true, permission: true, menuId: true },

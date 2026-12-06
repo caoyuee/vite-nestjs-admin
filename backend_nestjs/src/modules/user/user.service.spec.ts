@@ -7,7 +7,9 @@ import { UserService } from './user.service';
 type DelegateMock = Record<string, jest.Mock>;
 
 const createPrisma = () => ({
-  $transaction: jest.fn().mockImplementation((ops: unknown[]) => Promise.all(ops)),
+  $transaction: jest
+    .fn()
+    .mockImplementation((ops: unknown[]) => Promise.all(ops)),
   user: {
     findFirst: jest.fn(),
     findMany: jest.fn(),
@@ -55,7 +57,7 @@ describe('UserService', () => {
     service = new UserService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
-      excel as unknown as ExcelService,
+      excel,
     );
   });
 
@@ -78,7 +80,10 @@ describe('UserService', () => {
 
   it('saves departmentId when creating a user', async () => {
     prisma.user.findFirst.mockResolvedValueOnce(null);
-    prisma.department.findFirst.mockResolvedValueOnce({ id: 1, name: '研发部' });
+    prisma.department.findFirst.mockResolvedValueOnce({
+      id: 1,
+      name: '研发部',
+    });
     prisma.user.create.mockResolvedValue({ id: 1 });
 
     await service.createUser({
@@ -179,47 +184,71 @@ describe('UserService', () => {
 
   it('导入用户名表内重复时报错且不入库', async () => {
     excel.readWorksheetRows.mockResolvedValue([
-      { rowNumber: 2, values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 1, '初始密码': '123456' } },
-      { rowNumber: 3, values: { '用户名*': 'tom', '姓名*': '重复', '部门ID*': 1, '初始密码': '123456' } },
+      {
+        rowNumber: 2,
+        values: {
+          '用户名*': 'tom',
+          '姓名*': '汤姆',
+          '部门ID*': 1,
+          初始密码: '123456',
+        },
+      },
+      {
+        rowNumber: 3,
+        values: {
+          '用户名*': 'tom',
+          '姓名*': '重复',
+          '部门ID*': 1,
+          初始密码: '123456',
+        },
+      },
     ]);
     prisma.user.findMany.mockResolvedValue([{ username: 'existing' }]);
     prisma.department.findMany.mockResolvedValue([{ id: 1 }]);
 
     await expect(
-      service.importUsers({ buffer: Buffer.from('x') } as never),
+      service.importUsers({ buffer: Buffer.from('x') }),
     ).rejects.toThrow(BadRequestException);
     await expect(
-      service.importUsers({ buffer: Buffer.from('x') } as never),
+      service.importUsers({ buffer: Buffer.from('x') }),
     ).rejects.toThrow(/第3行/);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('导入部门不存在时报错明细', async () => {
     excel.readWorksheetRows.mockResolvedValue([
-      { rowNumber: 2, values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 999 } },
+      {
+        rowNumber: 2,
+        values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 999 },
+      },
     ]);
     prisma.user.findMany.mockResolvedValue([]);
     prisma.department.findMany.mockResolvedValue([]);
 
     await expect(
-      service.importUsers({ buffer: Buffer.from('x') } as never),
+      service.importUsers({ buffer: Buffer.from('x') }),
     ).rejects.toThrow(/部门不存在/);
   });
 
   it('导入成功走事务入库,密码缺省用默认值', async () => {
     excel.readWorksheetRows.mockResolvedValue([
-      { rowNumber: 2, values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 1 } },
+      {
+        rowNumber: 2,
+        values: { '用户名*': 'tom', '姓名*': '汤姆', '部门ID*': 1 },
+      },
     ]);
     prisma.user.findMany.mockResolvedValue([]);
     prisma.department.findMany.mockResolvedValue([{ id: 1 }]);
     prisma.role.findMany.mockResolvedValue([]);
     prisma.user.create.mockResolvedValue({ id: 1 });
 
-    const result = await service.importUsers({ buffer: Buffer.from('x') } as never);
+    const result = await service.importUsers({
+      buffer: Buffer.from('x'),
+    });
 
     expect(result.data.success).toBe(1);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    const created = (prisma.user.create as jest.Mock).mock.calls[0][0];
+    const created = prisma.user.create.mock.calls[0][0];
     expect(created.data.username).toBe('tom');
     expect(created.data.password).not.toBe('123456');
   });
@@ -231,7 +260,9 @@ describe('UserService', () => {
       selfOnly: true,
       userId: 9,
     });
-    dataScope.buildUserWhere.mockReturnValue({ OR: [{ departmentId: { in: [1] } }] });
+    dataScope.buildUserWhere.mockReturnValue({
+      OR: [{ departmentId: { in: [1] } }],
+    });
     prisma.user.findMany.mockResolvedValue([]);
     prisma.department.findMany.mockResolvedValue([]);
     prisma.post.findMany.mockResolvedValue([]);
@@ -251,7 +282,10 @@ describe('UserService', () => {
 
   it('saves postId when creating a user', async () => {
     prisma.user.findFirst.mockResolvedValueOnce(null);
-    prisma.department.findFirst.mockResolvedValueOnce({ id: 1, name: '研发部' });
+    prisma.department.findFirst.mockResolvedValueOnce({
+      id: 1,
+      name: '研发部',
+    });
     prisma.post.findFirst.mockResolvedValueOnce({ id: 3, name: '工程师' });
     prisma.user.create.mockResolvedValue({ id: 1 });
 

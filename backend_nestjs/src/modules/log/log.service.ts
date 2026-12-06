@@ -182,9 +182,7 @@ export class LogService {
     if (keyword) {
       const lowerKeyword = keyword.toLowerCase();
       filteredLogs = filteredLogs.filter((log) => {
-        const messageMatch = log.message
-          ?.toLowerCase()
-          .includes(lowerKeyword);
+        const messageMatch = log.message?.toLowerCase().includes(lowerKeyword);
         const traceMatch = log.trace?.toLowerCase().includes(lowerKeyword);
         return messageMatch || traceMatch;
       });
@@ -252,9 +250,7 @@ export class LogService {
 
       if (keyword) {
         const lowerKeyword = keyword.toLowerCase();
-        const messageMatch = log.message
-          ?.toLowerCase()
-          .includes(lowerKeyword);
+        const messageMatch = log.message?.toLowerCase().includes(lowerKeyword);
         const traceMatch = log.trace?.toLowerCase().includes(lowerKeyword);
         if (!messageMatch && !traceMatch) {
           return false;
@@ -471,7 +467,10 @@ export class LogService {
   /**
    * 构建操作日志查询条件(列表与导出共用,含数据权限)
    */
-  private async buildOperationLogFilter(options: OperationLogQueryDto, userId: string) {
+  private async buildOperationLogFilter(
+    options: OperationLogQueryDto,
+    userId: string,
+  ) {
     const { module, username, status, startTime, endTime } = options;
 
     const where: Prisma.OperationLogWhereInput = {
@@ -486,7 +485,10 @@ export class LogService {
 
     // 数据权限:仅可见范围内用户的操作日志
     const scope = await this.dataScopeService.resolveScope(userId);
-    Object.assign(where, await this.dataScopeService.buildOwnerWhere(scope, 'userId'));
+    Object.assign(
+      where,
+      await this.dataScopeService.buildOwnerWhere(scope, 'userId'),
+    );
     return where;
   }
 
@@ -506,11 +508,26 @@ export class LogService {
       { header: 'IP', key: 'ip', width: 16 },
       { header: '浏览器', key: 'browser', width: 14 },
       { header: '操作系统', key: 'os', width: 14 },
-      { header: '状态', key: 'statusText', width: 8, formatter: (r: (typeof rows)[number]) => (r.status ? '成功' : '失败') },
+      {
+        header: '状态',
+        key: 'statusText',
+        width: 8,
+        formatter: (r: (typeof rows)[number]) => (r.status ? '成功' : '失败'),
+      },
       { header: '信息', key: 'message', width: 24 },
-      { header: '时间', key: 'createTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+      {
+        header: '时间',
+        key: 'createTimeText',
+        width: 20,
+        formatter: (r: (typeof rows)[number]) =>
+          r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '',
+      },
     ];
-    const buffer = await this.excelService.exportToBuffer(columns, rows, '登录日志');
+    const buffer = await this.excelService.exportToBuffer(
+      columns,
+      rows,
+      '登录日志',
+    );
     return { buffer, filename: `登录日志_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 
@@ -530,12 +547,27 @@ export class LogService {
       { header: '模块', key: 'module', width: 16 },
       { header: '方法', key: 'method', width: 10 },
       { header: 'URL', key: 'url', width: 36 },
-      { header: '状态', key: 'statusText', width: 8, formatter: (r: (typeof rows)[number]) => (r.status ? '成功' : '失败') },
+      {
+        header: '状态',
+        key: 'statusText',
+        width: 8,
+        formatter: (r: (typeof rows)[number]) => (r.status ? '成功' : '失败'),
+      },
       { header: '耗时(ms)', key: 'duration', width: 12 },
       { header: 'IP', key: 'ip', width: 16 },
-      { header: '时间', key: 'createTimeText', width: 20, formatter: (r: (typeof rows)[number]) => (r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '') },
+      {
+        header: '时间',
+        key: 'createTimeText',
+        width: 20,
+        formatter: (r: (typeof rows)[number]) =>
+          r.createTime ? dayjs(r.createTime).format('YYYY-MM-DD HH:mm:ss') : '',
+      },
     ];
-    const buffer = await this.excelService.exportToBuffer(columns, rows, '操作日志');
+    const buffer = await this.excelService.exportToBuffer(
+      columns,
+      rows,
+      '操作日志',
+    );
     return { buffer, filename: `操作日志_${dayjs().format('YYYYMMDD')}.xlsx` };
   }
 

@@ -27,10 +27,7 @@ describe('RoleService 数据范围字段', () => {
       exportToBuffer: jest.fn().mockResolvedValue(Buffer.from('xlsx-bytes')),
       readWorksheetRows: jest.fn().mockResolvedValue([]),
     };
-    service = new RoleService(
-      prisma as unknown as PrismaService,
-      excel as unknown as ExcelService,
-    );
+    service = new RoleService(prisma as unknown as PrismaService, excel);
   });
 
   it('创建角色默认数据范围为 1(全部),customDept 为空 CSV', async () => {
@@ -47,7 +44,12 @@ describe('RoleService 数据范围字段', () => {
 
   it('创建角色 dataScope=2 缺 customDept 时报 400', async () => {
     await expect(
-      service.createRole({ role: 'x', name: 'x', description: 'x', dataScope: 2 }),
+      service.createRole({
+        role: 'x',
+        name: 'x',
+        description: 'x',
+        dataScope: 2,
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -90,7 +92,11 @@ describe('RoleService 数据范围字段', () => {
     await service.updateRole('5', { name: '新名称' });
     expect(prisma.role.updateMany).toHaveBeenCalledWith({
       where: { id: 5, deleteTime: null },
-      data: expect.objectContaining({ name: '新名称', dataScope: 3, customDept: '' }),
+      data: expect.objectContaining({
+        name: '新名称',
+        dataScope: 3,
+        customDept: '',
+      }),
     });
   });
 
@@ -144,12 +150,22 @@ describe('RoleService 数据范围字段', () => {
 
   it('编辑不存在的角色仍抛 NotFoundException', async () => {
     prisma.role.findFirst.mockResolvedValue(null);
-    await expect(service.updateRole('99', { name: 'x' })).rejects.toThrow(NotFoundException);
+    await expect(service.updateRole('99', { name: 'x' })).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('导出角色列表调用 Excel 生成', async () => {
     prisma.role.findMany.mockResolvedValue([
-      { id: 1, role: 'admin', name: '管理员', status: true, dataScope: 1, customDept: '', createTime: new Date() },
+      {
+        id: 1,
+        role: 'admin',
+        name: '管理员',
+        status: true,
+        dataScope: 1,
+        customDept: '',
+        createTime: new Date(),
+      },
     ]);
     const result = await service.exportRoles({});
     expect(prisma.role.findMany).toHaveBeenCalledWith(
@@ -160,9 +176,22 @@ describe('RoleService 数据范围字段', () => {
   });
 
   it('getRoleInfo 返回按菜单分组的 authButtonList', async () => {
-    prisma.user.findFirst.mockResolvedValue({ id: 9, roles: '2', departmentId: 1, deleteTime: null });
+    prisma.user.findFirst.mockResolvedValue({
+      id: 9,
+      roles: '2',
+      departmentId: 1,
+      deleteTime: null,
+    });
     prisma.role.findMany.mockResolvedValue([
-      { id: 2, role: 'admin', status: true, useMenus: '', useProTable: '', authButton: '3,7', deleteTime: null },
+      {
+        id: 2,
+        role: 'admin',
+        status: true,
+        useMenus: '',
+        useProTable: '',
+        authButton: '3,7',
+        deleteTime: null,
+      },
     ]);
     // auth.findMany 返回带 menuId 的权限记录
     prisma.auth.findMany.mockResolvedValue([
@@ -176,6 +205,9 @@ describe('RoleService 数据范围字段', () => {
     expect(result.data.authButtonList).toEqual({
       userManage: ['system:user:add', 'system:user:delete'],
     });
-    expect(result.data.authButton).toEqual(['system:user:add', 'system:user:delete']);
+    expect(result.data.authButton).toEqual([
+      'system:user:add',
+      'system:user:delete',
+    ]);
   });
 });

@@ -19,7 +19,10 @@ import { TokenStoreService } from '../../common/services/token-store.service';
 import { OnlineUserQueryDto } from './dto/online-user-query.dto';
 import { CacheKeysQueryDto } from './dto/cache-keys-query.dto';
 import { REDIS_CLIENT } from '../../config/redis.config';
-import { CACHE_KEY_PREFIXES, CACHE_VALUE_PREVIEW_LENGTH } from '../../common/constants/cache.constants';
+import {
+  CACHE_KEY_PREFIXES,
+  CACHE_VALUE_PREVIEW_LENGTH,
+} from '../../common/constants/cache.constants';
 
 /** 服务器状态 */
 export interface ServerInfo {
@@ -113,7 +116,10 @@ export class MonitorService {
    * 缓存概览:Redis 运行信息 + 白名单前缀的 key 计数
    */
   async getCacheInfo() {
-    const [info, dbSize] = await Promise.all([this.redis.info(), this.redis.dbsize()]);
+    const [info, dbSize] = await Promise.all([
+      this.redis.info(),
+      this.redis.dbsize(),
+    ]);
 
     // 解析 info 文本(段落按 \r\n 分节,行格式 key:value)
     const parsed: Record<string, string> = {};
@@ -125,11 +131,15 @@ export class MonitorService {
     }
     const hits = Number(parsed.keyspace_hits ?? 0);
     const misses = Number(parsed.keyspace_misses ?? 0);
-    const hitRate = hits + misses > 0 ? Math.round((hits / (hits + misses)) * 100) : 0;
+    const hitRate =
+      hits + misses > 0 ? Math.round((hits / (hits + misses)) * 100) : 0;
 
     const prefixes: { prefix: string; count: number }[] = [];
     for (const prefix of CACHE_KEY_PREFIXES) {
-      prefixes.push({ prefix, count: (await this.scanPrefixedKeys(prefix)).length });
+      prefixes.push({
+        prefix,
+        count: (await this.scanPrefixedKeys(prefix)).length,
+      });
     }
 
     return {
@@ -163,7 +173,8 @@ export class MonitorService {
     const start = (pageNum - 1) * pageSize;
     const pageKeys = keys.slice(start, start + pageSize);
 
-    const list: { key: string; type: string; ttl: number; value: string }[] = [];
+    const list: { key: string; type: string; ttl: number; value: string }[] =
+      [];
     for (const key of pageKeys) {
       const type = await this.redis.type(key);
       const ttl = await this.redis.ttl(key);
@@ -203,7 +214,13 @@ export class MonitorService {
     const keys: string[] = [];
     let cursor = '0';
     do {
-      const [next, batch] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+      const [next, batch] = await this.redis.scan(
+        cursor,
+        'MATCH',
+        pattern,
+        'COUNT',
+        100,
+      );
       cursor = next;
       keys.push(...batch);
     } while (cursor !== '0');
