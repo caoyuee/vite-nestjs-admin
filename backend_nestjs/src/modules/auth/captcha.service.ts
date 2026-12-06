@@ -32,6 +32,7 @@ const CAPTCHA_KEY_PREFIX = 'captcha_';
 @Injectable()
 export class CaptchaService {
   constructor(
+    @Inject(REDIS_CLIENT)
     private readonly redis: Redis,
     @Optional()
     @Inject(CAPTCHA_CODE_FACTORY)

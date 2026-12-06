@@ -2,7 +2,7 @@
  * @file api.e2e-spec.ts
  * @description 核心接口端到端测试(纯 HTTP) - 固化安全闭环/权限守卫/数据范围/Excel/锁定场景
  *
- * 前置条件:后端 dev 服务器运行中(pnpm start:dev,默认 http://localhost:3000),
+ * 前置条件:后端 dev 服务器运行中(pnpm start:dev,默认 http://127.0.0.1:3000),
  *          PostgreSQL/Redis 容器运行中。
  *
  * 环境变量:E2E_BASE_URL 可覆盖目标地址。
@@ -12,7 +12,7 @@
 
 import request from 'supertest';
 
-const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:3000';
+const BASE = process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000';
 const server = request(BASE);
 
 /** 获取验证码参数(SVG text 元素中的字符即验证码) */

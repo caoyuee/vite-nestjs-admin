@@ -102,7 +102,7 @@ export class AuthService {
     // 步骤 0：验证码校验(系统参数 system.login.captchaEnabled 控制,默认开)
     const captchaEnabled = await this.isCaptchaEnabled();
     if (captchaEnabled) {
-      this.captchaService.assertCaptcha(
+      await this.captchaService.assertCaptcha(
         loginDto.captchaId ?? '',
         loginDto.captchaCode ?? '',
       );
