@@ -176,7 +176,22 @@ model Notice {
   updateTime    DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
   deleteTime    DateTime? @map("delete_time") @db.Timestamp(6)
 
+  reads NoticeRead[]
+
   @@map("notice")
+}
+
+/// 公告已读记录(用户级,幂等去重)
+model NoticeRead {
+  id         Int       @id @default(autoincrement())
+  userId     Int       @map("user_id")
+  noticeId   Int       @map("notice_id")
+  createTime DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
+
+  notice Notice @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, noticeId])
+  @@map("notice_read")
 }
 
 model Config {
