@@ -348,15 +348,6 @@ const loadGLTFModel = async (url: string): Promise<THREE.Object3D> => {
 
   const loader = new GLTFLoader();//实例化GLTFLoader加载器
   const gltf = await loader.loadAsync(url);
-  //递归遍历每一个节点
-  gltf.scene.traverse((node) => {
-    console.log(node, '节点=========');
-
-  });
-  console.log(gltf.scene, 'gltf.scene======');
-  //查找名字为 face的物体
-  const face = gltf.scene.getObjectByName('face');
-  console.log(face, 'face======');
   return gltf.scene;
 }
 
@@ -550,6 +541,7 @@ const scaleIncreasing = ref(true);
 
 //封装纹理动画方法
 const textureAnimation = (texture: THREE.Texture) => {
+  if (isDestroyed) return; // 组件销毁后停止循环,防止泄漏
   // 纹理动画
   texture.offset.x += 0.005;
   texture.offset.y += 0.005;
