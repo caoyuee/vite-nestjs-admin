@@ -44,27 +44,45 @@ export class DashboardService {
   /**
    * 聚合首页统计数据
    */
-  async getStats(): Promise<{ code: number; message: string; data: DashboardStats }> {
+  async getStats(): Promise<{
+    code: number;
+    message: string;
+    data: DashboardStats;
+  }> {
     const start = todayStart();
     const weekStart = new Date(start);
     weekStart.setDate(weekStart.getDate() - 6);
 
-    const [userTotal, userTodayNew, noticeTotal, noticePublished, taskActive, loginToday, loginFailToday, operLogToday, weekLogs, sessions] =
-      await Promise.all([
-        this.prisma.user.count({ where: { deleteTime: null } }),
-        this.prisma.user.count({ where: { deleteTime: null, createTime: { gte: start } } }),
-        this.prisma.notice.count({ where: { deleteTime: null } }),
-        this.prisma.notice.count({ where: { deleteTime: null, status: 1 } }),
-        this.prisma.cronTask.count({ where: { deleteTime: null, status: 1 } }),
-        this.prisma.loginLog.count({ where: { createTime: { gte: start } } }),
-        this.prisma.loginLog.count({ where: { createTime: { gte: start }, status: false } }),
-        this.prisma.operationLog.count({ where: { createTime: { gte: start } } }),
-        this.prisma.loginLog.findMany({
-          where: { createTime: { gte: weekStart } },
-          select: { createTime: true, status: true },
-        }),
-        this.tokenStore.listSessions(),
-      ]);
+    const [
+      userTotal,
+      userTodayNew,
+      noticeTotal,
+      noticePublished,
+      taskActive,
+      loginToday,
+      loginFailToday,
+      operLogToday,
+      weekLogs,
+      sessions,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: { deleteTime: null } }),
+      this.prisma.user.count({
+        where: { deleteTime: null, createTime: { gte: start } },
+      }),
+      this.prisma.notice.count({ where: { deleteTime: null } }),
+      this.prisma.notice.count({ where: { deleteTime: null, status: 1 } }),
+      this.prisma.cronTask.count({ where: { deleteTime: null, status: 1 } }),
+      this.prisma.loginLog.count({ where: { createTime: { gte: start } } }),
+      this.prisma.loginLog.count({
+        where: { createTime: { gte: start }, status: false },
+      }),
+      this.prisma.operationLog.count({ where: { createTime: { gte: start } } }),
+      this.prisma.loginLog.findMany({
+        where: { createTime: { gte: weekStart } },
+        select: { createTime: true, status: true },
+      }),
+      this.tokenStore.listSessions(),
+    ]);
 
     // 近 7 天登录趋势:按天聚合,缺失天补零
     const loginTrend: DashboardStats['loginTrend'] = [];

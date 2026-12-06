@@ -188,7 +188,10 @@ export class TokenStoreService {
   /**
    * 写入数据范围缓存
    */
-  async setDataScopeCache(userId: number | string, result: unknown): Promise<void> {
+  async setDataScopeCache(
+    userId: number | string,
+    result: unknown,
+  ): Promise<void> {
     await this.redis.set(
       `scope_cache_${userId}`,
       JSON.stringify(result),
@@ -214,7 +217,13 @@ export class TokenStoreService {
     for (const pattern of patterns) {
       let cursor = '0';
       do {
-        const [next, keys] = await this.redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
+        const [next, keys] = await this.redis.scan(
+          cursor,
+          'MATCH',
+          pattern,
+          'COUNT',
+          100,
+        );
         cursor = next;
         if (keys.length > 0) await this.redis.del(...keys);
       } while (cursor !== '0');

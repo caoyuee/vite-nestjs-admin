@@ -122,6 +122,4 @@ describe('TaskService', () => {
       expect.objectContaining({ where: { taskKey: 'clean_operation_log' } }),
     );
   });
-
-
 });

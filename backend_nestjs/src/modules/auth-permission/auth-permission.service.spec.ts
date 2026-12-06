@@ -23,7 +23,10 @@ describe('AuthPermissionService CRUD', () => {
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new AuthPermissionService(prisma as unknown as PrismaService, { invalidateAllCaches: jest.fn() } as never);
+    service = new AuthPermissionService(
+      prisma as unknown as PrismaService,
+      { invalidateAllCaches: jest.fn() } as never,
+    );
   });
 
   it('创建按钮权限:菜单不存在时报 400', async () => {

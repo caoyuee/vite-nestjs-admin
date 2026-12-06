@@ -68,7 +68,13 @@ export class TaskCleanerService {
 
     try {
       const message = await this.dispatch(task.actionType, config);
-      await this.recordLog(task, startTime, new Date().getTime() - startTime.getTime(), 1, message);
+      await this.recordLog(
+        task,
+        startTime,
+        new Date().getTime() - startTime.getTime(),
+        1,
+        message,
+      );
       this.logger.log(`[${task.taskName}] ${message}`);
     } catch (err) {
       await this.recordLog(

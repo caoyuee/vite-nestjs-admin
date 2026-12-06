@@ -26,7 +26,9 @@ const createContext = (user?: unknown, authorization?: string) =>
   }) as unknown as ExecutionContext;
 
 const createReflector = (isPublic?: boolean) =>
-  ({ getAllAndOverride: jest.fn().mockReturnValue(isPublic ?? false) }) as unknown as Reflector;
+  ({
+    getAllAndOverride: jest.fn().mockReturnValue(isPublic ?? false),
+  }) as unknown as Reflector;
 
 const createTokenStore = () => ({
   isTokenValid: jest.fn().mockResolvedValue(true),
@@ -66,9 +68,9 @@ describe('JwtAuthGuard', () => {
   });
 
   it('请求无 token 时拒绝', async () => {
-    await expect(guard.canActivate(createContext({ sub: '1' }))).rejects.toThrow(
-      UnauthorizedException,
-    );
+    await expect(
+      guard.canActivate(createContext({ sub: '1' })),
+    ).rejects.toThrow(UnauthorizedException);
   });
 
   it('token 与 Redis 会话不一致时拒绝(登出/强退后)', async () => {

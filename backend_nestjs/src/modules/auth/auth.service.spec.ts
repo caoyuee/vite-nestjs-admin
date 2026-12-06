@@ -149,7 +149,9 @@ describe('AuthService captcha login', () => {
 
       // 提示携带真实剩余时间:failTtl 300s → 5 分钟
       await expect(service.login(loginPayload())).rejects.toThrow(/账号已锁定/);
-      await expect(service.login(loginPayload())).rejects.toThrow(/请 5 分钟后再试/);
+      await expect(service.login(loginPayload())).rejects.toThrow(
+        /请 5 分钟后再试/,
+      );
       expect(tokenStore.getFailCount).toHaveBeenCalledWith('admin');
       expect(tokenStore.getFailTtl).toHaveBeenCalledWith('admin');
     });

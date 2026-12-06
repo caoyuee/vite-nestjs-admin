@@ -68,8 +68,8 @@ describe('UserService', () => {
     service = new UserService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
-      excel as unknown as ExcelService,
-      tokenStore as unknown as TokenStoreService,
+      excel,
+      tokenStore,
     );
   });
 
@@ -345,7 +345,10 @@ describe('UserService', () => {
     });
     prisma.user.updateMany.mockResolvedValue({ count: 1 });
 
-    await service.resetPassword('5', { oldPassword: 'old123456', newPassword: 'new123456' });
+    await service.resetPassword('5', {
+      oldPassword: 'old123456',
+      newPassword: 'new123456',
+    });
 
     expect(tokenStore.removeSession).toHaveBeenCalledWith('5');
   });

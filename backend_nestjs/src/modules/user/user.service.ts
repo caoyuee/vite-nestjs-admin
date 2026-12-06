@@ -373,7 +373,10 @@ export class UserService {
       await this.tokenStoreService.removeSession(String(userId));
     }
     // 角色/部门变更影响权限与数据范围缓存,失效该用户缓存
-    if (updateData.roles !== undefined || updateData.departmentId !== undefined) {
+    if (
+      updateData.roles !== undefined ||
+      updateData.departmentId !== undefined
+    ) {
       await this.tokenStoreService.invalidateUserCache(String(userId));
     }
 

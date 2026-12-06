@@ -28,7 +28,9 @@ const getCaptcha = async () => {
 /** 登录并返回响应 */
 const login = async (username: string, password: string) => {
   const captcha = await getCaptcha();
-  return server.post('/api/system/auth/login').send({ username, password, ...captcha });
+  return server
+    .post('/api/system/auth/login')
+    .send({ username, password, ...captcha });
 };
 
 /** 登录并返回 token(失败抛错) */
@@ -82,7 +84,9 @@ describe('API e2e (核心场景固化)', () => {
     ): MenuNode | undefined => {
       for (const n of nodes) {
         if (n.name === target) return n;
-        const found = n.children ? findMenuByName(n.children, target) : undefined;
+        const found = n.children
+          ? findMenuByName(n.children, target)
+          : undefined;
         if (found) return found;
       }
       return undefined;
@@ -161,7 +165,9 @@ describe('API e2e (核心场景固化)', () => {
   afterAll(async () => {
     // 软删清理本轮测试用户与角色
     const users = await server
-      .get(`/api/system/users?username=${limitedUsername}&username=${lockUsername}&username=e2e_target_${Date.now()}`)
+      .get(
+        `/api/system/users?username=${limitedUsername}&username=${lockUsername}&username=e2e_target_${Date.now()}`,
+      )
       .set('Authorization', `Bearer ${adminToken}`);
     for (const u of users.body.data?.list ?? []) {
       await server
@@ -180,14 +186,12 @@ describe('API e2e (核心场景固化)', () => {
     });
 
     it('错误验证码登录被拒', async () => {
-      const res = await server
-        .post('/api/system/auth/login')
-        .send({
-          username: 'admin',
-          password: 'admin123',
-          captchaId: 'not-exists',
-          captchaCode: 'wrong',
-        });
+      const res = await server.post('/api/system/auth/login').send({
+        username: 'admin',
+        password: 'admin123',
+        captchaId: 'not-exists',
+        captchaCode: 'wrong',
+      });
       expect(res.status).toBe(401);
     });
 
@@ -242,7 +246,10 @@ describe('API e2e (核心场景固化)', () => {
           .get('/api/system/roles/current-permissions')
           .set('Authorization', `Bearer ${limitedToken}`);
         console.log('[诊断] 编辑响应:', res.status, res.body.message ?? '');
-        console.log('[诊断] current-permissions:', JSON.stringify(permRes.body.data));
+        console.log(
+          '[诊断] current-permissions:',
+          JSON.stringify(permRes.body.data),
+        );
       }
       expect(res.status).toBe(200);
     });
@@ -328,7 +335,9 @@ describe('API e2e (核心场景固化)', () => {
       for (let i = 0; i < 5; i++) {
         const res = await login(lockUsername, 'wrong-password');
         if (res.status !== 401) {
-          throw new Error(`第 ${i + 1} 次异常响应 ${res.status}: ${res.body.message ?? ''}`);
+          throw new Error(
+            `第 ${i + 1} 次异常响应 ${res.status}: ${res.body.message ?? ''}`,
+          );
         }
         expect(res.status).toBe(401);
       }

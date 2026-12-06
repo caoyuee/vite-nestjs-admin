@@ -11,9 +11,13 @@
  * - 通过全局注入的 PrismaService 访问数据库
  */
 
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { CronJob } from 'cron';
+
 import { PrismaService } from '../../common/services/prisma.service';
 import { TaskSchedulerService } from './task-scheduler.service';
 import { TaskListQueryDto } from './dto/task-list-query.dto';
@@ -82,7 +86,9 @@ export class TaskService {
       throw new BadRequestException('任务标识已存在');
     }
     // 动作类型校验
-    if (!TASK_ACTIONS.includes(dto.actionType as (typeof TASK_ACTIONS)[number])) {
+    if (
+      !TASK_ACTIONS.includes(dto.actionType as (typeof TASK_ACTIONS)[number])
+    ) {
       throw new BadRequestException('不支持的任务动作类型');
     }
 
@@ -100,7 +106,7 @@ export class TaskService {
 
     // 动态注册(cron 非法时 SchedulerRegistry/CronJob 抛错 → 400)
     try {
-      this.taskScheduler.registerJobFromRecord(created as never);
+      this.taskScheduler.registerJobFromRecord(created);
     } catch (err) {
       // 注册失败回滚记录,避免留下不可执行的任务
       await this.prisma.cronTask.delete({ where: { id: created.id } });
@@ -127,7 +133,9 @@ export class TaskService {
     if (dto.taskName !== undefined) updateData.taskName = dto.taskName;
     if (dto.cron !== undefined) updateData.cron = dto.cron;
     if (dto.actionType !== undefined) {
-      if (!TASK_ACTIONS.includes(dto.actionType as (typeof TASK_ACTIONS)[number])) {
+      if (
+        !TASK_ACTIONS.includes(dto.actionType as (typeof TASK_ACTIONS)[number])
+      ) {
         throw new BadRequestException('不支持的任务动作类型');
       }
       updateData.actionType = dto.actionType;
@@ -152,7 +160,7 @@ export class TaskService {
     if (updated) {
       try {
         if (updated.status === 1) {
-          this.taskScheduler.registerJobFromRecord(updated as never);
+          this.taskScheduler.registerJobFromRecord(updated);
         } else {
           this.taskScheduler.unregisterJob(updated.taskKey);
         }
@@ -213,7 +221,7 @@ export class TaskService {
     // 同步动态调度
     try {
       if (status === 1) {
-        this.taskScheduler.registerJobFromRecord(task as never);
+        this.taskScheduler.registerJobFromRecord(task);
       } else {
         this.taskScheduler.unregisterJob(task.taskKey);
       }

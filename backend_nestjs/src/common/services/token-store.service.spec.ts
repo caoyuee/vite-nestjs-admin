@@ -48,7 +48,12 @@ describe('TokenStoreService', () => {
     });
 
     expect(redis.multi).toHaveBeenCalled();
-    expect(multi.set).toHaveBeenCalledWith('token_9', 'jwt-abc', 'EX', 7 * 24 * 60 * 60);
+    expect(multi.set).toHaveBeenCalledWith(
+      'token_9',
+      'jwt-abc',
+      'EX',
+      7 * 24 * 60 * 60,
+    );
     expect(multi.del).toHaveBeenCalledWith('token_info_9');
     expect(multi.hset).toHaveBeenCalledWith(
       'token_info_9',
@@ -88,7 +93,13 @@ describe('TokenStoreService', () => {
 
     const sessions = await service.listSessions();
 
-    expect(redis.scan).toHaveBeenCalledWith('0', 'MATCH', 'token_info_*', 'COUNT', 100);
+    expect(redis.scan).toHaveBeenCalledWith(
+      '0',
+      'MATCH',
+      'token_info_*',
+      'COUNT',
+      100,
+    );
     expect(sessions).toEqual([
       {
         userId: 9,
@@ -105,9 +116,7 @@ describe('TokenStoreService', () => {
 
   describe('renewSessionTtlIfNeeded', () => {
     it('剩余 TTL 低于阈值时续满两个 key', async () => {
-      redis.ttl
-        .mockResolvedValueOnce(100)
-        .mockResolvedValueOnce(50);
+      redis.ttl.mockResolvedValueOnce(100).mockResolvedValueOnce(50);
       redis.expire.mockResolvedValue(1);
       const multi = {
         expire: jest.fn(),
@@ -118,7 +127,10 @@ describe('TokenStoreService', () => {
       await service.renewSessionTtlIfNeeded('9');
 
       expect(multi.expire).toHaveBeenCalledWith('token_9', 7 * 24 * 60 * 60);
-      expect(multi.expire).toHaveBeenCalledWith('token_info_9', 7 * 24 * 60 * 60);
+      expect(multi.expire).toHaveBeenCalledWith(
+        'token_info_9',
+        7 * 24 * 60 * 60,
+      );
       expect(multi.exec).toHaveBeenCalled();
     });
 
@@ -169,7 +181,10 @@ describe('TokenStoreService', () => {
   describe('权限与数据范围缓存', () => {
     it('getPermissionCache 命中返回缓存对象', async () => {
       redis.get.mockResolvedValue(
-        JSON.stringify({ permissions: ['system:user:edit'], useMenus: ['userManage'] }),
+        JSON.stringify({
+          permissions: ['system:user:edit'],
+          useMenus: ['userManage'],
+        }),
       );
       await expect(service.getPermissionCache('9')).resolves.toEqual({
         permissions: ['system:user:edit'],
@@ -198,7 +213,9 @@ describe('TokenStoreService', () => {
 
     it('getDataScopeCache 命中返回数据范围结果', async () => {
       redis.get.mockResolvedValue(JSON.stringify({ kind: 'all' }));
-      await expect(service.getDataScopeCache('9')).resolves.toEqual({ kind: 'all' });
+      await expect(service.getDataScopeCache('9')).resolves.toEqual({
+        kind: 'all',
+      });
     });
 
     it('setDataScopeCache 写入并设置 TTL', async () => {

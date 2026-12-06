@@ -1,6 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 
 /** 支持的任务动作类型(第一期仅清理类) */
 export const CREATE_TASK_ACTIONS = [
@@ -32,7 +37,7 @@ export class CreateTaskDto {
 
   /** 动作类型 */
   @ApiProperty({ description: '动作类型', enum: CREATE_TASK_ACTIONS })
-  @IsIn(CREATE_TASK_ACTIONS as unknown as string[], {
+  @IsIn(CREATE_TASK_ACTIONS, {
     message: '不支持的任务动作类型',
   })
   actionType!: string;
@@ -41,7 +46,6 @@ export class CreateTaskDto {
   @ApiPropertyOptional({ description: '动作参数' })
   @IsOptional()
   @IsObject()
-  @Type(() => Object)
   config?: Record<string, unknown>;
 
   /** 描述 */

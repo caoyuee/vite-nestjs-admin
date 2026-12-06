@@ -1,6 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsObject, IsOptional, IsString, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsObject, IsOptional, IsString } from 'class-validator';
 import { CREATE_TASK_ACTIONS } from './create-task.dto';
 
 /** 编辑定时任务 DTO(taskKey 不可修改) */
@@ -27,7 +26,6 @@ export class UpdateTaskDto {
   @ApiPropertyOptional({ description: '动作参数' })
   @IsOptional()
   @IsObject()
-  @Type(() => Object)
   config?: Record<string, unknown>;
 
   /** 描述 */

@@ -13,12 +13,11 @@
  * - 类似于 Axios 中的文件上传配置
  */
 
+import multer from 'multer';
 import { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { format } from 'date-fns';
 import * as fs from 'fs';
 import * as path from 'path';
-
-const { diskStorage } = require('multer') as typeof import('multer');
 
 /**
  * 文件保存根目录
@@ -110,7 +109,7 @@ const categoryConfigs: CategoryConfig[] = [
 export const uploadOptions: MulterOptions = {
   // storage: 存储配置
   // diskStorage 表示存储到磁盘
-  storage: diskStorage({
+  storage: multer.diskStorage({
     /**
      * destination: 确定文件存储目录
      *

@@ -126,7 +126,8 @@ export class LogService {
           const lines = content.split('\n').filter((line) => line.trim());
           lines.forEach((line) => {
             try {
-              const log = JSON.parse(line);
+              // 日志行按 LogEntry 结构收窄,缺失字段由默认值兜底
+              const log = JSON.parse(line) as Partial<LogEntry>;
               allLogs.push({
                 timestamp: log.timestamp || '',
                 level: log.level || 'info',
@@ -277,7 +278,7 @@ export class LogService {
 
         for (const line of lines) {
           try {
-            const log: LogEntry = JSON.parse(line);
+            const log = JSON.parse(line) as LogEntry;
             if (shouldDelete(log)) {
               fileDeletedCount++;
             } else {

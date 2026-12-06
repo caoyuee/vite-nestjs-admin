@@ -6,10 +6,7 @@ const PERMISSION = 'require_permission';
 const MENU = 'require_menu';
 
 /** 构造 ExecutionContext mock:仅提供 switchToHttp().getRequest 与 Reflector 元数据读取 */
-const createContext = (
-  user: unknown,
-  meta: Record<string, unknown> = {},
-) => {
+const createContext = (user: unknown, meta: Record<string, unknown> = {}) => {
   const request = { user };
   return {
     switchToHttp: () => ({ getRequest: () => request }),
@@ -68,9 +65,9 @@ describe('PermissionsGuard', () => {
     });
     prisma.user.findFirst.mockResolvedValue({ id: 1, roles: '' });
 
-    await expect(
-      guard.canActivate(createContext({ sub: '1' })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '1' }))).resolves.toBe(
+      true,
+    );
     expect(prisma.role.findMany).not.toHaveBeenCalled();
   });
 
@@ -83,9 +80,9 @@ describe('PermissionsGuard', () => {
       { role: 'admin', authButton: '', useMenus: '' },
     ]);
 
-    await expect(
-      guard.canActivate(createContext({ sub: '2' })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '2' }))).resolves.toBe(
+      true,
+    );
   });
 
   it('角色拥有所需按钮权限时放行', async () => {
@@ -100,9 +97,9 @@ describe('PermissionsGuard', () => {
       { permission: 'system:user:delete' },
     ]);
 
-    await expect(
-      guard.canActivate(createContext({ sub: '5' })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(
+      true,
+    );
   });
 
   it('角色缺少按钮权限时抛 403', async () => {
@@ -134,9 +131,9 @@ describe('PermissionsGuard', () => {
       { permission: 'system:user:export' },
     ]);
 
-    await expect(
-      guard.canActivate(createContext({ sub: '5' })),
-    ).resolves.toBe(true);
+    await expect(guard.canActivate(createContext({ sub: '5' }))).resolves.toBe(
+      true,
+    );
   });
 
   describe('菜单可见性校验', () => {
@@ -184,7 +181,9 @@ describe('PermissionsGuard', () => {
       prisma.role.findMany.mockResolvedValue([
         { role: 'editor', authButton: '3', useMenus: '' },
       ]);
-      prisma.auth.findMany.mockResolvedValue([{ permission: 'system:user:edit' }]);
+      prisma.auth.findMany.mockResolvedValue([
+        { permission: 'system:user:edit' },
+      ]);
       prisma.menu.findMany.mockResolvedValue([]);
 
       await expect(

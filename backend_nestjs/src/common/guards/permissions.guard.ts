@@ -29,6 +29,7 @@ import { MENU_KEY } from '../decorators/require-menu.decorator';
 import { PrismaService } from '../services/prisma.service';
 import { TokenStoreService } from '../services/token-store.service';
 import { parseCsvArray } from '../../utils/prisma-array.util';
+import type { Request } from 'express';
 import type { JwtPayload } from '../interfaces/response.interface';
 
 @Injectable()
@@ -57,7 +58,7 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<Request>();
     const user = request.user as JwtPayload | undefined;
     if (!user?.sub) {
       throw new ForbiddenException('没有操作权限');

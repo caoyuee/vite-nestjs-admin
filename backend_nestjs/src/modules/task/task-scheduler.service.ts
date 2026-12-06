@@ -84,7 +84,7 @@ export class TaskSchedulerService implements OnModuleInit {
           cron: task.cron,
           status: 1,
           actionType: task.actionType,
-          config: task.config as object,
+          config: task.config,
           description: task.description,
         },
       });
@@ -109,11 +109,7 @@ export class TaskSchedulerService implements OnModuleInit {
   /**
    * 注册定时任务(cron 表达式非法时抛错,由调用方转 400)
    */
-  registerJob(
-    taskKey: string,
-    cron: string,
-    task: ScheduledTaskRecord,
-  ): void {
+  registerJob(taskKey: string, cron: string, task: ScheduledTaskRecord): void {
     // 幂等:已存在同名任务先注销
     this.unregisterJob(taskKey);
     const job = new CronJob(cron, () => this.runTask(task));
@@ -158,7 +154,11 @@ export class TaskSchedulerService implements OnModuleInit {
    */
   private async runTask(task: ScheduledTaskRecord): Promise<void> {
     await this.cleaner.executeTaskAction(
-      { taskKey: task.taskKey, taskName: task.taskName, actionType: task.actionType },
+      {
+        taskKey: task.taskKey,
+        taskName: task.taskName,
+        actionType: task.actionType,
+      },
       task.config,
     );
   }

@@ -115,7 +115,7 @@ export class OperationLogInterceptor implements NestInterceptor {
   private buildParams(
     request: RequestWithUser,
   ): Record<string, unknown> | undefined {
-    const body = request.body;
+    const body: unknown = request.body;
     const query = request.query;
 
     const result: Record<string, unknown> = {};
