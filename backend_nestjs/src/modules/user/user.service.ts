@@ -29,6 +29,7 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
 import { ExcelService, ExcelColumn } from '../../common/services/excel.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
 import { Prisma, User } from '../../generated/prisma/client';
@@ -66,6 +67,7 @@ export class UserService {
     private readonly prisma: PrismaService,
     private readonly dataScopeService: DataScopeService,
     private readonly excelService: ExcelService,
+    private readonly tokenStoreService: TokenStoreService,
   ) {}
 
   /** 导出上限(防御性,防止无界查询) */
@@ -366,6 +368,11 @@ export class UserService {
       throw new BadRequestException('更新用户信息失败');
     }
 
+    // 安全闭环:禁用用户立即踢出其在线会话(守卫的 status 校验作为兜底)
+    if (updateData.status === false) {
+      await this.tokenStoreService.removeSession(String(userId));
+    }
+
     return {
       code: 200,
       message: '用户信息更新成功',
@@ -405,6 +412,9 @@ export class UserService {
     if (!result || result.count === 0) {
       throw new BadRequestException('删除用户失败');
     }
+
+    // 安全闭环:删除用户立即踢出其在线会话
+    await this.tokenStoreService.removeSession(String(userId));
 
     return {
       code: 200,
@@ -833,6 +843,9 @@ export class UserService {
     if (!result || result.count === 0) {
       throw new BadRequestException('密码重置失败');
     }
+
+    // 安全闭环:修改密码后立即踢出当前会话,需重新登录
+    await this.tokenStoreService.removeSession(userId);
 
     return {
       code: 200,

@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
 import { ExcelService } from '../../common/services/excel.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import { UserService } from './user.service';
 
 type DelegateMock = Record<string, jest.Mock>;
@@ -44,6 +45,14 @@ const createExcel = () => ({
   readWorksheetRows: jest.fn().mockResolvedValue([]),
 });
 
+/** 会话存储 mock */
+const createTokenStore = () => ({
+  saveSession: jest.fn().mockResolvedValue(undefined),
+  removeSession: jest.fn().mockResolvedValue(undefined),
+  isTokenValid: jest.fn().mockResolvedValue(true),
+  renewSessionTtlIfNeeded: jest.fn().mockResolvedValue(undefined),
+});
+
 describe('UserService', () => {
   let prisma: ReturnType<typeof createPrisma>;
   let dataScope: ReturnType<typeof createDataScope>;
@@ -54,10 +63,12 @@ describe('UserService', () => {
     prisma = createPrisma();
     dataScope = createDataScope();
     excel = createExcel();
+    tokenStore = createTokenStore();
     service = new UserService(
       prisma as unknown as PrismaService,
       dataScope as unknown as DataScopeService,
-      excel,
+      excel as unknown as ExcelService,
+      tokenStore as unknown as TokenStoreService,
     );
   });
 
@@ -305,5 +316,36 @@ describe('UserService', () => {
         }),
       }),
     );
+  });
+
+  it('禁用用户时立即踢出其在线会话', async () => {
+    prisma.user.findFirst.mockResolvedValue({ id: 5, status: true });
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.updateUser({ id: '5', status: false });
+
+    expect(tokenStore.removeSession).toHaveBeenCalledWith('5');
+  });
+
+  it('删除用户时立即踢出其在线会话', async () => {
+    prisma.user.findFirst.mockResolvedValue({ id: 5 });
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.deleteUser('5');
+
+    expect(tokenStore.removeSession).toHaveBeenCalledWith('5');
+  });
+
+  it('修改密码成功后立即踢出当前会话', async () => {
+    const bcrypt = require('bcryptjs');
+    prisma.user.findFirst.mockResolvedValue({
+      id: 5,
+      password: bcrypt.hashSync('old123456', 10),
+    });
+    prisma.user.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.resetPassword('5', { oldPassword: 'old123456', newPassword: 'new123456' });
+
+    expect(tokenStore.removeSession).toHaveBeenCalledWith('5');
   });
 });

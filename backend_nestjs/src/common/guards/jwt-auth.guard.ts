@@ -30,6 +30,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { TokenStoreService } from '../services/token-store.service';
+import { PrismaService } from '../services/prisma.service';
 import type { Request } from 'express';
 import type { JwtPayload } from '../interfaces/response.interface';
 
@@ -59,10 +60,12 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
    *
    * @param reflector - 用于读取装饰器元数据（@Public() 等）
    * @param tokenStore - 会话存储服务（全局模块提供），用于主动失效比对
+   * @param prisma - Prisma 数据库服务（全局模块提供），用于校验用户状态
    */
   constructor(
     private reflector: Reflector,
     private readonly tokenStore: TokenStoreService,
+    private readonly prisma: PrismaService,
   ) {
     super();
   }
@@ -100,6 +103,14 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       const valid = await this.tokenStore.isTokenValid(user.sub, token);
       if (!valid) {
         throw new UnauthorizedException('登录已失效，请重新登录');
+      }
+      // 用户状态校验：禁用/已删除用户的旧会话立即失效（兜底，禁用/删除时会主动清会话）
+      const dbUser = await this.prisma.user.findFirst({
+        where: { id: Number(user.sub), deleteTime: null },
+        select: { status: true },
+      });
+      if (!dbUser || !dbUser.status) {
+        throw new UnauthorizedException('账号已被禁用，请联系管理员');
       }
       // 滑动续期:活跃会话剩余 TTL 低于阈值时续满(失败静默,不影响本次请求)
       await this.tokenStore.renewSessionTtlIfNeeded(user.sub);
