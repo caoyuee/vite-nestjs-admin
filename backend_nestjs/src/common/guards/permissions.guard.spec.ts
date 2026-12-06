@@ -4,7 +4,7 @@ const PERMISSION = 'require_permission';
 const MENU = 'require_menu';
 
 /** 构造 ExecutionContext mock:仅提供 switchToHttp().getRequest 与 Reflector 元数据读取 */
-const createContext = (user: unknown, meta: Record<string, unknown> = {}) => {
+const createContext = (user: unknown, _meta: Record<string, unknown> = {}) => {
   const request = { user };
   return {
     switchToHttp: () => ({ getRequest: () => request }),

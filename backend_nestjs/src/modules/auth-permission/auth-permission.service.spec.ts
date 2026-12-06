@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { AuthPermissionService } from './auth-permission.service';
 
@@ -11,10 +11,6 @@ const createPrisma = () => ({
     updateMany: jest.fn(),
   },
   menu: { findFirst: jest.fn() },
-});
-
-const createTokenStore = () => ({
-  invalidateAllCaches: jest.fn().mockResolvedValue(undefined),
 });
 
 describe('AuthPermissionService CRUD', () => {

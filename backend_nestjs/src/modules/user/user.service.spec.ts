@@ -1,11 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
-import { ExcelService } from '../../common/services/excel.service';
-import { TokenStoreService } from '../../common/services/token-store.service';
 import { UserService } from './user.service';
-
-type DelegateMock = Record<string, jest.Mock>;
 
 const createPrisma = () => ({
   $transaction: jest
@@ -338,7 +335,6 @@ describe('UserService', () => {
   });
 
   it('修改密码成功后立即踢出当前会话', async () => {
-    const bcrypt = require('bcryptjs');
     prisma.user.findFirst.mockResolvedValue({
       id: 5,
       password: bcrypt.hashSync('old123456', 10),
