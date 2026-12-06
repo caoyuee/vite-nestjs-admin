@@ -33,6 +33,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
+import { SystemConfigService } from '../config/config.service';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -62,6 +63,7 @@ export class SystemAuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly captchaService: CaptchaService,
+    private readonly systemConfigService: SystemConfigService,
   ) {}
 
   /**
@@ -70,8 +72,27 @@ export class SystemAuthController {
   @Public()
   @Get('captcha')
   @ApiOperation({ summary: '获取登录验证码' })
-  getCaptcha() {
-    return this.captchaService.generateCaptcha();
+  async getCaptcha() {
+    // 验证码开关/类型走系统参数(默认开/字母)
+    const enabled = await this.readBooleanConfig('system.login.captchaEnabled', true);
+    if (!enabled) {
+      return { code: 200, message: 'success', data: { enabled: false, captchaId: '', svg: '' } };
+    }
+    const type = await this.readCaptchaType();
+    const result = await this.captchaService.generateCaptcha(type);
+    return { ...result, enabled: true };
+  }
+
+  /** 读布尔系统参数(缺省/非法回退默认值) */
+  private async readBooleanConfig(key: string, defaultValue: boolean): Promise<boolean> {
+    const value = await this.systemConfigService.getValue(key);
+    return value === true ? true : value === false ? false : defaultValue;
+  }
+
+  /** 读验证码类型系统参数 */
+  private async readCaptchaType(): Promise<'letter' | 'number'> {
+    const value = await this.systemConfigService.getValue('system.login.captchaType');
+    return value === 'number' ? 'number' : 'letter';
   }
 
   /**

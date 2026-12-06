@@ -19,7 +19,7 @@
  * - @MinLength(): 验证最小长度
  */
 
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 /**
@@ -69,14 +69,14 @@ export class LoginDto {
     example: 'f8f9c2b2-8f1a-4b5d-a8d1-123456789abc',
   })
   @IsString()
-  @IsNotEmpty({ message: '验证码ID不能为空' })
-  captchaId: string;
+  @IsOptional()
+  captchaId?: string;
 
   /**
    * 用户输入的验证码
    */
   @ApiProperty({ description: '验证码', example: 'A7K9' })
   @IsString()
-  @IsNotEmpty({ message: '验证码不能为空' })
-  captchaCode: string;
+  @IsOptional()
+  captchaCode?: string;
 }

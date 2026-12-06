@@ -75,6 +75,14 @@ export class AuthService {
   private static readonly DEFAULT_LOCK_MINUTES = 10;
 
   /**
+   * 读取登录验证码开关(系统参数,缺省/非法回退为开启)
+   */
+  private async isCaptchaEnabled(): Promise<boolean> {
+    const value = await this.systemConfigService.getValue('system.login.captchaEnabled');
+    return value === false ? false : true;
+  }
+
+  /**
    * 用户登录
    *
    * @description
@@ -91,8 +99,14 @@ export class AuthService {
    * @throws {UnauthorizedException} 密码错误
    */
   async login(loginDto: LoginDto, meta?: LoginMeta) {
-    // 步骤 0：先校验验证码，避免无效请求继续查询用户。
-    this.captchaService.assertCaptcha(loginDto.captchaId, loginDto.captchaCode);
+    // 步骤 0：验证码校验(系统参数 system.login.captchaEnabled 控制,默认开)
+    const captchaEnabled = await this.isCaptchaEnabled();
+    if (captchaEnabled) {
+      this.captchaService.assertCaptcha(
+        loginDto.captchaId ?? '',
+        loginDto.captchaCode ?? '',
+      );
+    }
 
     // 步骤 1：根据用户名查询用户
     const user = await this.prisma.user.findFirst({

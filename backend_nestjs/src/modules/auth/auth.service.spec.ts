@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { CaptchaService } from './captcha.service';
 import { PrismaService } from '../../common/services/prisma.service';
 import { TokenStoreService } from '../../common/services/token-store.service';
+import type Redis from 'ioredis';
 import { SystemConfigService } from '../config/config.service';
 
 describe('AuthService captcha login', () => {
@@ -44,7 +45,15 @@ describe('AuthService captcha login', () => {
           ),
         ),
     };
-    const captchaService = new CaptchaService(() => 'A7K9');
+    const captchaRedis = {
+      set: jest.fn(),
+      get: jest.fn(),
+      del: jest.fn(),
+    };
+    const captchaService = new CaptchaService(
+      captchaRedis as unknown as Redis,
+      () => 'A7K9',
+    );
     const logService = {
       recordLoginLog: jest.fn(),
     };
