@@ -472,7 +472,16 @@ export class LogService {
     options: OperationLogQueryDto,
     userId: string,
   ) {
-    const { module, username, status, startTime, endTime } = options;
+    const {
+      module,
+      username,
+      status,
+      startTime,
+      endTime,
+      paramsText,
+      durationMin,
+      durationMax,
+    } = options;
 
     const where: Prisma.OperationLogWhereInput = {
       module: module ? { contains: module } : undefined,
@@ -481,6 +490,18 @@ export class LogService {
       createTime: {
         gte: startTime ? new Date(`${startTime} 00:00:00`) : undefined,
         lte: endTime ? new Date(`${endTime} 23:59:59`) : undefined,
+      },
+      // 参数 JSON 全文搜索(PG jsonb 字符串包含匹配)
+      ...(paramsText
+        ? {
+            params: {
+              string_contains: paramsText,
+            },
+          }
+        : {}),
+      duration: {
+        gte: durationMin ?? undefined,
+        lte: durationMax ?? undefined,
       },
     };
 

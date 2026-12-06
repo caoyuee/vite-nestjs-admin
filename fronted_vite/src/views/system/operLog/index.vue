@@ -215,6 +215,39 @@ const columns: ColumnProps[] = [
     search: { el: 'input', props: { placeholder: '请输入操作模块' } },
   },
   {
+    prop: 'paramsText',
+    label: '参数搜索',
+    minWidth: 120,
+    search: {
+      el: 'input',
+      props: { placeholder: '搜索请求参数包含的文本' },
+      key: 'paramsText',
+      order: 4,
+    },
+  },
+  {
+    prop: 'durationMin',
+    label: '耗时下限(ms)',
+    minWidth: 120,
+    search: {
+      el: 'input-number',
+      props: { placeholder: '耗时下限(ms)', min: 0, controlsPosition: 'right' },
+      key: 'durationMin',
+      order: 5,
+    },
+  },
+  {
+    prop: 'durationMax',
+    label: '耗时上限(ms)',
+    minWidth: 120,
+    search: {
+      el: 'input-number',
+      props: { placeholder: '耗时上限(ms)', min: 0, controlsPosition: 'right' },
+      key: 'durationMax',
+      order: 6,
+    },
+  },
+  {
     prop: 'username',
     label: '操作人',
     minWidth: 110,

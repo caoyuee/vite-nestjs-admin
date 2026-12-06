@@ -40,6 +40,28 @@ export class OperationLogQueryDto {
   @IsString()
   username?: string;
 
+  /** 参数 JSON 全文搜索(模糊匹配序列化后的请求参数) */
+  @ApiPropertyOptional({ description: '参数全文搜索' })
+  @IsOptional()
+  @IsString()
+  paramsText?: string;
+
+  /** 耗时下限(毫秒) */
+  @ApiPropertyOptional({ description: '耗时下限(毫秒)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  durationMin?: number;
+
+  /** 耗时上限(毫秒) */
+  @ApiPropertyOptional({ description: '耗时上限(毫秒)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  durationMax?: number;
+
   /** 操作结果筛选 */
   @ApiPropertyOptional({ description: '操作状态：true=成功 false=失败' })
   @IsOptional()
