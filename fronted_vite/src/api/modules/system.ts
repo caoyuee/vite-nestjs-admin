@@ -16,6 +16,7 @@ import type {
   Upload,
   Online,
   Cache,
+  Dashboard,
 } from '@/api/interface/index';
 import { PORT1 } from '@/api/config/servicePort';
 import http from '@/api';
@@ -362,3 +363,6 @@ export const updateAuth = (
 ) => http.put<void>(PORT1 + `/permissions/${id}`, data);
 //删除按钮权限
 export const deleteAuth = (id: number | string) => http.delete<void>(PORT1 + `/permissions/${id}`);
+
+//仪表盘统计聚合
+export const getDashboardStats = () => http.get<Dashboard.Stats>(PORT1 + `/dashboard/stats`);

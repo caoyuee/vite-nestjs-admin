@@ -748,3 +748,27 @@ export namespace Cache {
     [key: string]: unknown;
   }
 }
+
+//仪表盘模块
+export namespace Dashboard {
+  /** 登录趋势单日 */
+  export interface LoginTrendItem {
+    date: string;
+    success: number;
+    fail: number;
+  }
+
+  /** 首页统计聚合 */
+  export interface Stats {
+    userTotal: number;
+    userTodayNew: number;
+    noticeTotal: number;
+    noticePublished: number;
+    onlineCount: number;
+    loginToday: number;
+    loginFailToday: number;
+    operLogToday: number;
+    taskActive: number;
+    loginTrend: LoginTrendItem[];
+  }
+}
