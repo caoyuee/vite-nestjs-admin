@@ -2,46 +2,23 @@
   <div class="message">
     <el-popover placement="bottom" :width="310" trigger="click">
       <template #reference>
-        <el-badge :value="5" class="item">
+        <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99" class="item">
           <i :class="'iconfont icon-xiaoxi'" class="toolBar-icon"></i>
         </el-badge>
       </template>
       <el-tabs v-model="activeName">
-        <el-tab-pane label="通知(5)" name="first">
-          <div class="message-list">
-            <div class="message-item">
+        <el-tab-pane :label="`通知(${unreadCount})`" name="first">
+          <div v-if="notices.length === 0" class="message-empty">
+            <img src="@/assets/images/notData.png" alt="notData" />
+            <div>暂无通知</div>
+          </div>
+          <div v-else class="message-list">
+            <div v-for="notice in notices" :key="notice.id" class="message-item"
+              @click="openNotice(notice)">
               <img src="@/assets/images/msg01.png" alt="" class="message-icon" />
               <div class="message-content">
-                <span class="message-title">一键三连 Geeker-Admin 🧡</span>
-                <span class="message-date">一分钟前</span>
-              </div>
-            </div>
-            <div class="message-item">
-              <img src="@/assets/images/msg02.png" alt="" class="message-icon" />
-              <div class="message-content">
-                <span class="message-title">一键三连 Geeker-Admin 💙</span>
-                <span class="message-date">一小时前</span>
-              </div>
-            </div>
-            <div class="message-item">
-              <img src="@/assets/images/msg03.png" alt="" class="message-icon" />
-              <div class="message-content">
-                <span class="message-title">一键三连 Geeker-Admin 💚</span>
-                <span class="message-date">半天前</span>
-              </div>
-            </div>
-            <div class="message-item">
-              <img src="@/assets/images/msg04.png" alt="" class="message-icon" />
-              <div class="message-content">
-                <span class="message-title">一键三连 Geeker-Admin 💜</span>
-                <span class="message-date">一星期前</span>
-              </div>
-            </div>
-            <div class="message-item">
-              <img src="@/assets/images/msg05.png" alt="" class="message-icon" />
-              <div class="message-content">
-                <span class="message-title">一键三连 Geeker-Admin 💛</span>
-                <span class="message-date">一个月前</span>
+                <span class="message-title">{{ notice.title }}</span>
+                <span class="message-date">{{ formatTime(notice.publishTime) }}</span>
               </div>
             </div>
           </div>
@@ -60,12 +37,62 @@
         </el-tab-pane>
       </el-tabs>
     </el-popover>
+    <NoticeDetailDialog ref="noticeDetailRef" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { ElNotification } from 'element-plus';
+import {
+    getNoticeUnreadCount,
+    markNoticeRead,
+    getPublicNoticeDetail,
+    getNoticeList,
+  } from '@/api/modules/system';
+import type { Notice } from '@/api/interface';
+import NoticeDetailDialog from '@/views/system/noticeManage/components/NoticeDetailDialog.vue';
+
 const activeName = ref('first');
+const unreadCount = ref(0);
+const notices = ref<Notice.NoticeItem[]>([]);
+const noticeDetailRef = ref<InstanceType<typeof NoticeDetailDialog> | null>(null);
+
+/** 拉取未读数与最新公告 */
+const loadMessage = async () => {
+  try {
+    const [unreadRes, noticeRes] = await Promise.all([
+      getNoticeUnreadCount(),
+      getNoticeList({ pageNum: 1, pageSize: 5 } as Notice.QueryNotice),
+    ]);
+    unreadCount.value = unreadRes.data?.unreadCount ?? 0;
+    notices.value = noticeRes.data.list;
+  } catch {
+    // 铃铛数据拉取失败不阻塞布局
+  }
+};
+
+/** 格式化公告时间 */
+const formatTime = (time?: string | Date | null) => {
+  if (!time) return '';
+  const text = typeof time === 'string' ? time : time.toISOString();
+  return text.slice(0, 16).replace('T', ' ');
+};
+
+/** 点击公告:标记已读 + 打开详情弹窗 */
+const openNotice = async (notice: Notice.NoticeItem) => {
+  markNoticeRead(notice.id).catch(() => {});
+  try {
+    const detail = await getPublicNoticeDetail(notice.id);
+    noticeDetailRef.value?.openDialog(detail.data);
+    // 已读一条,角标减一
+    unreadCount.value = Math.max(0, unreadCount.value - 1);
+  } catch {
+    ElNotification({ title: '提示', message: '公告详情加载失败', type: 'warning' });
+  }
+};
+
+onMounted(loadMessage);
 </script>
 
 <style scoped lang="scss">
@@ -80,11 +107,17 @@ const activeName = ref('first');
 .message-list {
   display: flex;
   flex-direction: column;
+  max-height: 300px;
+  overflow-y: auto;
   .message-item {
     display: flex;
     align-items: center;
     padding: 20px 0;
     border-bottom: 1px solid var(--el-border-color-light);
+    cursor: pointer;
+    &:hover {
+      background: var(--el-fill-color-light);
+    }
     &:last-child {
       border: none;
     }

@@ -389,3 +389,10 @@ export const updateTask = (
 ) => http.put<void>(PORT1 + `/tasks/${id}`, data);
 //删除定时任务(含执行日志)
 export const deleteTask = (taskKey: string) => http.delete<void>(PORT1 + `/tasks/${taskKey}`);
+
+//标记公告已读(当前用户,幂等)
+export const markNoticeRead = (id: number | string) =>
+  http.post<void>(PORT1 + `/notices/${id}/read`);
+//获取公告未读数(当前用户)
+export const getNoticeUnreadCount = () =>
+  http.get<{ unreadCount: number }>(PORT1 + `/notices/unread-count`);

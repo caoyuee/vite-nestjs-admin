@@ -56,6 +56,7 @@ import type { ECOption } from '@/components/ECharts/config';
 import { getPublicNotices, getPublicNoticeDetail, getDashboardStats } from '@/api/modules/system';
 import type { Notice, Dashboard } from '@/api/interface';
 import NoticeDetailDialog from '@/views/system/noticeManage/components/NoticeDetailDialog.vue';
+import { markNoticeRead } from '@/api/modules/system';
 
 const notices = ref<Notice.NoticeItem[]>([]);
 const total = ref(0);
@@ -140,6 +141,8 @@ const loadMore = async () => {
 };
 
 const openDetail = async (item: Notice.NoticeItem) => {
+  // 标记已读(静默失败不阻塞浏览)
+  markNoticeRead(item.id).catch(() => {});
   try {
     const detail = await getPublicNoticeDetail(item.id);
     detailRef.value?.openDialog(detail.data);

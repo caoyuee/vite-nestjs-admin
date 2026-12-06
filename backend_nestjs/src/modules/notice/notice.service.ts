@@ -185,6 +185,50 @@ export class NoticeService {
   /**
    * 用户端获取公告详情（仅已发布，浏览数 +1）
    */
+  /**
+   * 标记公告已读(用户级,幂等)
+   *
+   * @param userId 用户 ID
+   * @param noticeId 公告 ID
+   */
+  async markAsRead(userId: number, noticeId: number) {
+    const notice = await this.prisma.notice.findFirst({
+      where: { id: noticeId, deleteTime: null },
+      select: { id: true },
+    });
+    if (!notice) {
+      throw new NotFoundException('公告不存在');
+    }
+
+    // 幂等:重复标记不报错(unique 约束冲突时忽略)
+    await this.prisma.noticeRead.upsert({
+      where: { userId_noticeId: { userId, noticeId } },
+      update: {},
+      create: { userId, noticeId },
+    });
+
+    return { code: 200, message: '已标记已读', data: null };
+  }
+
+  /**
+   * 当前用户的公告未读数
+   *
+   * @description 未读数 = 已发布公告数 - 已读数(仅统计未删除公告)
+   * @param userId 用户 ID
+   */
+  async getUnreadCount(userId: number) {
+    const [publishedCount, readCount] = await Promise.all([
+      this.prisma.notice.count({ where: { status: 1, deleteTime: null } }),
+      this.prisma.noticeRead.count({ where: { userId } }),
+    ]);
+
+    return {
+      code: 200,
+      message: 'success',
+      data: { unreadCount: Math.max(0, publishedCount - readCount) },
+    };
+  }
+
   async getPublicNoticeDetail(id: number) {
     const notice = await this.prisma.notice.findFirst({
       where: { id, status: 1, deleteTime: null },

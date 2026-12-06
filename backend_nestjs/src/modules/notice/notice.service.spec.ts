@@ -11,6 +11,10 @@ const createPrisma = () => ({
     create: jest.fn(),
     updateMany: jest.fn(),
   },
+  noticeRead: {
+    upsert: jest.fn(),
+    count: jest.fn(),
+  },
   user: {
     findFirst: jest.fn(),
   },
@@ -215,4 +219,40 @@ describe('NoticeService', () => {
       }),
     );
   });
+  describe('公告已读', () => {
+    it('markAsRead:公告存在时幂等标记已读', async () => {
+      prisma.notice.findFirst.mockResolvedValue({ id: 5 });
+      prisma.noticeRead.upsert.mockResolvedValue({ id: 1 });
+
+      const result = await service.markAsRead(9, 5);
+
+      expect(result.code).toBe(200);
+      expect(prisma.noticeRead.upsert).toHaveBeenCalledWith({
+        where: { userId_noticeId: { userId: 9, noticeId: 5 } },
+        update: {},
+        create: { userId: 9, noticeId: 5 },
+      });
+    });
+
+    it('markAsRead:公告不存在时抛 404', async () => {
+      prisma.notice.findFirst.mockResolvedValue(null);
+      await expect(service.markAsRead(9, 999)).rejects.toThrow(NotFoundException);
+      expect(prisma.noticeRead.upsert).not.toHaveBeenCalled();
+    });
+
+    it('getUnreadCount:已发布数减已读数,不为负', async () => {
+      prisma.notice.count.mockResolvedValue(3);
+      prisma.noticeRead.count.mockResolvedValue(2);
+      const result = await service.getUnreadCount(9);
+      expect(result.data).toEqual({ unreadCount: 1 });
+    });
+
+    it('getUnreadCount:已读多于发布时返回 0', async () => {
+      prisma.notice.count.mockResolvedValue(2);
+      prisma.noticeRead.count.mockResolvedValue(5);
+      const result = await service.getUnreadCount(9);
+      expect(result.data).toEqual({ unreadCount: 0 });
+    });
+  });
+
 });

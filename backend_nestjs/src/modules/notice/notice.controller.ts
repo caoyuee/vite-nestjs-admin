@@ -109,6 +109,24 @@ export class NoticeController {
   }
 
   /**
+   * 标记公告已读(当前用户,幂等)
+   */
+  @Post(':id/read')
+  @ApiOperation({ summary: '标记公告已读' })
+  markAsRead(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.noticeService.markAsRead(Number(user.sub), Number(id));
+  }
+
+  /**
+   * 当前用户的公告未读数
+   */
+  @Get('unread-count')
+  @ApiOperation({ summary: '获取公告未读数' })
+  getUnreadCount(@CurrentUser() user: JwtPayload) {
+    return this.noticeService.getUnreadCount(Number(user.sub));
+  }
+
+  /**
    * 管理端：公告详情
    */
   @Get(':id')
