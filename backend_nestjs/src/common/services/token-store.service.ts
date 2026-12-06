@@ -116,6 +116,13 @@ export class TokenStoreService {
   }
 
   /**
+   * 读取登录锁定的剩余秒数(key 不存在返回 -2)
+   */
+  async getFailTtl(username: string): Promise<number> {
+    return this.redis.ttl(this.failKey(username));
+  }
+
+  /**
    * 登录失败计数 +1,首次写入时设置锁定窗口
    */
   async recordFail(username: string, lockMinutes: number): Promise<void> {

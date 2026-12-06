@@ -168,6 +168,12 @@ describe('TokenStoreService', () => {
       await expect(service.getFailCount('tom')).resolves.toBe(3);
     });
 
+    it('getFailTtl 返回锁定剩余秒数', async () => {
+      redis.ttl.mockResolvedValue(300);
+      await expect(service.getFailTtl('tom')).resolves.toBe(300);
+      expect(redis.ttl).toHaveBeenCalledWith('login_fail_tom');
+    });
+
     it('clearFail 删除计数', async () => {
       await service.clearFail('tom');
       expect(redis.del).toHaveBeenCalledWith('login_fail_tom');

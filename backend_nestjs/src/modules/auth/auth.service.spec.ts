@@ -9,7 +9,11 @@ import { SystemConfigService } from '../config/config.service';
 
 describe('AuthService captcha login', () => {
   const createService = (
-    options: { failCount?: number; maxFailCount?: number | null } = {},
+    options: {
+      failCount?: number;
+      maxFailCount?: number | null;
+      failTtl?: number;
+    } = {},
   ) => {
     const prisma = {
       user: {
@@ -24,6 +28,7 @@ describe('AuthService captcha login', () => {
       removeSession: jest.fn().mockResolvedValue(undefined),
       isTokenValid: jest.fn().mockResolvedValue(true),
       getFailCount: jest.fn().mockResolvedValue(options.failCount ?? 0),
+      getFailTtl: jest.fn().mockResolvedValue(options.failTtl ?? -2),
       recordFail: jest.fn().mockResolvedValue(undefined),
       clearFail: jest.fn().mockResolvedValue(undefined),
     };
@@ -126,6 +131,7 @@ describe('AuthService captcha login', () => {
     it('失败计数达上限时拒绝登录(默认阈值 5)', async () => {
       const { service, prisma, tokenStore, captchaService } = createService({
         failCount: 5,
+        failTtl: 300,
       });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
@@ -134,14 +140,18 @@ describe('AuthService captcha login', () => {
         password: bcrypt.hashSync('123456', 10),
         roles: '1',
       });
-      const login = {
+      // 每次登录重新生成验证码参数(验证码一次性消费)
+      const loginPayload = () => ({
         username: 'admin',
         password: '123456',
         ...captchaOf(captchaService),
-      };
+      });
 
-      await expect(service.login(login)).rejects.toThrow(/账号已锁定/);
+      // 提示携带真实剩余时间:failTtl 300s → 5 分钟
+      await expect(service.login(loginPayload())).rejects.toThrow(/账号已锁定/);
+      await expect(service.login(loginPayload())).rejects.toThrow(/请 5 分钟后再试/);
       expect(tokenStore.getFailCount).toHaveBeenCalledWith('admin');
+      expect(tokenStore.getFailTtl).toHaveBeenCalledWith('admin');
     });
 
     it('失败计数达自定义上限(系统参数)时拒绝登录', async () => {

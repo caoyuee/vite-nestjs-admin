@@ -129,6 +129,10 @@ export class AuthService {
         : AuthService.DEFAULT_LOCK_MINUTES;
     const failCount = await this.tokenStore.getFailCount(loginDto.username);
     if (failCount >= maxFailCount) {
+      // 提示真实剩余时间:读锁定 key 的 TTL 换算分钟(向上取整,兜底用配置时长)
+      const failTtl = await this.tokenStore.getFailTtl(loginDto.username);
+      const remainMinutes =
+        failTtl > 0 ? Math.max(1, Math.ceil(failTtl / 60)) : lockMinutes;
       await this.logService.recordLoginLog({
         username: loginDto.username,
         ip: meta?.ip || '未知',
@@ -138,7 +142,7 @@ export class AuthService {
         message: '账号已锁定',
       });
       throw new UnauthorizedException(
-        `账号已锁定,请 ${lockMinutes} 分钟后再试`,
+        `账号已锁定,请 ${remainMinutes} 分钟后再试`,
       );
     }
 
