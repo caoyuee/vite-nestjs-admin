@@ -21,7 +21,7 @@
           v-model="passwordForm.newPassword"
           type="password"
           show-password
-          placeholder="请输入新密码"
+          placeholder="请输入新密码（字母+数字，至少 6 位）"
           clearable
         ></el-input>
       </el-form-item>
