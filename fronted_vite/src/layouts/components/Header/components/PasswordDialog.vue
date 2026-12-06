@@ -123,6 +123,7 @@ const handleConfirm = () => {
         console.log(error);
       }
     } else {
+      // 密码校验未通过,保持静默(表单已展示错误)
     }
   });
 };

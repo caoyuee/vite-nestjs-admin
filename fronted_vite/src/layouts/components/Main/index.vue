@@ -2,11 +2,11 @@
   <Maximize v-show="maximize" />
   <Tabs v-show="tabs" />
   <el-main>
-    <router-view v-slot="{ Component, route }">
+    <router-view v-slot="{ Component: RouteComponent, route }">
       <transition appear name="fade-transform" mode="out-in">
         <keep-alive :include="keepAliveName">
           <component
-            :is="createComponentWrapper(Component, route)"
+            :is="createComponentWrapper(RouteComponent, route)"
             v-if="isRouterShow"
             :key="route.fullPath"
           />

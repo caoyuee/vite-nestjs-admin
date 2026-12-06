@@ -533,20 +533,7 @@ export function useThreeScene() {
   // true 表示正在放大，false 表示正在缩小
   const scaleIncreasing = ref(true);
 
-  //封装纹理动画方法
-  const textureAnimation = (texture: THREE.Texture) => {
-    if (isDestroyed) return; // 组件销毁后停止循环,防止泄漏
-    // 纹理动画
-    texture.offset.x += 0.005;
-    texture.offset.y += 0.005;
-    if (texture.offset.x > 1) {
-      texture.offset.x = 0;
-    }
-    if (texture.offset.y > 1) {
-      texture.offset.y = 0;
-    }
-    requestAnimationFrame(textureAnimation.bind(null, texture));
-  };
+
 
   //封装动画循环渲染方法
   const animate = (

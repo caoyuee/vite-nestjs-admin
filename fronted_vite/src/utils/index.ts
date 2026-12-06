@@ -24,7 +24,8 @@ export function localGet(key: string) {
   const value = window.localStorage.getItem(key);
   try {
     return JSON.parse(window.localStorage.getItem(key) as string);
-  } catch (error) {
+  } catch {
+    // JSON 解析失败返回默认值
     return value;
   }
 }
@@ -96,7 +97,7 @@ export function isObjectValueEqual(a: Record<string, unknown>, b: Record<string,
     const propName = aProps[i];
     const propA = a[propName];
     const propB = b[propName];
-    if (!b.hasOwnProperty(propName)) return false;
+    if (!Object.prototype.hasOwnProperty.call(b, propName)) return false;
     if (propA && propB && typeof propA === 'object' && typeof propB === 'object') {
       if (!isObjectValueEqual(propA as Record<string, unknown>, propB as Record<string, unknown>))
         return false;

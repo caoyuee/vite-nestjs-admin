@@ -10,6 +10,7 @@
         >时间：{{ formatTime(notice.publishTime) }}</span
       >
     </div>
+    <!-- eslint-disable-next-line vue/no-v-html -- 公告内容入库前经 sanitize-html 消毒 -->
     <div class="notice-content" v-html="notice?.content || ''"></div>
   </el-dialog>
 </template>

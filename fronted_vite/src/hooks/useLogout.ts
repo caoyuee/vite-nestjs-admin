@@ -18,5 +18,7 @@ export const useLogout = async () => {
     userStore.setToken('');
     // 3.重定向到登陆页
     router.replace(LOGIN_URL);
-  } catch (error) {}
+  } catch {
+    // 登出接口失败也继续跳转登录页
+  }
 };

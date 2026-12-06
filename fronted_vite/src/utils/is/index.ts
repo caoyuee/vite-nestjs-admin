@@ -8,7 +8,9 @@ export function is(val: unknown, type: string) {
 /**
  * @description:  是否为函数
  */
-export function isFunction<T = Function>(val: unknown): val is T {
+export function isFunction<T = (...args: unknown[]) => unknown>(
+  val: unknown,
+): val is T {
   return is(val, 'Function');
 }
 
