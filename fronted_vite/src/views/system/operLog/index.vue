@@ -54,6 +54,45 @@
         </el-tooltip>
       </template>
 
+      <!-- 详情操作 -->
+      <template #operation="scope">
+        <el-button type="primary" link size="small" @click="handleDetail(scope.row)">
+          详情
+        </el-button>
+      </template>
+
+      <!-- 详情弹窗 -->
+      <el-dialog v-model="detailVisible" title="操作日志详情" width="640px">
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="操作模块">{{ detailRow.module }}</el-descriptions-item>
+          <el-descriptions-item label="操作人">{{ detailRow.username ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="请求方法">
+            <el-tag size="small" :type="getMethodType(detailRow.method)">{{ detailRow.method }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag size="small" :type="detailRow.status ? 'success' : 'danger'">
+              {{ detailRow.status ? '成功' : '失败' }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="请求 URL" :span="2">
+            {{ detailRow.url }}
+          </el-descriptions-item>
+          <el-descriptions-item label="操作 IP">{{ detailRow.ip ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="耗时">
+            {{ detailRow.duration != null ? detailRow.duration + 'ms' : '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="操作时间" :span="2">
+            {{ detailRow.createTime }}
+          </el-descriptions-item>
+          <el-descriptions-item label="响应信息" :span="2">
+            {{ detailRow.message ?? '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="请求参数" :span="2">
+            <pre class="log-params-pre">{{ formatParams(detailRow.params) }}</pre>
+          </el-descriptions-item>
+        </el-descriptions>
+      </el-dialog>
+
       <!-- 耗时 -->
       <template #duration="scope">
         <span
@@ -129,6 +168,14 @@ const handleClearLogs = async () => {
 /**
  * 格式化请求参数（JSON 美化）
  */
+// 详情弹窗状态与当前行
+const detailVisible = ref(false);
+const detailRow = ref<System.OperationLogItem>({} as System.OperationLogItem);
+const handleDetail = (row: System.OperationLogItem) => {
+  detailRow.value = row;
+  detailVisible.value = true;
+};
+
 const formatParams = (params: unknown): string => {
   if (params == null) return '-';
   try {
@@ -229,6 +276,7 @@ const columns: ColumnProps[] = [
       return scope.row.createTime ? new Date(scope.row.createTime).toLocaleString('zh-CN') : '-';
     },
   },
+  { prop: 'operation', label: '操作', width: 80, fixed: 'right' },
 ];
 
 // 导出列表(携带当前搜索参数,后端遵循数据权限)
@@ -257,5 +305,13 @@ const handleExport = () =>
 .duration-warning {
   color: #e6a23c;
   font-weight: 600;
+}
+.log-params-pre {
+  margin: 0;
+  max-height: 300px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
 }
 </style>
