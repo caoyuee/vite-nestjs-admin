@@ -88,6 +88,7 @@
 | 通知公告 | `/api/system/notices` |
 | 系统参数 | `/api/system/configs` |
 | 定时任务 | `/api/system/tasks` |
+| 系统监控 | `/api/system/monitor` |
 | 演示用户 | `/api/system/demo/users` |
 | 上传 | `/api/upload` |
 

@@ -62,8 +62,10 @@
 
 - Node.js 18+
 - pnpm 10.20.0+
-- PostgreSQL 14+
+- PostgreSQL 18+（compose 使用 postgres:latest，18+ 数据卷挂载 `/var/lib/postgresql`）
 - Redis 6.0+
+
+本地初始化后内置演示账号：`admin / admin123`（超管，数据权限与按钮权限豁免）、`limited / limited123`（受限演示角色，仅用户编辑权限）。
 
 本项目统一使用 `pnpm`，不要使用 `npm` 或 `yarn` 安装依赖。
 

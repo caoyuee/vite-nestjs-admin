@@ -10,19 +10,19 @@
 | --- | --- | --- |
 | 认证 | `/api/system/auth` | 登录、退出登录 |
 | 当前用户 | `/api/system/users/me` | 当前登录用户资料、当前用户密码 |
-| 用户管理 | `/api/system/users` | 后台用户管理 |
+| 用户管理 | `/api/system/users` | 后台用户管理、列表导出、批量导入与模板下载 |
 | 岗位管理 | `/api/system/posts` | 岗位管理 |
 | 菜单 | `/api/system/menus` | 菜单管理、当前用户菜单 |
-| 角色 | `/api/system/roles` | 角色管理、角色授权 |
-| 权限 | `/api/system/permissions` | 按钮权限、表格权限 |
-| 日志 | `/api/system/logs` | 系统日志、登录日志、操作日志的查询与清理 |
+| 角色 | `/api/system/roles` | 角色管理、角色授权、列表导出 |
+| 权限 | `/api/system/permissions` | 按钮权限、表格权限、按钮权限 CRUD |
+| 日志 | `/api/system/logs` | 系统日志、登录日志、操作日志的查询、清理与导出 |
 | 字典类型 | `/api/system/dict-types` | 字典类型管理（两级字典） |
 | 字典数据 | `/api/system/dict-data` | 字典数据管理、按类型读取键值对 |
-| 通知公告 | `/api/system/notices` | 公告发布与用户查看 |
+| 通知公告 | `/api/system/notices` | 公告发布与用户查看、列表导出 |
 | 系统参数 | `/api/system/configs` | 系统级键值配置管理 |
 | 定时任务 | `/api/system/tasks` | 定时任务启停与执行日志 |
-| 文件管理 | `/api/system/files` | 文件列表与删除；切片上传见 `/api/upload/chunk*` |
-| 系统监控 | `/api/system/monitor` | 服务器状态与应用信息 |
+| 文件管理 | `/api/system/files` | 文件列表、删除与记录导出；切片上传见 `/api/upload/chunk*` |
+| 系统监控 | `/api/system/monitor` | 服务器状态与应用信息、在线用户与强退、缓存监控与白名单清理 |
 | 演示用户 | `/api/system/demo/users` | ProTable 等演示页面使用的数据 |
 | 上传 | `/api/upload` | 图片、视频等文件上传 |
 

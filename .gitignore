@@ -38,3 +38,8 @@ fronted_vite/public/tiles/
 # OS files
 Thumbs.db
 ehthumbs.db
+# 数据库快照与旧数据备份(含密码哈希,不入库)
+nestjs-vite-sql.sql
+koajs-sql.sql
+*.sql
+!docs/**/*.sql
