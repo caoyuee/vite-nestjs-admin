@@ -13,7 +13,8 @@
             <div>暂无通知</div>
           </div>
           <div v-else class="message-list">
-            <div v-for="notice in notices" :key="notice.id" class="message-item"
+            <div
+v-for="notice in notices" :key="notice.id" class="message-item"
               @click="openNotice(notice)">
               <img src="@/assets/images/msg01.png" alt="" class="message-icon" />
               <div class="message-content">
