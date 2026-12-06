@@ -14,6 +14,7 @@ describe('AuthService captcha login', () => {
       failCount?: number;
       maxFailCount?: number | null;
       failTtl?: number;
+      captchaEnabled?: boolean;
     } = {},
   ) => {
     const prisma = {
@@ -41,14 +42,27 @@ describe('AuthService captcha login', () => {
             key === 'system.login.maxFailCount' &&
               options.maxFailCount !== undefined
               ? options.maxFailCount
-              : null,
+              : key === 'system.login.captchaEnabled' &&
+                  options.captchaEnabled !== undefined
+                ? options.captchaEnabled
+                : null,
           ),
         ),
     };
+    // 内存存储 mock:set/get/del 真实读写,支持"验证码一次性消费"语义
+    const captchaStore = new Map<string, string>();
     const captchaRedis = {
-      set: jest.fn(),
-      get: jest.fn(),
-      del: jest.fn(),
+      set: jest.fn((key: string, val: string) => {
+        captchaStore.set(key, val);
+        return Promise.resolve('OK');
+      }),
+      get: jest.fn((key: string) =>
+        Promise.resolve(captchaStore.get(key) ?? null),
+      ),
+      del: jest.fn((key: string) => {
+        captchaStore.delete(key);
+        return Promise.resolve(1);
+      }),
     };
     const captchaService = new CaptchaService(
       captchaRedis as unknown as Redis,
@@ -94,7 +108,7 @@ describe('AuthService captcha login', () => {
   it('logs in with a valid captcha and invalidates the captcha after use', async () => {
     const { service, prisma, jwtService, tokenStore, captchaService } =
       createService();
-    const captcha = captchaService.generateCaptcha();
+    const captcha = await captchaService.generateCaptcha();
     prisma.user.findFirst.mockResolvedValue({
       id: 1,
       username: 'admin',
@@ -132,8 +146,10 @@ describe('AuthService captcha login', () => {
   });
 
   describe('登录锁定', () => {
-    const captchaOf = (captchaService: CaptchaService) => {
-      const captcha = captchaService.generateCaptcha();
+    const captchaOf = async (
+      captchaService: CaptchaService,
+    ): Promise<{ captchaId: string; captchaCode: string }> => {
+      const captcha = await captchaService.generateCaptcha();
       return { captchaId: captcha.captchaId, captchaCode: 'a7k9' };
     };
 
@@ -141,6 +157,7 @@ describe('AuthService captcha login', () => {
       const { service, prisma, tokenStore, captchaService } = createService({
         failCount: 5,
         failTtl: 300,
+        captchaEnabled: false,
       });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
@@ -150,15 +167,17 @@ describe('AuthService captcha login', () => {
         roles: '1',
       });
       // 每次登录重新生成验证码参数(验证码一次性消费)
-      const loginPayload = () => ({
+      const loginPayload = async () => ({
         username: 'admin',
         password: '123456',
-        ...captchaOf(captchaService),
+        ...(await captchaOf(captchaService)),
       });
 
       // 提示携带真实剩余时间:failTtl 300s → 5 分钟
-      await expect(service.login(loginPayload())).rejects.toThrow(/账号已锁定/);
-      await expect(service.login(loginPayload())).rejects.toThrow(
+      await expect(service.login(await loginPayload())).rejects.toThrow(
+        /账号已锁定/,
+      );
+      await expect(service.login(await loginPayload())).rejects.toThrow(
         /请 5 分钟后再试/,
       );
       expect(tokenStore.getFailCount).toHaveBeenCalledWith('admin');
@@ -169,6 +188,7 @@ describe('AuthService captcha login', () => {
       const { service, prisma, captchaService } = createService({
         failCount: 2,
         maxFailCount: 2,
+        captchaEnabled: false,
       });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
@@ -180,14 +200,16 @@ describe('AuthService captcha login', () => {
       const login = {
         username: 'admin',
         password: '123456',
-        ...captchaOf(captchaService),
+        ...(await captchaOf(captchaService)),
       };
 
       await expect(service.login(login)).rejects.toThrow(/账号已锁定/);
     });
 
     it('密码错误时记录失败计数', async () => {
-      const { service, prisma, tokenStore, captchaService } = createService();
+      const { service, prisma, tokenStore, captchaService } = createService({
+        captchaEnabled: false,
+      });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
         username: 'admin',
@@ -198,7 +220,7 @@ describe('AuthService captcha login', () => {
       const login = {
         username: 'admin',
         password: 'wrong-password',
-        ...captchaOf(captchaService),
+        ...(await captchaOf(captchaService)),
       };
 
       await expect(service.login(login)).rejects.toThrow('密码错误');
@@ -208,6 +230,7 @@ describe('AuthService captcha login', () => {
     it('登录成功后清除失败计数', async () => {
       const { service, prisma, tokenStore, captchaService } = createService({
         failCount: 2,
+        captchaEnabled: false,
       });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
@@ -219,7 +242,7 @@ describe('AuthService captcha login', () => {
       const login = {
         username: 'admin',
         password: '123456',
-        ...captchaOf(captchaService),
+        ...(await captchaOf(captchaService)),
       };
 
       await service.login(login);
@@ -231,6 +254,7 @@ describe('AuthService captcha login', () => {
       const { service, prisma, captchaService } = createService({
         failCount: 3,
         maxFailCount: 5,
+        captchaEnabled: false,
       });
       prisma.user.findFirst.mockResolvedValue({
         id: 1,
@@ -242,7 +266,7 @@ describe('AuthService captcha login', () => {
       const login = {
         username: 'admin',
         password: '123456',
-        ...captchaOf(captchaService),
+        ...(await captchaOf(captchaService)),
       };
 
       const result = await service.login(login);

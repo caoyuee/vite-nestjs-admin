@@ -74,9 +74,16 @@ export class SystemAuthController {
   @ApiOperation({ summary: '获取登录验证码' })
   async getCaptcha() {
     // 验证码开关/类型走系统参数(默认开/字母)
-    const enabled = await this.readBooleanConfig('system.login.captchaEnabled', true);
+    const enabled = await this.readBooleanConfig(
+      'system.login.captchaEnabled',
+      true,
+    );
     if (!enabled) {
-      return { code: 200, message: 'success', data: { enabled: false, captchaId: '', svg: '' } };
+      return {
+        code: 200,
+        message: 'success',
+        data: { enabled: false, captchaId: '', svg: '' },
+      };
     }
     const type = await this.readCaptchaType();
     const result = await this.captchaService.generateCaptcha(type);
@@ -84,14 +91,19 @@ export class SystemAuthController {
   }
 
   /** 读布尔系统参数(缺省/非法回退默认值) */
-  private async readBooleanConfig(key: string, defaultValue: boolean): Promise<boolean> {
+  private async readBooleanConfig(
+    key: string,
+    defaultValue: boolean,
+  ): Promise<boolean> {
     const value = await this.systemConfigService.getValue(key);
     return value === true ? true : value === false ? false : defaultValue;
   }
 
   /** 读验证码类型系统参数 */
   private async readCaptchaType(): Promise<'letter' | 'number'> {
-    const value = await this.systemConfigService.getValue('system.login.captchaType');
+    const value = await this.systemConfigService.getValue(
+      'system.login.captchaType',
+    );
     return value === 'number' ? 'number' : 'letter';
   }
 

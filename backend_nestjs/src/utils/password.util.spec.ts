@@ -3,7 +3,9 @@ import { validatePasswordComplexity } from './password.util';
 describe('validatePasswordComplexity', () => {
   it('纯数字不通过', () => {
     expect(validatePasswordComplexity('123456').valid).toBe(false);
-    expect(validatePasswordComplexity('123456').message).toContain('字母和数字');
+    expect(validatePasswordComplexity('123456').message).toContain(
+      '字母和数字',
+    );
   });
 
   it('纯字母不通过', () => {

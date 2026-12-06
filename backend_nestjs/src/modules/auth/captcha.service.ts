@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Optional,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { REDIS_CLIENT } from '../../config/redis.config';
 import type Redis from 'ioredis';
 
@@ -45,10 +50,14 @@ export class CaptchaService {
    * @param captchaType 验证码类型(系统参数 system.login.captchaType 控制,默认 letter)
    * @returns 启用标记、验证码 ID 和 SVG 字符串
    */
-  async generateCaptcha(captchaType: CaptchaType = 'letter'): Promise<CaptchaResponse> {
+  async generateCaptcha(
+    captchaType: CaptchaType = 'letter',
+  ): Promise<CaptchaResponse> {
     const captchaId = randomUUID();
     // 测试钩子优先;生产按类型生成
-    const code = this.codeFactory ? this.codeFactory(captchaType) : createCode(captchaType);
+    const code = this.codeFactory
+      ? this.codeFactory(captchaType)
+      : createCode(captchaType);
     await this.redis.set(
       `${CAPTCHA_KEY_PREFIX}${captchaId}`,
       code.toLowerCase(),
@@ -71,7 +80,10 @@ export class CaptchaService {
    * @param captchaCode - 用户输入的验证码
    * @returns 是否校验通过
    */
-  async validateCaptcha(captchaId: string, captchaCode: string): Promise<boolean> {
+  async validateCaptcha(
+    captchaId: string,
+    captchaCode: string,
+  ): Promise<boolean> {
     const key = `${CAPTCHA_KEY_PREFIX}${captchaId}`;
 
     const record = await this.redis.get(key);

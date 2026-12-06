@@ -20,7 +20,9 @@ export interface PasswordValidation {
  * @param password 待校验的明文密码
  * @returns 校验结果(不通过时携带错误提示)
  */
-export function validatePasswordComplexity(password: string): PasswordValidation {
+export function validatePasswordComplexity(
+  password: string,
+): PasswordValidation {
   if (!password || password.length < 6) {
     return { valid: false, message: '密码长度至少 6 位' };
   }

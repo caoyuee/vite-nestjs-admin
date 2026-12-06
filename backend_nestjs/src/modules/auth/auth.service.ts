@@ -78,7 +78,9 @@ export class AuthService {
    * 读取登录验证码开关(系统参数,缺省/非法回退为开启)
    */
   private async isCaptchaEnabled(): Promise<boolean> {
-    const value = await this.systemConfigService.getValue('system.login.captchaEnabled');
+    const value = await this.systemConfigService.getValue(
+      'system.login.captchaEnabled',
+    );
     return value === false ? false : true;
   }
 
