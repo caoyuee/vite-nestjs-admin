@@ -171,6 +171,9 @@ export class MenuService {
       throw new BadRequestException('菜单编辑失败');
     }
 
+    // 菜单变更影响权限缓存与菜单树缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
+
     return {
       code: 201,
       message: '编辑成功,请刷新页面',
@@ -207,6 +210,9 @@ export class MenuService {
     if (!result || result.count === 0) {
       throw new BadRequestException('菜单删除失败');
     }
+
+    // 菜单变更影响权限缓存与菜单树缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
 
     return {
       code: 200,
@@ -290,6 +296,13 @@ export class MenuService {
       return { code: 200, message: '未获取到菜单', data: [] };
     }
 
+    // 菜单树按角色集合缓存(菜单变更时全量失效,TTL 兜底)
+    const cacheKey = `menu_tree_${[...new Set(ids)].sort((a, b) => a - b).join('-')}`;
+    const cached = await this.tokenStore.getDataScopeCache(cacheKey);
+    if (cached) {
+      return cached as { code: number; message: string; data: unknown[] };
+    }
+
     // 查询角色详情
     const roleList = await this.prisma.role.findMany({
       where: { id: { in: ids }, deleteTime: null },
@@ -306,8 +319,10 @@ export class MenuService {
       parseCsvArray(role.useMenus),
     );
 
-    // 返回菜单树形结构
-    return this.getMenuList([...new Set(menuIds)]);
+    // 返回菜单树形结构并写入缓存
+    const result = await this.getMenuList([...new Set(menuIds)]);
+    await this.tokenStore.setDataScopeCache(cacheKey, result);
+    return result;
   }
 
   /**

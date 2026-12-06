@@ -236,14 +236,22 @@ describe('TokenStoreService', () => {
     });
 
     it('invalidateAllCaches 遍历删除全部权限缓存 key', async () => {
+      // 4 组 pattern 各 SCAN 一次(cursor 立即回 0)
       redis.scan
         .mockResolvedValueOnce(['0', ['perm_cache_1', 'scope_cache_1']])
-        .mockResolvedValueOnce(['0', []]);
-      redis.del.mockResolvedValue(2);
+        .mockResolvedValueOnce(['0', []])
+        .mockResolvedValueOnce(['0', ['menu_tree_1']])
+        .mockResolvedValueOnce(['0', ['dict_cache_sys_yes_no']]);
+      redis.del
+        .mockResolvedValueOnce(2)
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(1);
 
       await service.invalidateAllCaches();
 
       expect(redis.del).toHaveBeenCalledWith('perm_cache_1', 'scope_cache_1');
+      expect(redis.del).toHaveBeenCalledWith('menu_tree_1');
+      expect(redis.del).toHaveBeenCalledWith('dict_cache_sys_yes_no');
     });
   });
 });

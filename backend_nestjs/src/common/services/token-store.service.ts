@@ -214,7 +214,12 @@ export class TokenStoreService {
    * 角色授权/角色变更/按钮权限变更等影响多用户的场景调用。
    */
   async invalidateAllCaches(): Promise<void> {
-    const patterns = ['perm_cache_*', 'scope_cache_*'];
+    const patterns = [
+      'perm_cache_*',
+      'scope_cache_*',
+      'menu_tree_*',
+      'dict_cache_*',
+    ];
     for (const pattern of patterns) {
       let cursor = '0';
       do {

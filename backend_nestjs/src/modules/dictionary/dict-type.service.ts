@@ -13,6 +13,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import { Prisma } from '../../generated/prisma/client';
 import { CreateDictTypeDto } from './dto/create-dict-type.dto';
 import { DictTypeListQueryDto } from './dto/dict-type-list-query.dto';
@@ -23,7 +24,10 @@ import { UpdateDictTypeDto } from './dto/update-dict-type.dto';
  */
 @Injectable()
 export class DictTypeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokenStore: TokenStoreService,
+  ) {}
 
   /**
    * 分页查询字典类型列表
@@ -87,6 +91,9 @@ export class DictTypeService {
       },
     });
 
+    // 字典类型变更影响字典缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
+
     return {
       code: 201,
       message: '创建成功',
@@ -132,6 +139,9 @@ export class DictTypeService {
       throw new BadRequestException('更新字典类型失败');
     }
 
+    // 字典类型变更影响字典缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
+
     return {
       code: 200,
       message: '字典类型更新成功',
@@ -166,6 +176,9 @@ export class DictTypeService {
     if (!result || result.count === 0) {
       throw new BadRequestException('删除字典类型失败');
     }
+
+    // 字典类型变更影响字典缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
 
     return {
       code: 200,

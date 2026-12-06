@@ -13,6 +13,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import { Prisma } from '../../generated/prisma/client';
 import { CreateDictDataDto } from './dto/create-dict-data.dto';
 import { DictDataListQueryDto } from './dto/dict-data-list-query.dto';
@@ -23,7 +24,10 @@ import { UpdateDictDataDto } from './dto/update-dict-data.dto';
  */
 @Injectable()
 export class DictDataService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokenStore: TokenStoreService,
+  ) {}
 
   /**
    * 分页查询字典数据（按字典类型必填筛选）
@@ -90,6 +94,9 @@ export class DictDataService {
       },
     });
 
+    // 字典变更影响字典缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
+
     return {
       code: 201,
       message: '创建成功',
@@ -131,6 +138,9 @@ export class DictDataService {
       throw new BadRequestException('更新字典数据失败');
     }
 
+    // 字典变更影响字典缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
+
     return {
       code: 200,
       message: '字典数据更新成功',
@@ -158,6 +168,9 @@ export class DictDataService {
       throw new BadRequestException('删除字典数据失败');
     }
 
+    // 字典变更影响字典缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
+
     return {
       code: 200,
       message: '字典数据删除成功',
@@ -169,15 +182,24 @@ export class DictDataService {
    * 按字典类型读取启用状态的键值对（供下拉/标签）
    */
   async getDictDataByType(dictType: string) {
+    // 字典数据按类型缓存(字典变更时全量失效,TTL 兜底)
+    const cacheKey = `dict_cache_${dictType}`;
+    const cached = await this.tokenStore.getDataScopeCache(cacheKey);
+    if (cached) {
+      return cached as { code: number; message: string; data: unknown[] };
+    }
+
     const list = await this.prisma.dictData.findMany({
       where: { dictType, status: 1, deleteTime: null },
       orderBy: [{ sort: 'asc' }, { createTime: 'desc' }],
     });
 
-    return {
+    const result = {
       code: 200,
       message: 'success',
       data: list,
     };
+    await this.tokenStore.setDataScopeCache(cacheKey, result);
+    return result;
   }
 }

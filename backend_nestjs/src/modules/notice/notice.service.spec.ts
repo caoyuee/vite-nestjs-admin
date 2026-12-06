@@ -236,7 +236,9 @@ describe('NoticeService', () => {
 
     it('markAsRead:公告不存在时抛 404', async () => {
       prisma.notice.findFirst.mockResolvedValue(null);
-      await expect(service.markAsRead(9, 999)).rejects.toThrow(NotFoundException);
+      await expect(service.markAsRead(9, 999)).rejects.toThrow(
+        NotFoundException,
+      );
       expect(prisma.noticeRead.upsert).not.toHaveBeenCalled();
     });
 
@@ -254,5 +256,4 @@ describe('NoticeService', () => {
       expect(result.data).toEqual({ unreadCount: 0 });
     });
   });
-
 });

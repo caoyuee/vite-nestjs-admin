@@ -21,7 +21,14 @@ describe('DictTypeService', () => {
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new DictTypeService(prisma as unknown as PrismaService);
+    service = new DictTypeService(
+      prisma as unknown as PrismaService,
+      {
+        getDataScopeCache: jest.fn().mockResolvedValue(null),
+        setDataScopeCache: jest.fn().mockResolvedValue(undefined),
+        invalidateAllCaches: jest.fn().mockResolvedValue(undefined),
+      } as never,
+    );
   });
 
   it('returns paginated types filtered by name', async () => {
