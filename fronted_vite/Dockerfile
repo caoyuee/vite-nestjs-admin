@@ -2,7 +2,9 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# preinstall 引用构建上下文外的 ../scripts/check-pnpm.js,容器构建时移除
+RUN node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('./package.json','utf8'));delete p.scripts.preinstall;fs.writeFileSync('./package.json',JSON.stringify(p,null,2))"
 RUN corepack enable && pnpm install --frozen-lockfile
 
 COPY . .
