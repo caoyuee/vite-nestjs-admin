@@ -34,6 +34,7 @@ import { MenuListQueryDto } from './dto/menu-list-query.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { RequireMenu } from '../../common/decorators/require-menu.decorator';
 // 当前用户装饰器，获取当前登录用户信息
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 // 操作日志装饰器，标记需要记录操作日志的写操作
@@ -70,6 +71,7 @@ export class SystemMenuController {
   /**
    * 获取全部菜单
    */
+  @RequireMenu('menuManage')
   @Get()
   @ApiOperation({ summary: '获取全部菜单' })
   async getAllMenus(@Query() query: MenuListQueryDto) {

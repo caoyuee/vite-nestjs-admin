@@ -15,6 +15,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import { PrismaService } from '../../common/services/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 import { AuthQueryDto } from './dto/auth-query.dto';
@@ -29,7 +30,10 @@ export class AuthPermissionService {
    *
    * @param prisma - Prisma 数据库服务（全局模块提供）
    */
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokenStore: TokenStoreService,
+  ) {}
 
   /**
    * 获取权限列表
@@ -129,6 +133,8 @@ export class AuthPermissionService {
         menuId: dto.menuId,
       },
     });
+    // 按钮权限变更影响权限缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
     return { code: 201, message: '创建成功', data: null };
   }
 
@@ -187,6 +193,8 @@ export class AuthPermissionService {
     if (!result || result.count === 0) {
       throw new BadRequestException('权限更新失败');
     }
+    // 按钮权限变更影响权限缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
     return { code: 200, message: '更新成功', data: null };
   }
 
@@ -205,6 +213,8 @@ export class AuthPermissionService {
       where: { id: Number(id), deleteTime: null },
       data: { deleteTime: new Date() },
     });
+    // 按钮权限变更影响权限缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
     return { code: 200, message: '删除成功', data: null };
   }
 }

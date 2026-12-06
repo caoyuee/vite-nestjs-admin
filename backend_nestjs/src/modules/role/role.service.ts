@@ -26,6 +26,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import { ExcelService, ExcelColumn } from '../../common/services/excel.service';
 import { Prisma } from '../../generated/prisma/client';
 import { parseCsvArray, toCsvArray } from '../../utils/prisma-array.util';
@@ -55,6 +56,7 @@ export class RoleService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly excelService: ExcelService,
+    private readonly tokenStore: TokenStoreService,
   ) {}
 
   /**
@@ -292,6 +294,8 @@ export class RoleService {
     if (!result || result.count === 0) {
       throw new BadRequestException('角色更新失败');
     }
+    // 角色变更影响权限缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
 
     return {
       code: 200,
@@ -449,6 +453,8 @@ export class RoleService {
     if (!result || result.count === 0) {
       throw new BadRequestException('角色删除失败');
     }
+    // 角色删除影响权限缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
 
     return {
       code: 200,
@@ -503,6 +509,8 @@ export class RoleService {
     if (!result || result.count === 0) {
       throw new BadRequestException('授权失败，未更新任何记录');
     }
+    // 授权变更影响权限缓存,全量失效
+    await this.tokenStore.invalidateAllCaches();
 
     return {
       code: 200,

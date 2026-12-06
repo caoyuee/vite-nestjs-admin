@@ -37,6 +37,7 @@ import { UpdateRoleDto } from './dto/update-role.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { RequireMenu } from '../../common/decorators/require-menu.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { SkipResponse } from '../../common/decorators/skip-response.decorator';
@@ -63,6 +64,7 @@ export class SystemRoleController {
   /**
    * 获取角色列表
    */
+  @RequireMenu('roleManage')
   @Get()
   @ApiOperation({ summary: '获取角色列表' })
   async getRoleList(@Query() query: RoleListQueryDto) {

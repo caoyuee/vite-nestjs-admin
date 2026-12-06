@@ -43,6 +43,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { RequireMenu } from '../../common/decorators/require-menu.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { SkipResponse } from '../../common/decorators/skip-response.decorator';
@@ -78,6 +79,7 @@ export class SystemUsersController {
   /**
    * 获取用户列表
    */
+  @RequireMenu('userManage')
   @Get()
   @ApiOperation({ summary: '获取用户列表' })
   async getUserList(

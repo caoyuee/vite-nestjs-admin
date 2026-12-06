@@ -372,6 +372,10 @@ export class UserService {
     if (updateData.status === false) {
       await this.tokenStoreService.removeSession(String(userId));
     }
+    // 角色/部门变更影响权限与数据范围缓存,失效该用户缓存
+    if (updateData.roles !== undefined || updateData.departmentId !== undefined) {
+      await this.tokenStoreService.invalidateUserCache(String(userId));
+    }
 
     return {
       code: 200,
@@ -415,6 +419,8 @@ export class UserService {
 
     // 安全闭环:删除用户立即踢出其在线会话
     await this.tokenStoreService.removeSession(String(userId));
+    // 删除影响数据范围缓存,失效该用户缓存
+    await this.tokenStoreService.invalidateUserCache(String(userId));
 
     return {
       code: 200,

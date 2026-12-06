@@ -2,6 +2,9 @@ import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 import { PermissionsGuard } from './permissions.guard';
 
+const PERMISSION = 'require_permission';
+const MENU = 'require_menu';
+
 /** 构造 ExecutionContext mock:仅提供 switchToHttp().getRequest 与 Reflector 元数据读取 */
 const createContext = (
   user: unknown,
@@ -26,11 +29,22 @@ const createPrisma = () => ({
   menu: { findMany: jest.fn() },
 });
 
+const createTokenStore = () => ({
+  getPermissionCache: jest.fn().mockResolvedValue(null),
+  setPermissionCache: jest.fn().mockResolvedValue(undefined),
+});
+
 /** 构造守卫实例 */
 const buildGuard = (
   prisma: ReturnType<typeof createPrisma>,
   meta: Record<string, unknown>,
-) => new PermissionsGuard(createReflector(meta), prisma as never);
+  tokenStore: ReturnType<typeof createTokenStore> = createTokenStore(),
+) =>
+  new PermissionsGuard(
+    createReflector(meta),
+    prisma as never,
+    tokenStore as never,
+  );
 
 describe('PermissionsGuard', () => {
   let prisma: ReturnType<typeof createPrisma>;
@@ -178,7 +192,62 @@ describe('PermissionsGuard', () => {
       ).rejects.toThrow('没有访问该页面的权限');
     });
   });
-});
 
-const PERMISSION = 'require_permission';
-const MENU = 'require_menu';
+  describe('权限缓存', () => {
+    it('缓存命中时跳过角色/权限/菜单查库', async () => {
+      const tokenStore = {
+        getPermissionCache: jest.fn().mockResolvedValue({
+          permissions: ['system:user:edit'],
+          useMenus: ['userManage'],
+        }),
+        setPermissionCache: jest.fn().mockResolvedValue(undefined),
+      };
+      guard = buildGuard(
+        prisma,
+        { [PERMISSION]: ['system:user:edit'], [MENU]: ['userManage'] },
+        tokenStore,
+      );
+      prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+      // admin 豁免判断仍需查角色(仅 auth/menu 查询被缓存跳过)
+      prisma.role.findMany.mockResolvedValue([
+        { role: 'editor', authButton: '3', useMenus: '4' },
+      ]);
+
+      await expect(
+        guard.canActivate(createContext({ sub: '5' })),
+      ).resolves.toBe(true);
+      expect(prisma.auth.findMany).not.toHaveBeenCalled();
+      expect(prisma.menu.findMany).not.toHaveBeenCalled();
+      expect(tokenStore.setPermissionCache).not.toHaveBeenCalled();
+    });
+
+    it('缓存未命中时查库并写缓存', async () => {
+      const tokenStore = {
+        getPermissionCache: jest.fn().mockResolvedValue(null),
+        setPermissionCache: jest.fn().mockResolvedValue(undefined),
+      };
+      guard = buildGuard(
+        prisma,
+        { [PERMISSION]: ['system:user:edit'], [MENU]: ['userManage'] },
+        tokenStore,
+      );
+      prisma.user.findFirst.mockResolvedValue({ id: 5, roles: '2' });
+      prisma.role.findMany.mockResolvedValue([
+        { role: 'editor', authButton: '3', useMenus: '4' },
+      ]);
+      prisma.auth.findMany.mockResolvedValue([
+        { permission: 'system:user:edit', menuId: 4 },
+      ]);
+      prisma.menu.findMany.mockResolvedValue([{ name: 'userManage' }]);
+
+      await expect(
+        guard.canActivate(createContext({ sub: '5' })),
+      ).resolves.toBe(true);
+
+      expect(tokenStore.setPermissionCache).toHaveBeenCalledWith('5', {
+        permissions: ['system:user:edit'],
+        useMenus: ['userManage'],
+      });
+    });
+  });
+});

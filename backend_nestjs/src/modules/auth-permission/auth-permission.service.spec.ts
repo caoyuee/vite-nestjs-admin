@@ -13,13 +13,17 @@ const createPrisma = () => ({
   menu: { findFirst: jest.fn() },
 });
 
+const createTokenStore = () => ({
+  invalidateAllCaches: jest.fn().mockResolvedValue(undefined),
+});
+
 describe('AuthPermissionService CRUD', () => {
   let prisma: ReturnType<typeof createPrisma>;
   let service: AuthPermissionService;
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new AuthPermissionService(prisma as unknown as PrismaService);
+    service = new AuthPermissionService(prisma as unknown as PrismaService, { invalidateAllCaches: jest.fn() } as never);
   });
 
   it('创建按钮权限:菜单不存在时报 400', async () => {

@@ -49,6 +49,7 @@ const createExcel = () => ({
 const createTokenStore = () => ({
   saveSession: jest.fn().mockResolvedValue(undefined),
   removeSession: jest.fn().mockResolvedValue(undefined),
+  invalidateUserCache: jest.fn().mockResolvedValue(undefined),
   isTokenValid: jest.fn().mockResolvedValue(true),
   renewSessionTtlIfNeeded: jest.fn().mockResolvedValue(undefined),
 });

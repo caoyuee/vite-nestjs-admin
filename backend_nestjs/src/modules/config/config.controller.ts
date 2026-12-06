@@ -18,6 +18,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { RequireMenu } from '../../common/decorators/require-menu.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { SystemConfigService } from './config.service';
 import { CreateConfigDto } from './dto/create-config.dto';
@@ -34,6 +35,7 @@ import { UpdateConfigDto } from './dto/update-config.dto';
 export class ConfigController {
   constructor(private readonly configService: SystemConfigService) {}
 
+  @RequireMenu('configManage')
   @Get()
   @ApiOperation({ summary: '获取配置列表' })
   getConfigList(@Query() query: ConfigListQueryDto) {

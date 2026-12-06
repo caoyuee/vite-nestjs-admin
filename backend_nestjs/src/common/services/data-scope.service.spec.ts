@@ -1,11 +1,17 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
+import { TokenStoreService } from './token-store.service';
 import { DataScopeService } from './data-scope.service';
 
 const createPrisma = () => ({
   role: { findMany: jest.fn() },
   user: { findFirst: jest.fn(), findMany: jest.fn() },
   department: { findMany: jest.fn() },
+});
+
+const createTokenStore = () => ({
+  getDataScopeCache: jest.fn().mockResolvedValue(null),
+  setDataScopeCache: jest.fn().mockResolvedValue(undefined),
 });
 
 /** 构造角色记录 */
@@ -24,11 +30,16 @@ const role = (
 
 describe('DataScopeService', () => {
   let prisma: ReturnType<typeof createPrisma>;
+  let tokenStore: ReturnType<typeof createTokenStore>;
   let service: DataScopeService;
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new DataScopeService(prisma as unknown as PrismaService);
+    tokenStore = createTokenStore();
+    service = new DataScopeService(
+      prisma as unknown as PrismaService,
+      tokenStore as unknown as TokenStoreService,
+    );
   });
 
   describe('resolveScope', () => {

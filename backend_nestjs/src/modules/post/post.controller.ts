@@ -18,6 +18,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { RequireMenu } from '../../common/decorators/require-menu.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { CreatePostDto } from './dto/create-post.dto';
 import { PostListQueryDto } from './dto/post-list-query.dto';
@@ -34,6 +35,7 @@ import { PostService } from './post.service';
 export class PostController {
   constructor(private readonly postService: PostService) {}
 
+  @RequireMenu('postManage')
   @Get()
   @ApiOperation({ summary: '获取岗位列表' })
   getPostList(@Query() query: PostListQueryDto) {

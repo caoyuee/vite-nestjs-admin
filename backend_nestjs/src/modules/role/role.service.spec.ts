@@ -27,7 +27,9 @@ describe('RoleService 数据范围字段', () => {
       exportToBuffer: jest.fn().mockResolvedValue(Buffer.from('xlsx-bytes')),
       readWorksheetRows: jest.fn().mockResolvedValue([]),
     };
-    service = new RoleService(prisma as unknown as PrismaService, excel);
+    service = new RoleService(prisma as unknown as PrismaService, excel, {
+      invalidateAllCaches: jest.fn().mockResolvedValue(undefined),
+    } as never);
   });
 
   it('创建角色默认数据范围为 1(全部),customDept 为空 CSV', async () => {

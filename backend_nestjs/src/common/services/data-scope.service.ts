@@ -15,6 +15,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from './prisma.service';
+import { TokenStoreService } from './token-store.service';
 import { parseCsvArray } from '../../utils/prisma-array.util';
 import { DATA_SCOPE, DataScopeResult } from '../constants/data-scope.constants';
 
@@ -27,7 +28,10 @@ const MATCH_NOTHING_USERNAME = '';
 
 @Injectable()
 export class DataScopeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokenStore: TokenStoreService,
+  ) {}
 
   /**
    * 解析用户的数据范围
@@ -37,6 +41,12 @@ export class DataScopeService {
    * @throws {NotFoundException} 用户不存在
    */
   async resolveScope(userId: string): Promise<DataScopeResult> {
+    // 缓存优先:命中直接返回(角色/用户变更时失效,另有短 TTL 兜底)
+    const cached = await this.tokenStore.getDataScopeCache(userId);
+    if (cached) {
+      return cached as DataScopeResult;
+    }
+
     const user = await this.prisma.user.findFirst({
       where: { id: Number(userId), deleteTime: null },
       select: { id: true, roles: true, departmentId: true },

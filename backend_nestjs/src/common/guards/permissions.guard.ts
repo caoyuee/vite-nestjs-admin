@@ -12,8 +12,9 @@
  * - 未标注装饰器的接口不校验
  * - 用户 ID=1 或 admin 角色豁免全部校验
  * - 按钮权限:汇总用户全部角色的 authButton → auth 表 permission 集合 → 任一满足即放行
- * - 菜单可见性:汇总用户全部角色的 useMenus → menu 表 routeName 集合 → 任一满足即放行
+ * - 菜单可见性:汇总用户全部角色的 useMenus + 按钮权限挂载菜单 → routeName 集合 → 任一满足
  * - 不通过返回 403
+ * - 权限结果走 Redis 缓存(角色授权/按钮变更时失效,另有短 TTL 兜底)
  */
 
 import {
@@ -26,6 +27,7 @@ import { Reflector } from '@nestjs/core';
 import { PERMISSION_KEY } from '../decorators/require-permission.decorator';
 import { MENU_KEY } from '../decorators/require-menu.decorator';
 import { PrismaService } from '../services/prisma.service';
+import { TokenStoreService } from '../services/token-store.service';
 import { parseCsvArray } from '../../utils/prisma-array.util';
 import type { JwtPayload } from '../interfaces/response.interface';
 
@@ -34,6 +36,7 @@ export class PermissionsGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
+    private readonly tokenStore: TokenStoreService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -88,8 +91,13 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    // 按钮权限校验:汇总 authButton → auth.permission 集合
-    if (required && required.length > 0) {
+    // 权限缓存优先:命中时直接使用缓存集合
+    const cached = await this.tokenStore.getPermissionCache(user.sub);
+    let buttonPermissions: string[] = cached?.permissions ?? [];
+    let accessibleMenus: string[] = cached?.useMenus ?? [];
+
+    // 未命中时查库:authButton → auth.permission;useMenus 与按钮挂载菜单 → menu.routeName
+    if (!cached) {
       const authIds = Array.from(
         new Set(
           roles
@@ -98,23 +106,14 @@ export class PermissionsGuard implements CanActivate {
             .filter((id) => Number.isInteger(id)),
         ),
       );
-      const perms = authIds.length
+      const buttonAuthRows = authIds.length
         ? await this.prisma.auth.findMany({
             where: { id: { in: authIds }, deleteTime: null },
-            select: { permission: true },
           })
         : [];
-      const permSet = new Set(perms.map((p) => p.permission));
+      buttonPermissions = buttonAuthRows.map((p) => p.permission);
 
-      const ok = required.some((p) => permSet.has(p));
-      if (!ok) {
-        throw new ForbiddenException('没有操作权限');
-      }
-    }
-
-    // 菜单可见性校验:汇总 useMenus → menu.routeName 集合
-    if (requiredMenus && requiredMenus.length > 0) {
-      const menuIds = Array.from(
+      const roleMenuIds = Array.from(
         new Set(
           roles
             .flatMap((r) => parseCsvArray(r.useMenus))
@@ -122,14 +121,42 @@ export class PermissionsGuard implements CanActivate {
             .filter((id) => Number.isInteger(id)),
         ),
       );
-      const menus = menuIds.length
+      const permMenuIds = Array.from(
+        new Set(
+          buttonAuthRows
+            .map((p) => p.menuId)
+            .filter((id): id is number => typeof id === 'number'),
+        ),
+      );
+      const menuIds = Array.from(new Set([...roleMenuIds, ...permMenuIds]));
+      const menuRows = menuIds.length
         ? await this.prisma.menu.findMany({
             where: { id: { in: menuIds }, deleteTime: null, status: true },
             select: { name: true },
           })
         : [];
-      const menuNameSet = new Set(menus.map((m) => m.name));
+      const menuNameSet = new Set(menuRows.map((m) => m.name));
+      accessibleMenus = Array.from(menuNameSet);
 
+      await this.tokenStore.setPermissionCache(user.sub, {
+        permissions: buttonPermissions,
+        useMenus: accessibleMenus,
+      });
+    }
+
+    const permSet = new Set(buttonPermissions);
+    const menuNameSet = new Set(accessibleMenus);
+
+    // 按钮权限校验
+    if (required && required.length > 0) {
+      const ok = required.some((p) => permSet.has(p));
+      if (!ok) {
+        throw new ForbiddenException('没有操作权限');
+      }
+    }
+
+    // 菜单可见性校验
+    if (requiredMenus && requiredMenus.length > 0) {
       const menuOk = requiredMenus.some((m) => menuNameSet.has(m));
       if (!menuOk) {
         throw new ForbiddenException('没有访问该页面的权限');

@@ -20,6 +20,7 @@ import {
   NotFoundException, // 404 异常
   BadRequestException, // 400 异常
 } from '@nestjs/common';
+import { TokenStoreService } from '../../common/services/token-store.service';
 import { PrismaService } from '../../common/services/prisma.service';
 import { Prisma } from '../../generated/prisma/client';
 import { CreateMenuDto } from './dto/create-menu.dto';
@@ -42,7 +43,10 @@ export class MenuService {
    *
    * @param prisma - Prisma 数据库服务（全局模块提供）
    */
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokenStore: TokenStoreService,
+  ) {}
 
   /**
    * 创建菜单
@@ -84,6 +88,8 @@ export class MenuService {
     if (!result) {
       throw new BadRequestException('菜单创建失败');
     }
+    // 菜单变更影响权限缓存的 routeName 映射,全量失效
+    await this.tokenStore.invalidateAllCaches();
 
     // 返回成功响应
     return {

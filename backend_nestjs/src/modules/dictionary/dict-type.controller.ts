@@ -18,6 +18,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { RequireMenu } from '../../common/decorators/require-menu.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { CreateDictTypeDto } from './dto/create-dict-type.dto';
 import { DictTypeListQueryDto } from './dto/dict-type-list-query.dto';
@@ -34,6 +35,7 @@ import { DictTypeService } from './dict-type.service';
 export class DictTypeController {
   constructor(private readonly dictTypeService: DictTypeService) {}
 
+  @RequireMenu('dictManage')
   @Get()
   @ApiOperation({ summary: '获取字典类型列表' })
   getDictTypeList(@Query() query: DictTypeListQueryDto) {

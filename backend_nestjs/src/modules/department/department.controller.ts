@@ -18,6 +18,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
+import { RequireMenu } from '../../common/decorators/require-menu.decorator';
 import { OperationLog } from '../../common/decorators/operation-log.decorator';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentListQueryDto } from './dto/department-list-query.dto';
@@ -34,6 +35,7 @@ import { DepartmentService } from './department.service';
 export class DepartmentController {
   constructor(private readonly departmentService: DepartmentService) {}
 
+  @RequireMenu('departmentManage')
   @Get()
   @ApiOperation({ summary: '获取部门列表' })
   getDepartmentList(@Query() query: DepartmentListQueryDto) {
