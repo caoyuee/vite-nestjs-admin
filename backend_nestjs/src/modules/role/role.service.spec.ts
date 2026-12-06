@@ -1,6 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
-import { ExcelService } from '../../common/services/excel.service';
 import { RoleService } from './role.service';
 
 const createPrisma = () => ({

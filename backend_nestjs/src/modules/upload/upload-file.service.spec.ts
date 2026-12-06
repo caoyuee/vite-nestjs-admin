@@ -1,7 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
-import { ExcelService } from '../../common/services/excel.service';
 import { UploadFileService } from './upload-file.service';
 
 const createPrisma = () => ({

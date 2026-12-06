@@ -39,7 +39,8 @@ export default tseslint.config(
       },
     },
     rules: {
-      'no-console': 'warn',
+      // Geeker 模板历史代码含大量调试 console(部分承担错误反馈职责),项目约定不告警
+      'no-console': 'off',
       'no-debugger': 'warn',
       'no-empty': 'warn',
       'no-extra-boolean-cast': 'warn',

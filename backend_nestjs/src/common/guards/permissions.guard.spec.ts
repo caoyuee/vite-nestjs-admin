@@ -1,4 +1,3 @@
-import { PrismaService } from './prisma.service';
 import { PermissionsGuard } from './permissions.guard';
 
 const PERMISSION = 'require_permission';
