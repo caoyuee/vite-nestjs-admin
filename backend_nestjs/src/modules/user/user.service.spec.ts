@@ -79,7 +79,7 @@ describe('UserService', () => {
       service.createUser({
         name: '张三',
         username: 'zhangsan',
-        password: '123456',
+        password: 'abc123456',
         departmentId: 99,
       }),
     ).rejects.toThrow(BadRequestException);
@@ -98,7 +98,7 @@ describe('UserService', () => {
     await service.createUser({
       name: '李四',
       username: 'lisi',
-      password: '123456',
+      password: 'abc123456',
       departmentId: 1,
     });
 
@@ -301,7 +301,7 @@ describe('UserService', () => {
     await service.createUser({
       name: '王五',
       username: 'wangwu',
-      password: '123456',
+      password: 'abc123456',
       departmentId: 1,
       postId: 3,
     });

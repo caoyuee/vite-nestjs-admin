@@ -30,6 +30,7 @@ import { PrismaService } from '../../common/services/prisma.service';
 import { DataScopeService } from '../../common/services/data-scope.service';
 import { ExcelService, ExcelColumn } from '../../common/services/excel.service';
 import { TokenStoreService } from '../../common/services/token-store.service';
+import { validatePasswordComplexity } from '../../utils/password.util';
 import ExcelJS from 'exceljs';
 import dayjs from 'dayjs';
 import { Prisma, User } from '../../generated/prisma/client';
@@ -73,8 +74,8 @@ export class UserService {
   /** 导出上限(防御性,防止无界查询) */
   private static readonly EXPORT_MAX_ROWS = 100000;
 
-  /** 导入默认密码(模板中初始密码为空时使用) */
-  private static readonly IMPORT_DEFAULT_PASSWORD = '123456';
+  /** 导入默认密码(模板中初始密码为空时使用,须满足复杂度:字母+数字) */
+  private static readonly IMPORT_DEFAULT_PASSWORD = 'Abc123456';
 
   /**
    * 构建用户列表查询条件(列表与导出共用,含数据权限过滤)
@@ -265,7 +266,13 @@ export class UserService {
     if (createUserDto.postId !== undefined) {
       await this.ensurePostExists(createUserDto.postId);
     }
-    // 步骤 2：加密密码
+    // 步骤 2：密码复杂度校验(≥6 位且必须包含字母和数字)
+    const pwdCheck = validatePasswordComplexity(createUserDto.password);
+    if (!pwdCheck.valid) {
+      throw new BadRequestException(pwdCheck.message);
+    }
+
+    // 步骤 3：加密密码
     // bcrypt 是一个密码加密库
     // hashSync(明文密码, 盐轮数) 返回加密后的密码
     const saltRounds = process.env.BCRYPT_SALT
@@ -572,7 +579,7 @@ export class UserService {
     const tips = workbook.addWorksheet('填写说明');
     const tipLines = [
       '1. 标 * 为必填:用户名、姓名、部门ID',
-      '2. 初始密码为空时使用系统默认密码 123456;非空时至少 6 位',
+      '2. 初始密码为空时使用系统默认密码 Abc123456;非空时至少 6 位且需包含字母和数字',
       '3. 部门ID / 角色ID 可在对应管理页面查看',
       '4. 用户名不能与现有用户或表内其他行重复',
       '5. 任一行校验失败将整体不入库,并提示全部错误行',
@@ -642,9 +649,12 @@ export class UserService {
         errors.push(`第${r.rowNumber}行:部门ID无效`);
         continue;
       }
-      if (rawPassword && rawPassword.length < 6) {
-        errors.push(`第${r.rowNumber}行:初始密码至少 6 位`);
-        continue;
+      if (rawPassword) {
+        const pwdCheck = validatePasswordComplexity(rawPassword);
+        if (!pwdCheck.valid) {
+          errors.push(`第${r.rowNumber}行:初始密码${pwdCheck.message}`);
+          continue;
+        }
       }
       if (seenUsernames.has(username)) {
         errors.push(`第${r.rowNumber}行:用户名 ${username} 在表内重复`);
@@ -836,6 +846,12 @@ export class UserService {
     );
     if (!passwordMatch) {
       throw new UnauthorizedException('原密码错误');
+    }
+
+    // 新密码复杂度校验(≥6 位且必须包含字母和数字)
+    const pwdCheck = validatePasswordComplexity(resetPasswordDto.newPassword);
+    if (!pwdCheck.valid) {
+      throw new BadRequestException(pwdCheck.message);
     }
 
     // 加密新密码
