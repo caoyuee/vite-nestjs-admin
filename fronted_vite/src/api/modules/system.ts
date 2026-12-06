@@ -368,16 +368,14 @@ export const deleteAuth = (id: number | string) => http.delete<void>(PORT1 + `/p
 export const getDashboardStats = () => http.get<Dashboard.Stats>(PORT1 + `/dashboard/stats`);
 
 //创建定时任务
-export const createTask = (
-  data: {
-    taskKey: string;
-    taskName: string;
-    cron: string;
-    actionType: string;
-    config?: Record<string, unknown>;
-    description?: string;
-  }
-) => http.post<void>(PORT1 + `/tasks`, data);
+export const createTask = (data: {
+  taskKey: string;
+  taskName: string;
+  cron: string;
+  actionType: string;
+  config?: Record<string, unknown>;
+  description?: string;
+}) => http.post<void>(PORT1 + `/tasks`, data);
 //编辑定时任务
 export const updateTask = (
   id: number | string,
@@ -387,8 +385,7 @@ export const updateTask = (
     actionType: string;
     config?: Record<string, unknown>;
     description?: string;
-  }>
+  }>,
 ) => http.put<void>(PORT1 + `/tasks/${id}`, data);
 //删除定时任务(含执行日志)
-export const deleteTask = (taskKey: string) =>
-  http.delete<void>(PORT1 + `/tasks/${taskKey}`);
+export const deleteTask = (taskKey: string) => http.delete<void>(PORT1 + `/tasks/${taskKey}`);

@@ -50,15 +50,7 @@
 <script setup lang="ts" name="home">
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import {
-  User,
-  Avatar,
-  Bell,
-  Connection,
-  Key,
-  Document,
-  Timer,
-} from '@element-plus/icons-vue';
+import { User, Avatar, Bell, Connection, Key, Document, Timer } from '@element-plus/icons-vue';
 import ECharts from '@/components/ECharts/index.vue';
 import type { ECOption } from '@/components/ECharts/config';
 import { getPublicNotices, getPublicNoticeDetail, getDashboardStats } from '@/api/modules/system';

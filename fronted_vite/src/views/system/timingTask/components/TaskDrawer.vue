@@ -1,38 +1,78 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="480px"
-    :title="`${drawerProps.title}定时任务`">
-    <el-form ref="ruleFormRef" label-width="100px" label-suffix=" :" :rules="rules"
-      :model="drawerProps.row" hide-required-asterisk>
+  <el-drawer
+    v-model="drawerVisible"
+    :destroy-on-close="true"
+    size="480px"
+    :title="`${drawerProps.title}定时任务`"
+  >
+    <el-form
+      ref="ruleFormRef"
+      label-width="100px"
+      label-suffix=" :"
+      :rules="rules"
+      :model="drawerProps.row"
+      hide-required-asterisk
+    >
       <el-form-item label="任务标识" prop="taskKey">
-        <el-input v-model="drawerProps.row!.taskKey" placeholder="唯一标识,如 clean_notice_log"
-          :disabled="drawerProps.title === '编辑'" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.taskKey"
+          placeholder="唯一标识,如 clean_notice_log"
+          :disabled="drawerProps.title === '编辑'"
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item label="任务名称" prop="taskName">
-        <el-input v-model="drawerProps.row!.taskName" placeholder="请填写任务名称" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.taskName"
+          placeholder="请填写任务名称"
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item label="Cron 表达式" prop="cron">
-        <el-input v-model="drawerProps.row!.cron" placeholder="如 0 02 * * *(每天 2 点)" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.cron"
+          placeholder="如 0 02 * * *(每天 2 点)"
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item label="动作类型" prop="actionType">
-        <el-select v-model="drawerProps.row!.actionType" placeholder="请选择动作类型" style="width: 100%">
+        <el-select
+          v-model="drawerProps.row!.actionType"
+          placeholder="请选择动作类型"
+          style="width: 100%"
+        >
           <el-option label="清理过期操作日志" value="clean_operation_log" />
           <el-option label="清理过期登录日志" value="clean_login_log" />
           <el-option label="扫描过期上传文件" value="clean_temp_file" />
           <el-option label="清理任务执行日志" value="clean_task_log" />
         </el-select>
       </el-form-item>
-      <el-form-item :label="paramLabel" prop="retainDays" v-if="drawerProps.row!.actionType !== 'clean_task_log'">
+      <el-form-item
+        v-if="drawerProps.row!.actionType !== 'clean_task_log'"
+        :label="paramLabel"
+        prop="retainDays"
+      >
         <el-input-number v-model="retainDays" :min="1" :max="365" style="width: 100%" />
         <span class="param-unit">天</span>
       </el-form-item>
-      <el-form-item label="保留条数" prop="keepCount" v-else>
-        <el-input-number v-model="keepCount" :min="100" :max="100000" :step="100"
-          style="width: 100%" />
+      <el-form-item v-else label="保留条数" prop="keepCount">
+        <el-input-number
+          v-model="keepCount"
+          :min="100"
+          :max="100000"
+          :step="100"
+          style="width: 100%"
+        />
         <span class="param-unit">条</span>
       </el-form-item>
       <el-form-item label="描述" prop="description">
-        <el-input v-model="drawerProps.row!.description" type="textarea" :rows="2"
-          placeholder="请填写任务描述" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.description"
+          type="textarea"
+          :rows="2"
+          placeholder="请填写任务描述"
+          clearable
+        ></el-input>
       </el-form-item>
     </el-form>
     <template #footer>

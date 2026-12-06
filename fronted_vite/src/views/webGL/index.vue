@@ -6,7 +6,6 @@
   </div>
 </template>
 
-
 <script setup lang="ts" name="webgpu">
 import { useThreeScene } from './composables/useThreeScene';
 

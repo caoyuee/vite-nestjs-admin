@@ -84,12 +84,12 @@ import { CirclePlus, Delete, EditPen, View } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import ProTable from '@/components/ProTable/index.vue';
 import {
-    getTaskList,
-    toggleTask,
-    getTaskLogs,
-    clearTaskLogs,
-    deleteTask,
-  } from '@/api/modules/system';
+  getTaskList,
+  toggleTask,
+  getTaskLogs,
+  clearTaskLogs,
+  deleteTask,
+} from '@/api/modules/system';
 import { useHandleData } from '@/hooks/useHandleData';
 import type { Task } from '@/api/interface';
 import type { ProTableInstance, ColumnProps, SearchParam } from '@/components/ProTable/interface';
@@ -129,22 +129,22 @@ const handleToggle = async (row: Task.CronTask, val: string | number | boolean) 
 };
 
 // 新增/编辑任务抽屉
-  const taskDrawerRef = ref<InstanceType<typeof TaskDrawer> | null>(null);
-  const openTaskDrawer = (title: '新增' | '编辑', row?: Task.CronTask) => {
-    taskDrawerRef.value?.acceptParams({
-      title,
-      row: row ?? {},
-      getTableList: () => taskTableRef.value?.getTableList?.(),
-    });
-  };
+const taskDrawerRef = ref<InstanceType<typeof TaskDrawer> | null>(null);
+const openTaskDrawer = (title: '新增' | '编辑', row?: Task.CronTask) => {
+  taskDrawerRef.value?.acceptParams({
+    title,
+    row: row ?? {},
+    getTableList: () => taskTableRef.value?.getTableList?.(),
+  });
+};
 
-  // 删除任务(含执行日志)
-  const handleDeleteTask = async (row: Task.CronTask) => {
-    await useHandleData(deleteTask, row.taskKey, `删除【${row.taskName}】任务`);
-    taskTableRef.value?.getTableList?.();
-  };
+// 删除任务(含执行日志)
+const handleDeleteTask = async (row: Task.CronTask) => {
+  await useHandleData(deleteTask, row.taskKey, `删除【${row.taskName}】任务`);
+  taskTableRef.value?.getTableList?.();
+};
 
-  const handleViewLogs = (row: Task.CronTask) => {
+const handleViewLogs = (row: Task.CronTask) => {
   selectedTask.value = row;
   logTableRef.value?.reset?.();
 };

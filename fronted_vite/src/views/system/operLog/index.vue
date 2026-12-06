@@ -65,9 +65,13 @@
       <el-dialog v-model="detailVisible" title="操作日志详情" width="640px">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="操作模块">{{ detailRow.module }}</el-descriptions-item>
-          <el-descriptions-item label="操作人">{{ detailRow.username ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="操作人">{{
+            detailRow.username ?? '-'
+          }}</el-descriptions-item>
           <el-descriptions-item label="请求方法">
-            <el-tag size="small" :type="getMethodType(detailRow.method)">{{ detailRow.method }}</el-tag>
+            <el-tag size="small" :type="getMethodType(detailRow.method)">{{
+              detailRow.method
+            }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag size="small" :type="detailRow.status ? 'success' : 'danger'">
