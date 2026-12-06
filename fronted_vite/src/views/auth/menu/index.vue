@@ -6,25 +6,27 @@
       type="success"
       :closable="false"
     />
-    <el-button class="mt20" type="primary" :icon="Promotion" @click="handleToLogin"> 登录其他账号 </el-button>
+    <el-button class="mt20" type="primary" :icon="Promotion" @click="handleToLogin">
+      登录其他账号
+    </el-button>
   </div>
 </template>
 
 <script setup lang="ts" name="authMenu">
-import { useRouter } from "vue-router";
-import { LOGIN_URL } from "@/config";
-import { useUserStore } from "@/stores/modules/user";
-import { Promotion } from "@element-plus/icons-vue";
+import { useRouter } from 'vue-router';
+import { LOGIN_URL } from '@/config';
+import { useUserStore } from '@/stores/modules/user';
+import { Promotion } from '@element-plus/icons-vue';
 
 const router = useRouter();
 const userStore = useUserStore();
 
 const handleToLogin = () => {
-  userStore.setToken("");
+  userStore.setToken('');
   router.push(LOGIN_URL);
 };
 </script>
 
 <style scoped lang="scss">
-@use "./index.scss";
+@use './index.scss';
 </style>

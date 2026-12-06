@@ -1,5 +1,11 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="上传文件" width="520px" :close-on-click-modal="false" @closed="reset">
+  <el-dialog
+    v-model="dialogVisible"
+    title="上传文件"
+    width="520px"
+    :close-on-click-modal="false"
+    @closed="reset"
+  >
     <el-upload
       ref="uploadRef"
       drag
@@ -27,10 +33,10 @@
 </template>
 
 <script setup lang="ts" name="UploadFileDialog">
-import { ref } from "vue";
-import { ElMessage, type UploadInstance, type UploadProps } from "element-plus";
-import { UploadFilled } from "@element-plus/icons-vue";
-import { uploadFileInChunks } from "@/utils/chunkUpload";
+import { ref } from 'vue';
+import { ElMessage, type UploadInstance, type UploadProps } from 'element-plus';
+import { UploadFilled } from '@element-plus/icons-vue';
+import { uploadFileInChunks } from '@/utils/chunkUpload';
 
 const dialogVisible = ref(false);
 const selectedFile = ref<File | null>(null);
@@ -45,7 +51,7 @@ const openDialog = () => {
   dialogVisible.value = true;
 };
 
-const handleChange: UploadProps["onChange"] = (uploadFile) => {
+const handleChange: UploadProps['onChange'] = (uploadFile) => {
   selectedFile.value = uploadFile.raw ?? null;
   progress.value = 0;
   instant.value = false;
@@ -53,7 +59,7 @@ const handleChange: UploadProps["onChange"] = (uploadFile) => {
 
 const handleUpload = async () => {
   if (!selectedFile.value) {
-    ElMessage.warning("请先选择文件");
+    ElMessage.warning('请先选择文件');
     return;
   }
   uploading.value = true;
@@ -61,14 +67,14 @@ const handleUpload = async () => {
     const result = await uploadFileInChunks(selectedFile.value, {
       onProgress: (p) => {
         progress.value = p;
-      }
+      },
     });
     instant.value = result.instant;
-    ElMessage.success(result.instant ? "秒传成功" : "上传成功");
-    emit("success");
+    ElMessage.success(result.instant ? '秒传成功' : '上传成功');
+    emit('success');
     dialogVisible.value = false;
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : "上传失败");
+    ElMessage.error(error instanceof Error ? error.message : '上传失败');
   } finally {
     uploading.value = false;
   }

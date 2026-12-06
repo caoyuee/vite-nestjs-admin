@@ -1,8 +1,8 @@
-import type { Login } from "@/api/interface/index";
-import { PORT1 } from "@/api/config/servicePort";
+import type { Login } from '@/api/interface/index';
+import { PORT1 } from '@/api/config/servicePort';
 // import authMenuList from "@/assets/json/authMenuList.json";
 // import authButtonList from "@/assets/json/authButtonList.json";
-import http from "@/api";
+import http from '@/api';
 
 /**
  * @name 登录模块
@@ -20,20 +20,12 @@ export const loginApi = (params: Login.ReqLoginForm) => {
 
 // 获取登录验证码
 export const getCaptchaApi = () => {
-  return http.get<Login.ResCaptcha>(
-    PORT1 + `/auth/captcha`,
-    {},
-    { loading: false, cancel: false }
-  );
+  return http.get<Login.ResCaptcha>(PORT1 + `/auth/captcha`, {}, { loading: false, cancel: false });
 };
 
 // 获取菜单列表
 export const getAuthMenuListApi = () => {
-  return http.get<Menu.MenuOptions[]>(
-    PORT1 + `/menus/current`,
-    {},
-    { loading: false }
-  );
+  return http.get<Menu.MenuOptions[]>(PORT1 + `/menus/current`, {}, { loading: false });
   // 如果想让菜单变为本地数据，注释上一行代码，并引入本地 authMenuList.json 数据
   // return authMenuList;
 };
@@ -43,20 +35,15 @@ export const getAuthButtonListApi = () => {
   return http.get<Login.ResAuthButtons>(
     PORT1 + `/roles/current-permissions`,
     {},
-    { loading: false }
+    { loading: false },
   );
   // 如果想让按钮权限变为本地数据，注释上一行代码，并引入本地 authButtonList.json 数据
   // return authButtonList;
 };
 
 export const getUserInfoApi = () => {
-  return http.get<Login.UserInfo>(
-    PORT1 + `/users/me`,
-    {},
-    { loading: false }
-  );
-
-}
+  return http.get<Login.UserInfo>(PORT1 + `/users/me`, {}, { loading: false });
+};
 
 // 用户退出登录
 export const logoutApi = () => {

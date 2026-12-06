@@ -1,4 +1,4 @@
-import * as echarts from "echarts/core";
+import * as echarts from 'echarts/core';
 import {
   BarChart,
   LineChart,
@@ -7,8 +7,8 @@ import {
   ScatterChart,
   RadarChart,
   GaugeChart,
-  CustomChart
-} from "echarts/charts";
+  CustomChart,
+} from 'echarts/charts';
 import {
   TitleComponent,
   TooltipComponent,
@@ -19,10 +19,10 @@ import {
   PolarComponent,
   GeoComponent,
   ToolboxComponent,
-  DataZoomComponent
-} from "echarts/components";
-import { LabelLayout, UniversalTransition } from "echarts/features";
-import { CanvasRenderer } from "echarts/renderers";
+  DataZoomComponent,
+} from 'echarts/components';
+import { LabelLayout, UniversalTransition } from 'echarts/features';
+import { CanvasRenderer } from 'echarts/renderers';
 import type {
   BarSeriesOption,
   LineSeriesOption,
@@ -31,27 +31,28 @@ import type {
   ScatterSeriesOption,
   RadarSeriesOption,
   GaugeSeriesOption,
-  CustomSeriesOption
-} from "echarts/charts";
+  CustomSeriesOption,
+} from 'echarts/charts';
 import type {
   TitleComponentOption,
   TooltipComponentOption,
   GridComponentOption,
-  DatasetComponentOption
-} from "echarts/components";
-import type { ComposeOption } from "echarts/core";
-import liquidFillCustomSeriesInstaller from "@echarts-x/custom-liquid-fill";
+  DatasetComponentOption,
+} from 'echarts/components';
+import type { ComposeOption } from 'echarts/core';
+import liquidFillCustomSeriesInstaller from '@echarts-x/custom-liquid-fill';
 
-type LiquidFillDirection = "right" | "left" | "none";
-type LiquidFillDataItem = number | { value: number; direction?: LiquidFillDirection; itemStyle?: Record<string, unknown> };
+type LiquidFillDirection = 'right' | 'left' | 'none';
+type LiquidFillDataItem =
+  number | { value: number; direction?: LiquidFillDirection; itemStyle?: Record<string, unknown> };
 
 interface LiquidFillItemPayload {
   center?: Array<string | number>;
   radius?: string | number;
   amplitude?: number;
   waveLength?: string | number;
-  phase?: number | "auto";
-  period?: number | "auto" | ((value: number, index: number) => number);
+  phase?: number | 'auto';
+  period?: number | 'auto' | ((value: number, index: number) => number);
   direction?: LiquidFillDirection;
   waveAnimation?: boolean;
   animationDuration?: number;
@@ -66,9 +67,9 @@ interface LiquidFillItemPayload {
   itemStyle?: Record<string, unknown>;
 }
 
-type LiquidFillSeriesOption = Omit<CustomSeriesOption, "type" | "renderItem"> & {
-  type: "custom";
-  renderItem: "liquidFill";
+type LiquidFillSeriesOption = Omit<CustomSeriesOption, 'type' | 'renderItem'> & {
+  type: 'custom';
+  renderItem: 'liquidFill';
   itemPayload: LiquidFillItemPayload;
 };
 
@@ -96,19 +97,20 @@ export const createLiquidFillSeries = ({
   ...config
 }: LiquidFillSeriesConfig): LiquidFillSeriesOption => {
   const dataDirection = data.find(
-    (item): item is Exclude<LiquidFillDataItem, number> => typeof item === "object" && !!item.direction
+    (item): item is Exclude<LiquidFillDataItem, number> =>
+      typeof item === 'object' && !!item.direction,
   )?.direction;
-  const customData = data.map(item => {
-    if (typeof item === "number") return item;
+  const customData = data.map((item) => {
+    if (typeof item === 'number') return item;
 
     const { direction: _direction, ...dataItem } = item;
     return dataItem;
   });
 
   return {
-    type: "custom",
-    renderItem: "liquidFill",
-    coordinateSystem: "none",
+    type: 'custom',
+    renderItem: 'liquidFill',
+    coordinateSystem: 'none',
     data: customData,
     label: label?.normal ? { show: false } : label,
     itemStyle,
@@ -126,11 +128,11 @@ export const createLiquidFillSeries = ({
       labelInsideColor: config.labelInsideColor,
       backgroundStyle,
       outline,
-      itemStyle
+      itemStyle,
     },
     name: config.name,
     z: config.z,
-    color: config.color
+    color: config.color,
   } as LiquidFillSeriesOption;
 };
 
@@ -170,7 +172,7 @@ echarts.use([
   CustomChart,
   LabelLayout,
   UniversalTransition,
-  CanvasRenderer
+  CanvasRenderer,
 ]);
 
 echarts.use(liquidFillCustomSeriesInstaller);

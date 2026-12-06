@@ -1,22 +1,22 @@
 <template>
   <!-- WebGPU 3D渲染容器 -->
-  <div class="webgpu-container" ref="webGLContainer">
+  <div ref="webGLContainer" class="webgpu-container">
     <!-- 3D渲染画布，使用ref绑定到Vue响应式变量 -->
     <div id="canvas" ref="canvas" style="width: 100%; height: 100%"></div>
   </div>
 </template>
 
 <script setup lang="ts" name="webgpu">
-import { ref, onMounted, onBeforeUnmount, type Ref } from "vue";
-import { onBeforeRouteLeave } from "vue-router";
-import * as THREE from "three";
+import { ref, onMounted, onBeforeUnmount, type Ref } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
+import * as THREE from 'three';
 //引入性能监视器
-import Stats from "three/examples/jsm/libs/stats.module.js";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { GUI } from "three/examples/jsm/libs/lil-gui.module.min.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import earthTexture from "@/assets/webGL/earth.png";
-import facebook from "@/assets/webGL/facebook.png";
+import Stats from 'three/examples/jsm/libs/stats.module.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GUI } from 'three/examples/jsm/libs/lil-gui.module.min.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import earthTexture from '@/assets/webGL/earth.png';
+import facebook from '@/assets/webGL/facebook.png';
 const canvas = ref<HTMLElement>();
 const webGLContainer = ref<HTMLElement>();
 const meshList = ref<THREE.Object3D[]>([]);
@@ -40,19 +40,19 @@ type GuiBaseItem = {
   onChange?: (value: unknown) => void;
 };
 type GuiNumberItem = GuiBaseItem & {
-  type: "number";
+  type: 'number';
   min: number;
   max: number;
   step: number;
 };
 type GuiItem =
   | GuiNumberItem
-  | (GuiBaseItem & { type: "color" })
-  | (GuiBaseItem & { type: "boolean" })
-  | (GuiBaseItem & { type: "array"; config: number[] })
-  | (GuiBaseItem & { type: "object"; config: Record<string, number> });
+  | (GuiBaseItem & { type: 'color' })
+  | (GuiBaseItem & { type: 'boolean' })
+  | (GuiBaseItem & { type: 'array'; config: number[] })
+  | (GuiBaseItem & { type: 'object'; config: Record<string, number> });
 type GuiFolder = {
-  type: "folder";
+  type: 'folder';
   name: string;
   items: GuiItem[];
 };
@@ -232,7 +232,7 @@ const initThree = async () => {
     antialias: true, // 开启抗锯齿
   });
   //当前屏幕的设备像素比
-  console.log(window.devicePixelRatio, "devicePixelRatio");
+  console.log(window.devicePixelRatio, 'devicePixelRatio');
   //设置渲染器的设备像素比，以避免渲染模糊
   // renderer.setPixelRatio(window.devicePixelRatio);
 
@@ -240,7 +240,7 @@ const initThree = async () => {
   renderer.setClearColor(0x555555, 1);
 
   //设置渲染器编码方式和gltf保持一致，解决渲染颜色偏差的问题
-  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   //设置渲染器渲染的尺寸，单位为像素px，这里设置为画布的宽高，确保画布全屏显示
   // renderer.setSize(width, height, false);//参数为宽、高、是否更新样式,防止样式更改
@@ -262,13 +262,12 @@ const initThree = async () => {
   const stats = new Stats();
   //将性能监视器添加到页面body中,并修改样式
   webGLContainer?.value?.appendChild(stats.dom);
-  stats.dom.style.position = "absolute";
-  stats.dom.style.top = "10px";
-  stats.dom.style.left = "10px";
-  stats.dom.style.zIndex = "100";
+  stats.dom.style.position = 'absolute';
+  stats.dom.style.top = '10px';
+  stats.dom.style.left = '10px';
+  stats.dom.style.zIndex = '100';
   //默认显示fps面板0, 1: ms panel
   stats.showPanel(1); // 0: fps, 1: ms//显示性能监视器的fps面板
-
 
   //创建GUI
   // const gui = createGUI(mesh, light, isPlay);
@@ -285,7 +284,7 @@ const initThree = async () => {
 
   // 监听窗口变化，更新渲染器尺寸
   const resizeHandler = () => resize(renderer, camera);
-  window.addEventListener("resize", resizeHandler);
+  window.addEventListener('resize', resizeHandler);
   threeRuntime = {
     scene,
     renderer,
@@ -298,8 +297,8 @@ const initThree = async () => {
 const disposeMaterial = (material?: THREE.Material | THREE.Material[]) => {
   if (!material) return;
   const materials = Array.isArray(material) ? material : [material];
-  materials.forEach(item => {
-    Object.values(item as unknown as Record<string, unknown>).forEach(value => {
+  materials.forEach((item) => {
+    Object.values(item as unknown as Record<string, unknown>).forEach((value) => {
       if (value instanceof THREE.Texture) {
         value.dispose();
       }
@@ -309,7 +308,7 @@ const disposeMaterial = (material?: THREE.Material | THREE.Material[]) => {
 };
 
 const disposeObject3D = (object: THREE.Object3D) => {
-  object.traverse(child => {
+  object.traverse((child) => {
     const disposable = child as THREE.Object3D & {
       geometry?: THREE.BufferGeometry;
       material?: THREE.Material | THREE.Material[];
@@ -330,7 +329,7 @@ const destroyThree = () => {
     return;
   }
 
-  window.removeEventListener("resize", threeRuntime.resizeHandler);
+  window.removeEventListener('resize', threeRuntime.resizeHandler);
   threeRuntime.controls.dispose();
   threeRuntime.stats.dom.remove();
   disposeObject3D(threeRuntime.scene);
@@ -345,11 +344,10 @@ const destroyThree = () => {
 
 //加载gltf三维模型
 const loadGLTFModel = async (url: string): Promise<THREE.Object3D> => {
-
-  const loader = new GLTFLoader();//实例化GLTFLoader加载器
+  const loader = new GLTFLoader(); //实例化GLTFLoader加载器
   const gltf = await loader.loadAsync(url);
   return gltf.scene;
-}
+};
 
 //创建光源
 const createLight = () => {
@@ -375,22 +373,17 @@ const createLight = () => {
     pointLight,
     ambientLight,
     directionalLight,
-  }
-
-}
+  };
+};
 //创建光源辅助观察
 const createDirectionalLightHelper = (directionalLight: THREE.DirectionalLight) => {
   //创建可视化平行光辅助观察,参数为要模拟的平行光、平面尺寸、光源颜色默认为光源颜色
   //添加可视化平行光辅助观察，参数为平行光光源、平面尺寸、光源颜色默认为光源颜色
-  const directionalLightHelper = new THREE.DirectionalLightHelper(
-    directionalLight,
-    20,
-    0xffffff,
-  );
+  const directionalLightHelper = new THREE.DirectionalLightHelper(directionalLight, 20, 0xffffff);
   //添加可视化点光源辅助观察,参数为要模拟的点光源、光源大小、光源颜色
   // const pointLightHelper = new THREE.PointLightHelper(pointLight, 5, 0xffffff);
   return directionalLightHelper;
-}
+};
 //创建网格模型
 const createMesh = () => {
   //给场景添加几何体，比如一个立方体
@@ -486,7 +479,7 @@ const createTexture = (url: string) => {
   const texture = textureLoader.load(
     url,
     (texture) => {
-      console.log("纹理加载成功", texture);
+      console.log('纹理加载成功', texture);
     },
     // onProgress - 加载进度回调（可选）
     (xhr) => {
@@ -494,7 +487,7 @@ const createTexture = (url: string) => {
     },
     // onError - 加载失败回调
     (error) => {
-      console.error("纹理加载失败:", error);
+      console.error('纹理加载失败:', error);
     },
   );
   //改变UV映射方式，设置纹理阵列模式，开启纹理重复
@@ -506,7 +499,7 @@ const createTexture = (url: string) => {
 
   //贴图偏移，X轴（U方向）偏移0.5，Y轴（V方向）偏移0.5
   texture.offset.set(0.5, 0.5);
-  console.log(texture, "texture=============<");
+  console.log(texture, 'texture=============<');
   // textureAnimation(texture);
   return texture;
 };
@@ -551,11 +544,8 @@ const textureAnimation = (texture: THREE.Texture) => {
   if (texture.offset.y > 1) {
     texture.offset.y = 0;
   }
-  requestAnimationFrame(
-    textureAnimation.bind(null, texture),
-  );
+  requestAnimationFrame(textureAnimation.bind(null, texture));
 };
-
 
 //封装动画循环渲染方法
 const animate = (
@@ -595,7 +585,7 @@ const animate = (
       //     scaleIncreasing.value = true;
       //   }
       // }
-      console.log(mesh, "mesh======");
+      console.log(mesh, 'mesh======');
 
       // mesh.scale.set(scaleNum.value, scaleNum.value, scaleNum.value); // 设置网格体缩放
       // mesh.rotateY(scaleNum.value); // � � � 绕Y轴旋转
@@ -607,14 +597,13 @@ const animate = (
   // mesh.rotateZ(0.01); // � � � 绕Z轴旋转
   stats.update(); //更新性能监视器
   renderer.render(scene, camera);
-  animationFrameId = requestAnimationFrame(() => animate(timer, stats, renderer, scene, camera, isPlay));
+  animationFrameId = requestAnimationFrame(() =>
+    animate(timer, stats, renderer, scene, camera, isPlay),
+  );
 };
 
 // 监听窗口变化，更新渲染器尺寸
-const resize = (
-  renderer: THREE.WebGLRenderer,
-  camera: THREE.PerspectiveCamera,
-) => {
+const resize = (renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) => {
   // 获取当前画布的宽度和高度
   const currentWidth = canvas?.value?.clientWidth ?? 800;
   const currentHeight = canvas?.value?.clientHeight ?? 600;
@@ -626,14 +615,11 @@ const resize = (
   camera.updateProjectionMatrix();
 };
 //封装相机控件的方法
-const createControls = (
-  camera: THREE.Camera,
-  renderer: THREE.WebGLRenderer,
-) => {
+const createControls = (camera: THREE.Camera, renderer: THREE.WebGLRenderer) => {
   //添加相机控件-轨道控制器-实例化相机控件，参数为相机(要改变的相机)和渲染器的dom元素(监控范围，即相机控件的监控范围)
   const controls = new OrbitControls(camera, renderer.domElement);
   //如果OrbitControls改变了相机参数，则重新调用渲染器渲染，才能看到改变结果
-  controls.addEventListener("change", () => {
+  controls.addEventListener('change', () => {
     // console.log("camera changed", camera.position);
     // renderer.render(scene, camera);//添加了动画不需要再更新了
   });
@@ -641,18 +627,22 @@ const createControls = (
 };
 
 // 封装创建GUI的方法
-const createGUI = (mesh: THREE.Mesh, light: ReturnType<typeof createLight>, isPlay: Ref<boolean>) => {
+const createGUI = (
+  mesh: THREE.Mesh,
+  light: ReturnType<typeof createLight>,
+  isPlay: Ref<boolean>,
+) => {
   //创建默认GUI配置
   const options: GuiFolder[] = [
     {
-      type: "folder",
-      name: "光源",
+      type: 'folder',
+      name: '光源',
       items: [
         {
-          type: "number",
-          name: "环境光源强度",
+          type: 'number',
+          name: '环境光源强度',
           object: light.ambientLight,
-          property: "intensity",
+          property: 'intensity',
           min: 0,
           max: 10,
           step: 0.1,
@@ -661,10 +651,10 @@ const createGUI = (mesh: THREE.Mesh, light: ReturnType<typeof createLight>, isPl
           },
         },
         {
-          type: "number",
-          name: "平行光强度",
+          type: 'number',
+          name: '平行光强度',
           object: light.directionalLight,
-          property: "intensity",
+          property: 'intensity',
           min: 0,
           max: 10,
           step: 0.1,
@@ -675,71 +665,71 @@ const createGUI = (mesh: THREE.Mesh, light: ReturnType<typeof createLight>, isPl
       ],
     },
     {
-      type: "folder",
-      name: "颜色",
+      type: 'folder',
+      name: '颜色',
       items: [
         {
-          type: "color",
-          name: "网格体背景颜色",
+          type: 'color',
+          name: '网格体背景颜色',
           object: mesh.material,
-          property: "color",
+          property: 'color',
           onChange: (value: unknown) => {
-            console.log(value, "meshColor");
+            console.log(value, 'meshColor');
           },
         },
       ],
     },
     {
-      type: "folder",
-      name: "位置",
+      type: 'folder',
+      name: '位置',
       items: [
         {
-          type: "array",
-          name: "网格体X轴",
+          type: 'array',
+          name: '网格体X轴',
           object: mesh.position,
-          property: "x",
+          property: 'x',
           config: [0, 20, 40, 60, 80, 100],
         },
         {
-          type: "array",
-          name: "网格体Y轴",
+          type: 'array',
+          name: '网格体Y轴',
           object: mesh.position,
-          property: "y",
+          property: 'y',
           config: [0, 20, 40, 60, 80, 100],
         },
         {
-          type: "array",
-          name: "网格体Z轴",
+          type: 'array',
+          name: '网格体Z轴',
           object: mesh.position,
-          property: "z",
+          property: 'z',
           config: [0, 20, 40, 60, 80, 100],
         },
         {
-          type: "object",
-          name: "网格体X轴缩放",
+          type: 'object',
+          name: '网格体X轴缩放',
           object: mesh.scale,
-          property: "x",
+          property: 'x',
           config: { 大: 1, 中: 0.5, 小: 0.25 },
         },
         {
-          type: "object",
-          name: "网格体Y轴缩放",
+          type: 'object',
+          name: '网格体Y轴缩放',
           object: mesh.scale,
-          property: "y",
+          property: 'y',
           config: { 大: 1, 中: 0.5, 小: 0.25 },
         },
         {
-          type: "object",
-          name: "网格体Z轴缩放",
+          type: 'object',
+          name: '网格体Z轴缩放',
           object: mesh.scale,
-          property: "z",
+          property: 'z',
           config: { 大: 1, 中: 0.5, 小: 0.25 },
         },
         {
-          type: "boolean",
-          name: "网格体旋转",
+          type: 'boolean',
+          name: '网格体旋转',
           object: isPlay,
-          property: "value",
+          property: 'value',
         },
       ],
     },
@@ -748,10 +738,10 @@ const createGUI = (mesh: THREE.Mesh, light: ReturnType<typeof createLight>, isPl
   //实例化GUI对象
   const gui = new GUI();
   options.forEach((option) => {
-    if (option.type === "folder") {
+    if (option.type === 'folder') {
       const folder = gui.addFolder(option.name);
       folder.close();
-      option.items.forEach(item => {
+      option.items.forEach((item) => {
         const target = item.object as Record<string, unknown>;
         const onChange = item.onChange ?? (() => undefined);
         const addControl = folder.add as unknown as (
@@ -759,29 +749,33 @@ const createGUI = (mesh: THREE.Mesh, light: ReturnType<typeof createLight>, isPl
           property: string,
           minOrOptions?: unknown,
           max?: unknown,
-          step?: unknown
-        ) => { name: (name: string) => { onChange: (callback: (value: unknown) => void) => unknown } };
+          step?: unknown,
+        ) => {
+          name: (name: string) => { onChange: (callback: (value: unknown) => void) => unknown };
+        };
         const addColor = folder.addColor as unknown as (
           object: Record<string, unknown>,
-          property: string
-        ) => { name: (name: string) => { onChange: (callback: (value: unknown) => void) => unknown } };
-        if (item.type === "number") {
+          property: string,
+        ) => {
+          name: (name: string) => { onChange: (callback: (value: unknown) => void) => unknown };
+        };
+        if (item.type === 'number') {
           addControl(target, item.property, item.min, item.max, item.step)
             .name(item.name || item.property)
             .onChange(onChange);
-        } else if (item.type === "color") {
+        } else if (item.type === 'color') {
           addColor(target, item.property)
             .name(item.name || item.property)
             .onChange(onChange);
-        } else if (item.type === "boolean") {
+        } else if (item.type === 'boolean') {
           addControl(target, item.property)
             .name(item.name || item.property)
             .onChange(onChange);
-        } else if (item.type === "array") {
+        } else if (item.type === 'array') {
           addControl(target, item.property, item.config)
             .name(item.name || item.property)
             .onChange(onChange);
-        } else if (item.type === "object") {
+        } else if (item.type === 'object') {
           addControl(target, item.property, item.config)
             .name(item.name || item.property)
             .onChange(onChange);
@@ -963,7 +957,7 @@ const createMeshWithVertices = () => {
 void createMesh;
 void createGroup;
 void setMeshColor;
-void scaleIncreasing;
+void scaleIncreasing.value;
 void createGUI;
 void createPoints;
 void createLine;
@@ -972,5 +966,5 @@ void createMeshWithVertices;
 
 <style lang="scss" scoped>
 // 导入当前目录下的index.scss样式文件
-@use "./index";
+@use './index';
 </style>

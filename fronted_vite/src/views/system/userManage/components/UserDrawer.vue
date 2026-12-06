@@ -45,18 +45,39 @@
         />
       </el-form-item>
       <el-form-item label="岗位" prop="postId">
-        <el-select v-model="drawerProps.row.postId" clearable filterable placeholder="请选择岗位" style="width: 100%">
-          <el-option v-for="item in postOptions" :key="item.id" :label="item.name" :value="item.id" />
+        <el-select
+          v-model="drawerProps.row.postId"
+          clearable
+          filterable
+          placeholder="请选择岗位"
+          style="width: 100%"
+        >
+          <el-option
+            v-for="item in postOptions"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="名称" prop="name">
         <el-input v-model="drawerProps.row!.name" placeholder="请填写名称" clearable></el-input>
       </el-form-item>
       <el-form-item label="登录账号" prop="username">
-        <el-input v-model="drawerProps.row!.username" placeholder="请填写登录账号" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.username"
+          placeholder="请填写登录账号"
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item v-if="drawerProps.title === '新增'" label="密码" prop="password">
-        <el-input v-model="drawerProps.row!.password" type="password" placeholder="请填写密码" show-password clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.password"
+          type="password"
+          placeholder="请填写密码"
+          show-password
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item label="邮箱" prop="email">
         <el-input v-model="drawerProps.row!.email" placeholder="请填写邮箱" clearable></el-input>
@@ -79,33 +100,33 @@
 </template>
 
 <script setup lang="ts" name="UserDrawer">
-import { ref, reactive } from "vue";
-import { ElMessage, type FormInstance, type FormRules } from "element-plus";
-import UploadImg from "@/components/Upload/Img.vue";
-import type { SystemUser, Department, Post } from "@/api/interface";
+import { ref, reactive } from 'vue';
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import UploadImg from '@/components/Upload/Img.vue';
+import type { SystemUser, Department, Post } from '@/api/interface';
 
 type UserForm = Partial<SystemUser.CreateUser> & Partial<SystemUser.UpdateUser>;
 
 const createDefaultUser = (): UserForm => ({
-  avatar: "",
-  name: "",
-  username: "",
-  password: "",
-  email: "",
-  phone: "",
+  avatar: '',
+  name: '',
+  username: '',
+  password: '',
+  email: '',
+  phone: '',
   status: true,
   postId: undefined,
 });
 
 const rules = reactive<FormRules<UserForm>>({
-  avatar: [{ required: true, message: "请上传用户头像", trigger: "change" }],
-  departmentId: [{ required: true, message: "请选择所属部门", trigger: "change" }],
-  name: [{ required: true, message: "请填写名称", trigger: "blur" }],
-  username: [{ required: true, message: "请填写登录账号", trigger: "blur" }],
-  password: [{ required: true, message: "请填写密码", trigger: "blur" }],
-  email: [{ required: false, message: "请填写邮箱" }],
-  phone: [{ required: true, message: "请填写电话", trigger: "blur" }],
-  status: [{ required: true, message: "请选择状态", trigger: "change" }],
+  avatar: [{ required: true, message: '请上传用户头像', trigger: 'change' }],
+  departmentId: [{ required: true, message: '请选择所属部门', trigger: 'change' }],
+  name: [{ required: true, message: '请填写名称', trigger: 'blur' }],
+  username: [{ required: true, message: '请填写登录账号', trigger: 'blur' }],
+  password: [{ required: true, message: '请填写密码', trigger: 'blur' }],
+  email: [{ required: false, message: '请填写邮箱' }],
+  phone: [{ required: true, message: '请填写电话', trigger: 'blur' }],
+  status: [{ required: true, message: '请选择状态', trigger: 'change' }],
 });
 
 interface DrawerProps {
@@ -123,10 +144,10 @@ const departmentOptions = ref<Department.DepartmentItem[]>([]);
 const postOptions = ref<Post.PostItem[]>([]);
 const drawerProps = ref<DrawerProps>({
   isView: false,
-  title: "",
+  title: '',
   row: createDefaultUser(),
   departmentOptions: [],
-  postOptions: []
+  postOptions: [],
 });
 
 // 接收父组件传过来的参数
@@ -137,8 +158,8 @@ const acceptParams = (params: DrawerProps) => {
     ...params,
     row: {
       ...createDefaultUser(),
-      ...params.row
-    }
+      ...params.row,
+    },
   };
   drawerVisible.value = true;
 };
@@ -162,6 +183,6 @@ const handleSubmit = () => {
 };
 
 defineExpose({
-  acceptParams
+  acceptParams,
 });
 </script>

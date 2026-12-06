@@ -1,13 +1,29 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="450px" :title="`${drawerProps.title}字典类型`">
-    <el-form ref="ruleFormRef" label-width="110px" label-suffix=" :" :rules="rules" :disabled="drawerProps.isView"
-      :model="drawerProps.row" :hide-required-asterisk="drawerProps.isView">
+  <el-drawer
+    v-model="drawerVisible"
+    :destroy-on-close="true"
+    size="450px"
+    :title="`${drawerProps.title}字典类型`"
+  >
+    <el-form
+      ref="ruleFormRef"
+      label-width="110px"
+      label-suffix=" :"
+      :rules="rules"
+      :disabled="drawerProps.isView"
+      :model="drawerProps.row"
+      :hide-required-asterisk="drawerProps.isView"
+    >
       <el-form-item label="类型名称" prop="name">
         <el-input v-model="drawerProps.row!.name" placeholder="请填写类型名称" clearable></el-input>
       </el-form-item>
       <el-form-item label="类型编码" prop="dictType">
-        <el-input v-model="drawerProps.row!.dictType" placeholder="如 sys_user_sex" clearable
-          :disabled="drawerProps.title === '编辑'" />
+        <el-input
+          v-model="drawerProps.row!.dictType"
+          placeholder="如 sys_user_sex"
+          clearable
+          :disabled="drawerProps.title === '编辑'"
+        />
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="drawerProps.row!.status">
@@ -16,7 +32,13 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item label="备注" prop="remark">
-        <el-input v-model="drawerProps.row!.remark" type="textarea" :rows="3" placeholder="请填写备注" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.remark"
+          type="textarea"
+          :rows="3"
+          placeholder="请填写备注"
+          clearable
+        ></el-input>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -27,14 +49,14 @@
 </template>
 
 <script setup lang="ts" name="DictTypeDrawer">
-import { ref, reactive } from "vue";
-import { ElMessage, type FormInstance } from "element-plus";
-import type { DictType } from "@/api/interface";
+import { ref, reactive } from 'vue';
+import { ElMessage, type FormInstance } from 'element-plus';
+import type { DictType } from '@/api/interface';
 
 const rules = reactive({
-  name: [{ required: true, message: "请填写类型名称" }],
-  dictType: [{ required: true, message: "请填写类型编码" }],
-  status: [{ required: true, message: "请选择状态" }]
+  name: [{ required: true, message: '请填写类型名称' }],
+  dictType: [{ required: true, message: '请填写类型编码' }],
+  status: [{ required: true, message: '请选择状态' }],
 });
 
 interface DrawerProps {
@@ -48,8 +70,8 @@ interface DrawerProps {
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
   isView: false,
-  title: "",
-  row: {}
+  title: '',
+  row: {},
 });
 
 const acceptParams = (params: DrawerProps) => {
@@ -74,6 +96,6 @@ const handleSubmit = () => {
 };
 
 defineExpose({
-  acceptParams
+  acceptParams,
 });
 </script>

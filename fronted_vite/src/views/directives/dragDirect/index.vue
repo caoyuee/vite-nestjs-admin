@@ -8,5 +8,5 @@
 <script setup lang="ts" name="dragDirect"></script>
 
 <style scoped lang="scss">
-@use "./index.scss";
+@use './index.scss';
 </style>

@@ -6,7 +6,9 @@
     <div class="home-notice card">
       <div class="notice-header">
         <span class="notice-title">通知公告</span>
-        <el-button v-if="notices.length < total" type="primary" link @click="loadMore">查看更多</el-button>
+        <el-button v-if="notices.length < total" type="primary" link @click="loadMore"
+          >查看更多</el-button
+        >
       </div>
       <el-empty v-if="notices.length === 0" description="暂无公告" :image-size="80" />
       <ul v-else class="notice-list">
@@ -25,11 +27,11 @@
 </template>
 
 <script setup lang="ts" name="home">
-import { ref, onMounted } from "vue";
-import { ElMessage } from "element-plus";
-import { getPublicNotices, getPublicNoticeDetail } from "@/api/modules/system";
-import type { Notice } from "@/api/interface";
-import NoticeDetailDialog from "@/views/system/noticeManage/components/NoticeDetailDialog.vue";
+import { ref, onMounted } from 'vue';
+import { ElMessage } from 'element-plus';
+import { getPublicNotices, getPublicNoticeDetail } from '@/api/modules/system';
+import type { Notice } from '@/api/interface';
+import NoticeDetailDialog from '@/views/system/noticeManage/components/NoticeDetailDialog.vue';
 
 const notices = ref<Notice.NoticeItem[]>([]);
 const total = ref(0);
@@ -59,13 +61,13 @@ const openDetail = async (item: Notice.NoticeItem) => {
 };
 
 const formatTime = (value?: Date | string | null): string => {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("zh-CN");
+  if (!value) return '-';
+  return new Date(value).toLocaleString('zh-CN');
 };
 
 onMounted(loadNotices);
 </script>
 
 <style scoped lang="scss">
-@use "./index.scss";
+@use './index.scss';
 </style>

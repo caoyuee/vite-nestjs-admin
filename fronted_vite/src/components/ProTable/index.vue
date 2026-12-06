@@ -16,12 +16,27 @@
     <!-- 表格头部 操作按钮 -->
     <div class="table-header">
       <div class="header-button-lf">
-        <slot name="tableHeader" :selected-list="selectedList" :selected-list-ids="selectedListIds" :is-selected="isSelected" />
+        <slot
+          name="tableHeader"
+          :selected-list="selectedList"
+          :selected-list-ids="selectedListIds"
+          :is-selected="isSelected"
+        />
       </div>
       <div v-if="toolButton" class="header-button-ri">
         <slot name="toolButton">
-          <el-button v-if="showToolButton('refresh')" :icon="Refresh" circle @click="getTableList" />
-          <el-button v-if="showToolButton('setting') && columns.length" :icon="Operation" circle @click="openColSetting" />
+          <el-button
+            v-if="showToolButton('refresh')"
+            :icon="Refresh"
+            circle
+            @click="getTableList"
+          />
+          <el-button
+            v-if="showToolButton('setting') && columns.length"
+            :icon="Operation"
+            circle
+            @click="openColSetting"
+          />
           <el-button
             v-if="showToolButton('search') && searchColumns?.length"
             :icon="Search"
@@ -33,9 +48,9 @@
     </div>
     <!-- 表格主体 -->
     <el-table
-      ref="tableRef"
       v-bind="$attrs"
       :id="uuid"
+      ref="tableRef"
       :data="processTableData"
       :border="border"
       :row-key="rowKey"
@@ -103,20 +118,25 @@
 </template>
 
 <script setup lang="ts" name="ProTable">
-import { ref, watch, provide, onMounted, unref, computed } from "vue";
-import { type TableInstance } from "element-plus";
-import { useTable } from "@/hooks/useTable.ts";
-import { type Table } from "@/hooks/interface";
-import { useSelection } from "@/hooks/useSelection.ts";
-import { type BreakPoint } from "@/components/Grid/interface/index.ts";
-import type { ColumnProps, EnumProps, SearchParam, TypeProps } from "@/components/ProTable/interface/index.ts";
-import { Refresh, Operation, Search } from "@element-plus/icons-vue";
-import { generateUUID, handleProp } from "@/utils/index.ts";
-import SearchForm from "@/components/SearchForm/index.vue";
-import Pagination from "./components/Pagination.vue";
-import ColSetting from "./components/ColSetting.vue";
-import TableColumn from "./components/TableColumn.vue";
-import Sortable from "sortablejs";
+import { ref, watch, provide, onMounted, unref, computed } from 'vue';
+import { type TableInstance } from 'element-plus';
+import { useTable } from '@/hooks/useTable.ts';
+import { type Table } from '@/hooks/interface';
+import { useSelection } from '@/hooks/useSelection.ts';
+import { type BreakPoint } from '@/components/Grid/interface/index.ts';
+import type {
+  ColumnProps,
+  EnumProps,
+  SearchParam,
+  TypeProps,
+} from '@/components/ProTable/interface/index.ts';
+import { Refresh, Operation, Search } from '@element-plus/icons-vue';
+import { generateUUID, handleProp } from '@/utils/index.ts';
+import SearchForm from '@/components/SearchForm/index.vue';
+import Pagination from './components/Pagination.vue';
+import ColSetting from './components/ColSetting.vue';
+import TableColumn from './components/TableColumn.vue';
+import Sortable from 'sortablejs';
 
 export interface ProTableProps {
   columns: unknown[]; // 列配置项  ==> 必传
@@ -129,7 +149,7 @@ export interface ProTableProps {
   pagination?: boolean; // 是否需要分页组件 ==> 非必传（默认为true）
   initParam?: SearchParam; // 初始化请求参数 ==> 非必传（默认为{}）
   border?: boolean; // 是否带有纵向边框 ==> 非必传（默认为true）
-  toolButton?: ("refresh" | "setting" | "search")[] | boolean; // 是否显示表格功能按钮 ==> 非必传（默认为true）
+  toolButton?: ('refresh' | 'setting' | 'search')[] | boolean; // 是否显示表格功能按钮 ==> 非必传（默认为true）
   rowKey?: string; // 行数据的 Key，用来优化 Table 的渲染，当表格数据多选时，所指定的 id ==> 非必传（默认为 id）
   searchCol?: number | Record<BreakPoint, number>; // 表格搜索项 每列占比配置 ==> 非必传 { xs: 1, sm: 2, md: 2, lg: 3, xl: 4 }
 }
@@ -142,36 +162,53 @@ const props = withDefaults(defineProps<ProTableProps>(), {
   initParam: () => ({}),
   border: true,
   toolButton: true,
-  rowKey: "id",
-  searchCol: () => ({ xs: 1, sm: 2, md: 2, lg: 3, xl: 4 })
+  rowKey: 'id',
+  searchCol: () => ({ xs: 1, sm: 2, md: 2, lg: 3, xl: 4 }),
 });
 
 // table 实例
 const tableRef = ref<TableInstance>();
 
 // 生成组件唯一id
-const uuid = ref("id-" + generateUUID());
+const uuid = ref('id-' + generateUUID());
 
 // column 列类型
-const columnTypes: TypeProps[] = ["selection", "radio", "index", "expand", "sort"];
+const columnTypes: TypeProps[] = ['selection', 'radio', 'index', 'expand', 'sort'];
 
 // 是否显示搜索模块
 const isShowSearch = ref(true);
 
 // 控制 ToolButton 显示
-const showToolButton = (key: "refresh" | "setting" | "search") => {
+const showToolButton = (key: 'refresh' | 'setting' | 'search') => {
   return Array.isArray(props.toolButton) ? props.toolButton.includes(key) : props.toolButton;
 };
 
 // 单选值
-const radio = ref<string | number>("");
+const radio = ref<string | number>('');
 
 // 表格多选 Hooks
-const { selectionChange, selectedList, selectedListIds, isSelected } = useSelection<Table.TableRow>(props.rowKey);
+const { selectionChange, selectedList, selectedListIds, isSelected } = useSelection<Table.TableRow>(
+  props.rowKey,
+);
 
 // 表格操作 Hooks
-const { tableData, pageable, searchParam, searchInitParam, getTableList, search, reset, handleSizeChange, handleCurrentChange } =
-  useTable(props.requestApi, props.initParam, props.pagination, props.dataCallback, props.requestError);
+const {
+  tableData,
+  pageable,
+  searchParam,
+  searchInitParam,
+  getTableList,
+  search,
+  reset,
+  handleSizeChange,
+  handleCurrentChange,
+} = useTable(
+  props.requestApi,
+  props.initParam,
+  props.pagination,
+  props.dataCallback,
+  props.requestError,
+);
 
 // 清空选中数据列表
 const clearSelection = () => tableRef.value!.clearSelection();
@@ -189,7 +226,7 @@ const processTableData = computed(() => {
   if (!props.pagination) return props.data;
   return props.data.slice(
     (pageable.value.pageNum - 1) * pageable.value.pageSize,
-    pageable.value.pageSize * pageable.value.pageNum
+    pageable.value.pageSize * pageable.value.pageNum,
   );
 });
 
@@ -208,25 +245,33 @@ const setEnumMap = async ({ prop, enum: enumValue }: ColumnProps) => {
   if (!enumValue) return;
 
   // 如果当前 enumMap 存在相同的值 return
-  if (enumMap.value.has(prop!) && (typeof enumValue === "function" || enumMap.value.get(prop!) === enumValue)) return;
+  if (
+    enumMap.value.has(prop!) &&
+    (typeof enumValue === 'function' || enumMap.value.get(prop!) === enumValue)
+  )
+    return;
 
   // 当前 enum 为静态数据，则直接存储到 enumMap
-  if (typeof enumValue !== "function") return enumMap.value.set(prop!, unref(enumValue!) as EnumProps[]);
+  if (typeof enumValue !== 'function')
+    return enumMap.value.set(prop!, unref(enumValue!) as EnumProps[]);
 
   // 为了防止接口执行慢，而存储慢，导致重复请求，所以预先存储为[]，接口返回后再二次存储
   enumMap.value.set(prop!, []);
 
   // 当前 enum 为后台数据需要请求数据，则调用该请求接口，并存储到 enumMap
   const enumResult = await enumValue();
-  enumMap.value.set(prop!, (Array.isArray(enumResult) ? enumResult : enumResult.data) as EnumProps[]);
+  enumMap.value.set(
+    prop!,
+    (Array.isArray(enumResult) ? enumResult : enumResult.data) as EnumProps[],
+  );
 };
 
 // 注入 enumMap
-provide("enumMap", enumMap);
+provide('enumMap', enumMap);
 
 // 扁平化 columns 的方法
 const flatColumnsFunc = (columns: ColumnProps[], flatArr: ColumnProps[] = []) => {
-  columns.forEach(async col => {
+  columns.forEach(async (col) => {
     if (col._children?.length) flatArr.push(...flatColumnsFunc(col._children));
     flatArr.push(col);
 
@@ -238,13 +283,13 @@ const flatColumnsFunc = (columns: ColumnProps[], flatArr: ColumnProps[] = []) =>
     // 设置 enumMap
     await setEnumMap(col);
   });
-  return flatArr.filter(item => !item._children?.length);
+  return flatArr.filter((item) => !item._children?.length);
 };
 
 // 过滤需要搜索的配置项 && 排序
 const searchColumns = computed(() => {
   return flatColumns.value
-    ?.filter(item => item.search?.el || item.search?.render)
+    ?.filter((item) => item.search?.el || item.search?.render)
     .sort((a, b) => a.search!.order! - b.search!.order!);
 });
 
@@ -261,9 +306,9 @@ searchColumns.value?.forEach((column, index) => {
 
 // 列设置 ==> 需要过滤掉不需要设置的列
 const colRef = ref();
-const colSetting = tableColumns!.filter(item => {
+const colSetting = tableColumns!.filter((item) => {
   const { type, prop, isSetting } = item;
-  return !columnTypes.includes(type!) && prop !== "operation" && isSetting;
+  return !columnTypes.includes(type!) && prop !== 'operation' && isSetting;
 });
 const openColSetting = () => colRef.value.openColSetting();
 
@@ -276,25 +321,25 @@ const emit = defineEmits<{
 
 const _search = () => {
   search();
-  emit("search");
+  emit('search');
 };
 
 const _reset = () => {
   reset();
-  emit("reset");
+  emit('reset');
 };
 
 // 表格拖拽排序
 const dragSort = () => {
   const tbody = document.querySelector(`#${uuid.value} tbody`) as HTMLElement;
   Sortable.create(tbody, {
-    handle: ".move",
+    handle: '.move',
     animation: 300,
     onEnd({ newIndex, oldIndex }) {
       const [removedItem] = processTableData.value.splice(oldIndex!, 1);
       processTableData.value.splice(newIndex!, 0, removedItem);
-      emit("dragSort", { newIndex, oldIndex });
-    }
+      emit('dragSort', { newIndex, oldIndex });
+    },
   });
 };
 
@@ -317,6 +362,6 @@ defineExpose({
   handleSizeChange,
   handleCurrentChange,
   clearSelection,
-  enumMap
+  enumMap,
 });
 </script>

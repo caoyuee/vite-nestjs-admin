@@ -9,7 +9,7 @@
  * 4. 2MB 切片、3 并发上传缺失分片
  * 5. mergeChunk 合并并登记
  */
-import { uploadChunk, getChunkStatus, checkFileExists, mergeChunk } from "@/api/modules/upload";
+import { uploadChunk, getChunkStatus, checkFileExists, mergeChunk } from '@/api/modules/upload';
 
 /** 分片大小 2MB */
 export const CHUNK_SIZE = 2 * 1024 * 1024;
@@ -31,10 +31,12 @@ export interface UploadResult {
 export function computeFileMd5(file: File): Promise<{ md5: string; percent: number }> {
   return new Promise((resolve, reject) => {
     if (!file) {
-      reject(new Error("文件为空"));
+      reject(new Error('文件为空'));
       return;
     }
-    const worker = new Worker(new URL("./chunkUpload.worker.ts", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL('./chunkUpload.worker.ts', import.meta.url), {
+      type: 'module',
+    });
     worker.onmessage = (e: MessageEvent) => {
       const data = e.data;
       if (data.error) {
@@ -78,7 +80,7 @@ export async function uploadFileInChunks(
   for (let i = 0; i < totalChunks; i++) {
     chunks.push({
       index: i,
-      blob: file.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE)
+      blob: file.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
     });
   }
 
@@ -94,7 +96,7 @@ export async function uploadFileInChunks(
     while (queue.length > 0) {
       const chunk = queue.shift()!;
       const formData = new FormData();
-      formData.append("chunk", chunk.blob, file.name);
+      formData.append('chunk', chunk.blob, file.name);
       await uploadChunk(formData, { md5, chunkIndex: chunk.index, totalChunks });
       doneCount++;
       onProgress?.(Math.round((doneCount / totalChunks) * 100));
@@ -107,7 +109,7 @@ export async function uploadFileInChunks(
     md5,
     originalName: file.name,
     totalChunks,
-    mimeType: file.type || undefined
+    mimeType: file.type || undefined,
   });
   onProgress?.(100);
   return { fileUrl: merge.data.fileUrl as string, instant: false };

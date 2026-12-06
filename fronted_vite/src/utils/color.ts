@@ -1,4 +1,4 @@
-import { ElMessage } from "element-plus";
+import { ElMessage } from 'element-plus';
 
 /**
  * @description hex颜色转rgb颜色
@@ -8,11 +8,11 @@ import { ElMessage } from "element-plus";
 export function hexToRgb(str: string): number[] {
   const reg = /^#?[0-9A-Fa-f]{6}$/;
   if (!reg.test(str)) {
-    ElMessage.warning("输入错误的hex");
+    ElMessage.warning('输入错误的hex');
     return [];
   }
-  const hexs = str.replace("#", "").match(/../g) ?? [];
-  return hexs.map(hex => parseInt(hex, 16));
+  const hexs = str.replace('#', '').match(/../g) ?? [];
+  return hexs.map((hex) => parseInt(hex, 16));
 }
 
 /**
@@ -25,12 +25,12 @@ export function hexToRgb(str: string): number[] {
 export function rgbToHex(r: number, g: number, b: number): string | void {
   const reg = /^\d{1,3}$/;
   if (!reg.test(String(r)) || !reg.test(String(g)) || !reg.test(String(b))) {
-    ElMessage.warning("输入错误的rgb颜色值");
+    ElMessage.warning('输入错误的rgb颜色值');
     return;
   }
   const hexs = [r.toString(16), g.toString(16), b.toString(16)];
   for (let i = 0; i < 3; i++) if (hexs[i].length == 1) hexs[i] = `0${hexs[i]}`;
-  return `#${hexs.join("")}`;
+  return `#${hexs.join('')}`;
 }
 
 /**
@@ -41,7 +41,7 @@ export function rgbToHex(r: number, g: number, b: number): string | void {
  */
 export function getDarkColor(color: string, level: number) {
   const reg = /^#?[0-9A-Fa-f]{6}$/;
-  if (!reg.test(color)) return ElMessage.warning("输入错误的hex颜色值");
+  if (!reg.test(color)) return ElMessage.warning('输入错误的hex颜色值');
   const rgb = hexToRgb(color);
   for (let i = 0; i < 3; i++) rgb[i] = Math.round(20.5 * level + rgb[i] * (1 - level));
   return rgbToHex(rgb[0], rgb[1], rgb[2]);
@@ -55,7 +55,7 @@ export function getDarkColor(color: string, level: number) {
  */
 export function getLightColor(color: string, level: number) {
   const reg = /^#?[0-9A-Fa-f]{6}$/;
-  if (!reg.test(color)) return ElMessage.warning("输入错误的hex颜色值");
+  if (!reg.test(color)) return ElMessage.warning('输入错误的hex颜色值');
   const rgb = hexToRgb(color);
   for (let i = 0; i < 3; i++) rgb[i] = Math.round(255 * level + rgb[i] * (1 - level));
   return rgbToHex(rgb[0], rgb[1], rgb[2]);

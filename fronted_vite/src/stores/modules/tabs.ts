@@ -1,16 +1,16 @@
-import router from "@/routers";
-import { defineStore } from "pinia";
-import { getUrlWithParams } from "@/utils";
-import { useKeepAliveStore } from "./keepAlive";
-import type { TabsState, TabsMenuProps } from "@/stores/interface";
-import piniaPersistConfig from "@/stores/helper/persist";
+import router from '@/routers';
+import { defineStore } from 'pinia';
+import { getUrlWithParams } from '@/utils';
+import { useKeepAliveStore } from './keepAlive';
+import type { TabsState, TabsMenuProps } from '@/stores/interface';
+import piniaPersistConfig from '@/stores/helper/persist';
 
 const keepAliveStore = useKeepAliveStore();
 
-export const useTabsStore = defineStore("geeker-tabs", {
+export const useTabsStore = defineStore('geeker-tabs', {
   // id: "geeker-tabs",
   state: (): TabsState => ({
-    tabsMenuList: []
+    tabsMenuList: [],
   }),
   actions: {
     // Add Tabs
@@ -40,10 +40,11 @@ export const useTabsStore = defineStore("geeker-tabs", {
       this.tabsMenuList = this.tabsMenuList.filter((item: TabsMenuProps) => item.path !== tabPath);
     },
     // Close Tabs On Side
-    async closeTabsOnSide(path: string, type: "left" | "right") {
+    async closeTabsOnSide(path: string, type: 'left' | 'right') {
       const currentIndex = this.tabsMenuList.findIndex((item: TabsMenuProps) => item.path === path);
       if (currentIndex !== -1) {
-        const range = type === "left" ? [0, currentIndex] : [currentIndex + 1, this.tabsMenuList.length];
+        const range =
+          type === 'left' ? [0, currentIndex] : [currentIndex + 1, this.tabsMenuList.length];
         this.tabsMenuList = this.tabsMenuList.filter((item: TabsMenuProps, index: number) => {
           return index < range[0]! || index >= range[1]! || !item.close;
         });
@@ -70,7 +71,7 @@ export const useTabsStore = defineStore("geeker-tabs", {
       this.tabsMenuList.forEach((item: TabsMenuProps) => {
         if (item.path == getUrlWithParams()) item.title = title;
       });
-    }
+    },
   },
-  persist: piniaPersistConfig("geeker-tabs")
+  persist: piniaPersistConfig('geeker-tabs'),
 });

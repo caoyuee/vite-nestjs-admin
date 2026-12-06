@@ -5,7 +5,11 @@
     <router-view v-slot="{ Component, route }">
       <transition appear name="fade-transform" mode="out-in">
         <keep-alive :include="keepAliveName">
-          <component :is="createComponentWrapper(Component, route)" v-if="isRouterShow" :key="route.fullPath" />
+          <component
+            :is="createComponentWrapper(Component, route)"
+            v-if="isRouterShow"
+            :key="route.fullPath"
+          />
         </keep-alive>
       </transition>
     </router-view>
@@ -16,15 +20,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onBeforeUnmount, provide, watch, h, type Component } from "vue";
-import type { RouteLocationNormalizedLoaded } from "vue-router";
-import { storeToRefs } from "pinia";
-import { useDebounceFn } from "@vueuse/core";
-import { useGlobalStore } from "@/stores/modules/global";
-import { useKeepAliveStore } from "@/stores/modules/keepAlive";
-import Maximize from "./components/Maximize.vue";
-import Tabs from "@/layouts/components/Tabs/index.vue";
-import Footer from "@/layouts/components/Footer/index.vue";
+import { ref, onBeforeUnmount, provide, watch, h, type Component } from 'vue';
+import type { RouteLocationNormalizedLoaded } from 'vue-router';
+import { storeToRefs } from 'pinia';
+import { useDebounceFn } from '@vueuse/core';
+import { useGlobalStore } from '@/stores/modules/global';
+import { useKeepAliveStore } from '@/stores/modules/keepAlive';
+import Maximize from './components/Maximize.vue';
+import Tabs from '@/layouts/components/Tabs/index.vue';
+import Footer from '@/layouts/components/Footer/index.vue';
 
 const globalStore = useGlobalStore();
 const { maximize, isCollapse, layout, tabs, footer } = storeToRefs(globalStore);
@@ -35,11 +39,14 @@ const { keepAliveName } = storeToRefs(keepAliveStore);
 // 注入刷新页面方法
 const isRouterShow = ref(true);
 const refreshCurrentPage = (val: boolean) => (isRouterShow.value = val);
-provide("refresh", refreshCurrentPage);
+provide('refresh', refreshCurrentPage);
 
 // 解决详情页 keep-alive 问题
 const wrapperMap = new Map<string, Component>();
-function createComponentWrapper(component: Component | undefined, route: RouteLocationNormalizedLoaded) {
+function createComponentWrapper(
+  component: Component | undefined,
+  route: RouteLocationNormalizedLoaded,
+) {
   if (!component) return;
   const wrapperName = route.fullPath;
   let wrapper = wrapperMap.get(wrapperName);
@@ -54,11 +61,11 @@ function createComponentWrapper(component: Component | undefined, route: RouteLo
 watch(
   () => maximize.value,
   () => {
-    const app = document.getElementById("app") as HTMLElement;
-    if (maximize.value) app.classList.add("main-maximize");
-    else app.classList.remove("main-maximize");
+    const app = document.getElementById('app') as HTMLElement;
+    if (maximize.value) app.classList.add('main-maximize');
+    else app.classList.remove('main-maximize');
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 // 监听布局变化，在 body 上添加相对应的 layout class
@@ -66,24 +73,24 @@ watch(
   () => layout.value,
   () => {
     const body = document.body as HTMLElement;
-    body.setAttribute("class", layout.value);
+    body.setAttribute('class', layout.value);
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 // 监听窗口大小变化，折叠侧边栏
 const screenWidth = ref(0);
 const listeningWindow = useDebounceFn(() => {
   screenWidth.value = document.body.clientWidth;
-  if (!isCollapse.value && screenWidth.value < 1200) globalStore.setGlobalState("isCollapse", true);
-  if (isCollapse.value && screenWidth.value > 1200) globalStore.setGlobalState("isCollapse", false);
+  if (!isCollapse.value && screenWidth.value < 1200) globalStore.setGlobalState('isCollapse', true);
+  if (isCollapse.value && screenWidth.value > 1200) globalStore.setGlobalState('isCollapse', false);
 }, 100);
-window.addEventListener("resize", listeningWindow, false);
+window.addEventListener('resize', listeningWindow, false);
 onBeforeUnmount(() => {
-  window.removeEventListener("resize", listeningWindow);
+  window.removeEventListener('resize', listeningWindow);
 });
 </script>
 
 <style scoped lang="scss">
-@use "./index.scss";
+@use './index.scss';
 </style>

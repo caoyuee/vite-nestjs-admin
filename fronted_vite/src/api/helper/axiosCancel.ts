@@ -1,5 +1,5 @@
-import { type CustomAxiosRequestConfig } from "../index";
-import qs from "qs";
+import { type CustomAxiosRequestConfig } from '../index';
+import qs from 'qs';
 
 // 声明一个 Map 用于存储每个请求的标识和取消函数
 const pendingMap = new Map<string, AbortController>();
@@ -7,7 +7,7 @@ const pendingMap = new Map<string, AbortController>();
 // 序列化参数，确保对象属性顺序一致
 const sortedStringify = (obj: unknown) => {
   return qs.stringify(obj, {
-    arrayFormat: "repeat",
+    arrayFormat: 'repeat',
     sort: (a, b) => a.localeCompare(b),
   });
 };
@@ -19,7 +19,7 @@ export const getPendingUrl = (config: CustomAxiosRequestConfig) => {
     config.url,
     sortedStringify(config.data),
     sortedStringify(config.params),
-  ].join("&");
+  ].join('&');
 };
 
 export class AxiosCanceler {

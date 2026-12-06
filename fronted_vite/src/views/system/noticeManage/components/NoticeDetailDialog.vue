@@ -5,16 +5,18 @@
       <el-tag size="small" :type="notice?.type === 'info' ? 'info' : 'primary'">
         {{ notice?.type === 'info' ? '通知' : '公告' }}
       </el-tag>
-      <span class="meta-item" v-if="notice?.publisherName">发布人：{{ notice.publisherName }}</span>
-      <span class="meta-item" v-if="notice?.publishTime">时间：{{ formatTime(notice.publishTime) }}</span>
+      <span v-if="notice?.publisherName" class="meta-item">发布人：{{ notice.publisherName }}</span>
+      <span v-if="notice?.publishTime" class="meta-item"
+        >时间：{{ formatTime(notice.publishTime) }}</span
+      >
     </div>
     <div class="notice-content" v-html="notice?.content || ''"></div>
   </el-dialog>
 </template>
 
 <script setup lang="ts" name="NoticeDetailDialog">
-import { ref } from "vue";
-import type { Notice } from "@/api/interface";
+import { ref } from 'vue';
+import type { Notice } from '@/api/interface';
 
 const dialogVisible = ref(false);
 const notice = ref<Notice.NoticeItem | null>(null);
@@ -25,11 +27,11 @@ const openDialog = (row: Notice.NoticeItem) => {
 };
 
 const formatTime = (value: Date | string): string => {
-  return new Date(value).toLocaleString("zh-CN");
+  return new Date(value).toLocaleString('zh-CN');
 };
 
 defineExpose({
-  openDialog
+  openDialog,
 });
 </script>
 

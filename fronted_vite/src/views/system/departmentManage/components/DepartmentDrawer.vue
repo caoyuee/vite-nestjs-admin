@@ -1,5 +1,10 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="520px" :title="`${drawerProps.title}部门`">
+  <el-drawer
+    v-model="drawerVisible"
+    :destroy-on-close="true"
+    size="520px"
+    :title="`${drawerProps.title}部门`"
+  >
     <el-form
       ref="ruleFormRef"
       label-width="110px"
@@ -29,7 +34,12 @@
         <el-input v-model="drawerProps.row.code" placeholder="请填写部门编码" clearable />
       </el-form-item>
       <el-form-item label="排序" prop="sort">
-        <el-input-number v-model="drawerProps.row.sort" :min="0" placeholder="请输入排序" style="width: 100%" />
+        <el-input-number
+          v-model="drawerProps.row.sort"
+          :min="0"
+          placeholder="请输入排序"
+          style="width: 100%"
+        />
       </el-form-item>
       <el-form-item label="负责人" prop="leader">
         <el-input v-model="drawerProps.row.leader" placeholder="请填写负责人" clearable />
@@ -47,7 +57,12 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item label="备注" prop="remark">
-        <el-input v-model="drawerProps.row.remark" type="textarea" :rows="3" placeholder="请填写备注" />
+        <el-input
+          v-model="drawerProps.row.remark"
+          type="textarea"
+          :rows="3"
+          placeholder="请填写备注"
+        />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -58,9 +73,9 @@
 </template>
 
 <script setup lang="ts" name="DepartmentDrawer">
-import { reactive, ref } from "vue";
-import { ElMessage, type FormInstance, type FormRules } from "element-plus";
-import type { Department } from "@/api/interface";
+import { reactive, ref } from 'vue';
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import type { Department } from '@/api/interface';
 
 type DepartmentForm = Partial<Department.UpdateDepartment> & Department.CreateDepartment;
 
@@ -75,56 +90,63 @@ interface DrawerProps {
 
 const createDefaultDepartment = (): DepartmentForm => ({
   parentId: 0,
-  name: "",
-  code: "",
+  name: '',
+  code: '',
   sort: 0,
-  leader: "",
-  phone: "",
-  email: "",
+  leader: '',
+  phone: '',
+  email: '',
   status: true,
-  remark: ""
+  remark: '',
 });
 
-const validatePhone = (_rule: unknown, value: string | undefined, callback: (error?: Error) => void) => {
+const validatePhone = (
+  _rule: unknown,
+  value: string | undefined,
+  callback: (error?: Error) => void,
+) => {
   if (!value || /^[0-9+\-\s()]{5,30}$/.test(value)) {
     callback();
     return;
   }
-  callback(new Error("联系电话格式不正确"));
+  callback(new Error('联系电话格式不正确'));
 };
 
 const rules = reactive<FormRules<DepartmentForm>>({
-  name: [{ required: true, message: "请填写部门名称", trigger: "blur" }],
-  code: [{ required: true, message: "请填写部门编码", trigger: "blur" }],
-  sort: [{ required: true, message: "请填写排序", trigger: "change" }],
-  phone: [{ validator: validatePhone, trigger: "blur" }],
-  email: [{ type: "email", message: "邮箱格式不正确", trigger: "blur" }]
+  name: [{ required: true, message: '请填写部门名称', trigger: 'blur' }],
+  code: [{ required: true, message: '请填写部门编码', trigger: 'blur' }],
+  sort: [{ required: true, message: '请填写排序', trigger: 'change' }],
+  phone: [{ validator: validatePhone, trigger: 'blur' }],
+  email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
 });
 
 const drawerVisible = ref(false);
 const departmentOptions = ref<Department.DepartmentItem[]>([]);
 const drawerProps = ref<DrawerProps>({
   isView: false,
-  title: "",
+  title: '',
   row: createDefaultDepartment(),
-  departmentOptions: []
+  departmentOptions: [],
 });
 
 const acceptParams = (params: DrawerProps) => {
-  departmentOptions.value = [{ ...createDefaultDepartment(), id: 0, name: "顶级部门", createTime: "", updateTime: "" }, ...params.departmentOptions];
+  departmentOptions.value = [
+    { ...createDefaultDepartment(), id: 0, name: '顶级部门', createTime: '', updateTime: '' },
+    ...params.departmentOptions,
+  ];
   drawerProps.value = {
     ...params,
     row: {
       ...createDefaultDepartment(),
-      ...params.row
-    }
+      ...params.row,
+    },
   };
   drawerVisible.value = true;
 };
 
 const ruleFormRef = ref<FormInstance>();
 const handleSubmit = () => {
-  ruleFormRef.value?.validate(async valid => {
+  ruleFormRef.value?.validate(async (valid) => {
     if (!valid) return;
     try {
       await drawerProps.value.api?.(drawerProps.value.row);
@@ -138,6 +160,6 @@ const handleSubmit = () => {
 };
 
 defineExpose({
-  acceptParams
+  acceptParams,
 });
 </script>

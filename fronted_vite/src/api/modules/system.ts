@@ -1,6 +1,24 @@
-import type { ResPage, Menu, SystemUser, Role, Auth, System, Department, Post, Notice, Config, DictType, DictData, Task, Monitor, Upload, Online, Cache } from "@/api/interface/index";
-import { PORT1 } from "@/api/config/servicePort";
-import http from "@/api";
+import type {
+  ResPage,
+  Menu,
+  SystemUser,
+  Role,
+  Auth,
+  System,
+  Department,
+  Post,
+  Notice,
+  Config,
+  DictType,
+  DictData,
+  Task,
+  Monitor,
+  Upload,
+  Online,
+  Cache,
+} from '@/api/interface/index';
+import { PORT1 } from '@/api/config/servicePort';
+import http from '@/api';
 
 /**
  * @name 系统管理模块
@@ -13,17 +31,16 @@ export const getMenuList = (params: Menu.QueryMenuList) => {
 
 // 获取所有菜单
 export const getAllMenuList = (params: Menu.QueryMenuList) => {
-  return http.get<ResPage<Menu.MenuTreeItem>>(
-    PORT1 + `/menus`,
-    params
-  );
+  return http.get<ResPage<Menu.MenuTreeItem>>(PORT1 + `/menus`, params);
 };
 // 获取所有权限按钮
-export const getAuthBtnsList = (params: { type?: string; menuId?: number; pageNum?: number; pageSize?: number }) => {
-  return http.get<ResPage<Auth.AuthDataList>>(
-    PORT1 + `/permissions`,
-    params
-  );
+export const getAuthBtnsList = (params: {
+  type?: string;
+  menuId?: number;
+  pageNum?: number;
+  pageSize?: number;
+}) => {
+  return http.get<ResPage<Auth.AuthDataList>>(PORT1 + `/permissions`, params);
 };
 // 新增菜单
 export const addMenu = (data: Menu.CreateMenu) => {
@@ -95,7 +112,7 @@ export const getSystemLogs = (params: System.LogParams) => {
 export const clearSystemLogs = (params?: System.ClearLogsParams) => {
   return http.delete<{ deletedCount: number; deletedFiles: string[]; retainedFiles: string[] }>(
     PORT1 + `/logs`,
-    params
+    params,
   );
 };
 
@@ -290,22 +307,28 @@ export const forceLogoutOnlineUser = (userId: number | string) => {
 };
 
 //导出用户列表
-export const exportUsers = (params?: object) => http.download(PORT1 + `/users/export`, params ?? {});
+export const exportUsers = (params?: object) =>
+  http.download(PORT1 + `/users/export`, params ?? {});
 //下载用户导入模板
 export const getUserImportTemplate = () => http.download(PORT1 + `/users/import-template`);
 //批量导入用户
 export const importUsers = (formData: FormData) =>
   http.post<{ success: number }>(PORT1 + `/users/import`, formData);
 //导出角色列表
-export const exportRoles = (params?: object) => http.download(PORT1 + `/roles/export`, params ?? {});
+export const exportRoles = (params?: object) =>
+  http.download(PORT1 + `/roles/export`, params ?? {});
 //导出登录日志
-export const exportLoginLogs = (params?: object) => http.download(PORT1 + `/logs/login/export`, params ?? {});
+export const exportLoginLogs = (params?: object) =>
+  http.download(PORT1 + `/logs/login/export`, params ?? {});
 //导出操作日志
-export const exportOperationLogs = (params?: object) => http.download(PORT1 + `/logs/operation/export`, params ?? {});
+export const exportOperationLogs = (params?: object) =>
+  http.download(PORT1 + `/logs/operation/export`, params ?? {});
 //导出公告列表
-export const exportNotices = (params?: object) => http.download(PORT1 + `/notices/export`, params ?? {});
+export const exportNotices = (params?: object) =>
+  http.download(PORT1 + `/notices/export`, params ?? {});
 //导出文件记录
-export const exportFiles = (params?: object) => http.download(PORT1 + `/files/export`, params ?? {});
+export const exportFiles = (params?: object) =>
+  http.download(PORT1 + `/files/export`, params ?? {});
 
 //缓存监控概览
 export const getCacheInfo = () => http.get<Cache.CacheInfo>(PORT1 + `/monitor/cache`);
@@ -317,10 +340,25 @@ export const deleteCacheKey = (key: string) =>
   http.delete<{ deleted: number }>(PORT1 + `/monitor/cache/${encodeURIComponent(key)}`);
 
 //新增按钮权限
-export const createAuth = (data: { name: string; permission: string; menuId: number; type?: string; description?: string; sort?: number }) =>
-  http.post<void>(PORT1 + `/permissions`, data);
+export const createAuth = (data: {
+  name: string;
+  permission: string;
+  menuId: number;
+  type?: string;
+  description?: string;
+  sort?: number;
+}) => http.post<void>(PORT1 + `/permissions`, data);
 //更新按钮权限
-export const updateAuth = (id: number | string, data: Partial<{ name: string; permission: string; menuId: number; type?: string; description?: string; sort?: number }>) =>
-  http.put<void>(PORT1 + `/permissions/${id}`, data);
+export const updateAuth = (
+  id: number | string,
+  data: Partial<{
+    name: string;
+    permission: string;
+    menuId: number;
+    type?: string;
+    description?: string;
+    sort?: number;
+  }>,
+) => http.put<void>(PORT1 + `/permissions/${id}`, data);
 //删除按钮权限
 export const deleteAuth = (id: number | string) => http.delete<void>(PORT1 + `/permissions/${id}`);

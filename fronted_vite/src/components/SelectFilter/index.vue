@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts" name="selectFilter">
-import { ref, watch } from "vue";
+import { ref, watch } from 'vue';
 
 interface OptionsProps {
   value: string | number;
@@ -49,7 +49,7 @@ interface SelectFilterProps {
 
 const props = withDefaults(defineProps<SelectFilterProps>(), {
   data: () => [],
-  defaultValues: () => ({})
+  defaultValues: () => ({}),
 });
 
 // 重新接收默认值
@@ -57,12 +57,12 @@ const selected = ref<Record<string, string | number | Array<string | number>>>({
 watch(
   () => props.defaultValues,
   () => {
-    props.data.forEach(item => {
-      if (item.multiple) selected.value[item.key] = props.defaultValues[item.key] ?? [""];
-      else selected.value[item.key] = props.defaultValues[item.key] ?? "";
+    props.data.forEach((item) => {
+      if (item.multiple) selected.value[item.key] = props.defaultValues[item.key] ?? [''];
+      else selected.value[item.key] = props.defaultValues[item.key] ?? '';
     });
   },
-  { deep: true, immediate: true }
+  { deep: true, immediate: true },
 );
 
 // emit
@@ -91,9 +91,11 @@ const select = (item: SelectDataProps, option: OptionsProps) => {
     if (item.options[0]!.value === option.value) selected.value[item.key] = [option.value];
     // 如果选择的值已经选中了，则删除选中的值
     const selectedValue = selected.value[item.key];
-    const selectedValues: Array<string | number> = Array.isArray(selectedValue) ? selectedValue : [];
+    const selectedValues: Array<string | number> = Array.isArray(selectedValue)
+      ? selectedValue
+      : [];
     if (selectedValues.includes(option.value)) {
-      const currentIndex = selectedValues.findIndex(s => s === option.value);
+      const currentIndex = selectedValues.findIndex((s) => s === option.value);
       selectedValues.splice(currentIndex, 1);
       // 当全部删光时，把第第一个值选中
       if (selectedValues.length == 0) selected.value[item.key] = [item.options[0]!.value];
@@ -105,10 +107,10 @@ const select = (item: SelectDataProps, option: OptionsProps) => {
       if (selectedValues.includes(item.options[0]!.value)) selectedValues.splice(0, 1);
     }
   }
-  emit("change", selected.value as never);
+  emit('change', selected.value as never);
 };
 </script>
 
 <style scoped lang="scss">
-@use "./index.scss";
+@use './index.scss';
 </style>

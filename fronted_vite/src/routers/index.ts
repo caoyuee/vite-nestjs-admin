@@ -1,16 +1,16 @@
-import { createRouter, createWebHashHistory, createWebHistory } from "vue-router";
-import { useUserStore } from "@/stores/modules/user";
-import { useAuthStore } from "@/stores/modules/auth";
-import { LOGIN_URL, ROUTER_WHITE_LIST } from "@/config";
-import { initDynamicRouter } from "@/routers/modules/dynamicRouter";
-import { staticRouter, errorRouter } from "@/routers/modules/staticRouter";
-import NProgress from "@/config/nprogress";
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router';
+import { useUserStore } from '@/stores/modules/user';
+import { useAuthStore } from '@/stores/modules/auth';
+import { LOGIN_URL, ROUTER_WHITE_LIST } from '@/config';
+import { initDynamicRouter } from '@/routers/modules/dynamicRouter';
+import { staticRouter, errorRouter } from '@/routers/modules/staticRouter';
+import NProgress from '@/config/nprogress';
 
 const mode = import.meta.env.VITE_ROUTER_MODE;
 
 const routerMode = {
   hash: () => createWebHashHistory(),
-  history: () => createWebHistory()
+  history: () => createWebHistory(),
 };
 
 /**
@@ -33,7 +33,7 @@ const router = createRouter({
   history: routerMode[mode](),
   routes: [...staticRouter, ...errorRouter],
   strict: false,
-  scrollBehavior: () => ({ left: 0, top: 0 })
+  scrollBehavior: () => ({ left: 0, top: 0 }),
 });
 
 /**
@@ -81,7 +81,7 @@ router.beforeEach(async (to, from) => {
  * */
 export const resetRouter = () => {
   const authStore = useAuthStore();
-  authStore.flatMenuListGet.forEach(route => {
+  authStore.flatMenuListGet.forEach((route) => {
     const { name } = route;
     if (name && router.hasRoute(name)) router.removeRoute(name);
   });
@@ -90,9 +90,9 @@ export const resetRouter = () => {
 /**
  * @description 路由跳转错误
  * */
-router.onError(error => {
+router.onError((error) => {
   NProgress.done();
-  console.warn("路由错误", error.message);
+  console.warn('路由错误', error.message);
 });
 
 /**

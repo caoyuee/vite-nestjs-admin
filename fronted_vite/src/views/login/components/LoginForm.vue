@@ -10,8 +10,13 @@
       </el-input>
     </el-form-item>
     <el-form-item prop="password">
-      <el-input v-model="loginForm.password" type="password" placeholder="密码：admin123" show-password
-        autocomplete="new-password">
+      <el-input
+        v-model="loginForm.password"
+        type="password"
+        placeholder="密码：admin123"
+        show-password
+        autocomplete="new-password"
+      >
         <template #prefix>
           <el-icon class="el-input__icon">
             <lock />
@@ -21,41 +26,61 @@
     </el-form-item>
     <el-form-item prop="captchaCode">
       <div class="captcha-row">
-        <el-input v-model="loginForm.captchaCode" maxlength="4" placeholder="验证码" autocomplete="off">
+        <el-input
+          v-model="loginForm.captchaCode"
+          maxlength="4"
+          placeholder="验证码"
+          autocomplete="off"
+        >
           <template #prefix>
             <el-icon class="el-input__icon">
               <key />
             </el-icon>
           </template>
         </el-input>
-        <button class="captcha-image" type="button" aria-label="刷新验证码" :disabled="captchaLoading" @click="refreshCaptcha">
+        <button
+          class="captcha-image"
+          type="button"
+          aria-label="刷新验证码"
+          :disabled="captchaLoading"
+          @click="refreshCaptcha"
+        >
           <img v-if="captchaImageUrl" :src="captchaImageUrl" alt="验证码" />
         </button>
       </div>
     </el-form-item>
   </el-form>
   <div class="login-btn">
-    <el-button :icon="CircleClose" round size="large" @click="resetForm(loginFormRef)"> 重置 </el-button>
-    <el-button :icon="UserFilled" round size="large" type="primary" :loading="loading" @click="login(loginFormRef)">
+    <el-button :icon="CircleClose" round size="large" @click="resetForm(loginFormRef)">
+      重置
+    </el-button>
+    <el-button
+      :icon="UserFilled"
+      round
+      size="large"
+      type="primary"
+      :loading="loading"
+      @click="login(loginFormRef)"
+    >
       登录
     </el-button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, reactive, onMounted, onBeforeUnmount } from "vue";
-import { useRouter } from "vue-router";
-import { HOME_URL } from "@/config";
-import { getTimeState } from "@/utils";
-import { type Login } from "@/api/interface";
-import { ElNotification } from "element-plus";
-import { loginApi, getCaptchaApi, getUserInfoApi } from "@/api/modules/login";
-import { useUserStore } from "@/stores/modules/user";
-import { useTabsStore } from "@/stores/modules/tabs";
-import { useKeepAliveStore } from "@/stores/modules/keepAlive";
-import { initDynamicRouter } from "@/routers/modules/dynamicRouter";
-import { CircleClose, Key, UserFilled } from "@element-plus/icons-vue";
-import type { ElForm } from "element-plus";
+import { computed, ref, reactive, onMounted, onBeforeUnmount } from 'vue';
+import { useRouter } from 'vue-router';
+import { HOME_URL } from '@/config';
+import { getTimeState } from '@/utils';
+import { type Login } from '@/api/interface';
+import { ElNotification } from 'element-plus';
+import { loginApi, getCaptchaApi, getUserInfoApi } from '@/api/modules/login';
+import { useUserStore } from '@/stores/modules/user';
+import { useTabsStore } from '@/stores/modules/tabs';
+import { useKeepAliveStore } from '@/stores/modules/keepAlive';
+import { initDynamicRouter } from '@/routers/modules/dynamicRouter';
+import { CircleClose, Key, UserFilled } from '@element-plus/icons-vue';
+import type { ElForm } from 'element-plus';
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -65,22 +90,22 @@ const keepAliveStore = useKeepAliveStore();
 type FormInstance = InstanceType<typeof ElForm>;
 const loginFormRef = ref<FormInstance>();
 const loginRules = reactive({
-  username: [{ required: true, message: "请输入用户名", trigger: "blur" }],
-  password: [{ required: true, message: "请输入密码", trigger: "blur" }],
-  captchaCode: [{ required: true, message: "请输入验证码", trigger: "blur" }]
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+  captchaCode: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
 });
 
 const loading = ref(false);
 const captchaLoading = ref(false);
-const captchaSvg = ref("");
+const captchaSvg = ref('');
 const loginForm = reactive<Login.ReqLoginForm>({
-  username: "",
-  password: "",
-  captchaId: "",
-  captchaCode: ""
+  username: '',
+  password: '',
+  captchaId: '',
+  captchaCode: '',
 });
 const captchaImageUrl = computed(() => {
-  if (!captchaSvg.value) return "";
+  if (!captchaSvg.value) return '';
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(captchaSvg.value)}`;
 });
 
@@ -90,7 +115,7 @@ const refreshCaptcha = async () => {
   try {
     const { data } = await getCaptchaApi();
     loginForm.captchaId = data.captchaId;
-    loginForm.captchaCode = "";
+    loginForm.captchaCode = '';
     captchaSvg.value = data.svg;
   } finally {
     captchaLoading.value = false;
@@ -100,7 +125,7 @@ const refreshCaptcha = async () => {
 // login
 const login = (formEl: FormInstance | undefined) => {
   if (!formEl) return;
-  formEl.validate(async valid => {
+  formEl.validate(async (valid) => {
     if (!valid) return;
     loading.value = true;
     try {
@@ -121,9 +146,9 @@ const login = (formEl: FormInstance | undefined) => {
       router.push(HOME_URL);
       ElNotification({
         title: getTimeState(),
-        message: "欢迎登录 YOU GUESS",
-        type: "success",
-        duration: 3000
+        message: '欢迎登录 YOU GUESS',
+        type: 'success',
+        duration: 3000,
       });
       // ElNotification({
       //   title: "React 付费版本 🔥🔥🔥",
@@ -151,7 +176,7 @@ onMounted(() => {
   refreshCaptcha();
   // 监听 enter 事件（调用登录）
   document.onkeydown = (e: KeyboardEvent) => {
-    if (e.code === "Enter" || e.code === "enter" || e.code === "NumpadEnter") {
+    if (e.code === 'Enter' || e.code === 'enter' || e.code === 'NumpadEnter') {
       if (loading.value) return;
       login(loginFormRef.value);
     }
@@ -164,7 +189,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
-@use "../index";
+@use '../index';
 
 .captcha-row {
   display: grid;

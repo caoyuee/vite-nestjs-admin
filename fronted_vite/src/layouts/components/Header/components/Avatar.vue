@@ -7,18 +7,18 @@
       <el-dropdown-menu>
         <el-dropdown-item @click="openDialog('infoRef')">
           <el-icon>
-            <User />
-          </el-icon>{{ $t("header.personalData") }}
+            <User /> </el-icon
+          >{{ $t('header.personalData') }}
         </el-dropdown-item>
         <el-dropdown-item @click="openDialog('passwordRef')">
           <el-icon>
-            <Edit />
-          </el-icon>{{ $t("header.changePassword") }}
+            <Edit /> </el-icon
+          >{{ $t('header.changePassword') }}
         </el-dropdown-item>
         <el-dropdown-item divided @click="logout">
           <el-icon>
-            <SwitchButton />
-          </el-icon>{{ $t("header.logout") }}
+            <SwitchButton /> </el-icon
+          >{{ $t('header.logout') }}
         </el-dropdown-item>
       </el-dropdown-menu>
     </template>
@@ -30,27 +30,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from "vue";
-import { useUserStore } from "@/stores/modules/user";
-import { ElMessageBox, ElMessage } from "element-plus";
-import InfoDialog from "./InfoDialog.vue";
-import PasswordDialog from "./PasswordDialog.vue";
-import defaultAvatar from '@/assets/images/avatar.gif'
-import {getStaticFileUrl} from "@/utils";
-import {useLogout} from "@/hooks/useLogout"
+import { ref, computed } from 'vue';
+import { useUserStore } from '@/stores/modules/user';
+import { ElMessageBox, ElMessage } from 'element-plus';
+import InfoDialog from './InfoDialog.vue';
+import PasswordDialog from './PasswordDialog.vue';
+import defaultAvatar from '@/assets/images/avatar.gif';
+import { getStaticFileUrl } from '@/utils';
+import { useLogout } from '@/hooks/useLogout';
 const userStore = useUserStore();
 const avatar = computed(() => getStaticFileUrl(userStore.userInfo.avatar));
 
 // 退出登录
 const logout = () => {
-  ElMessageBox.confirm("您是否确认退出登录?", "温馨提示", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning"
+  ElMessageBox.confirm('您是否确认退出登录?', '温馨提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
   }).then(async () => {
     // 1.执行退出登录hook
-    await useLogout()
-    ElMessage.success("退出登录成功！");
+    await useLogout();
+    ElMessage.success('退出登录成功！');
   });
 };
 
@@ -58,8 +58,8 @@ const logout = () => {
 const infoRef = ref<InstanceType<typeof InfoDialog> | null>(null);
 const passwordRef = ref<InstanceType<typeof PasswordDialog> | null>(null);
 const openDialog = (ref: string) => {
-  if (ref == "infoRef") infoRef.value?.openDialog();
-  if (ref == "passwordRef") passwordRef.value?.openDialog();
+  if (ref == 'infoRef') infoRef.value?.openDialog();
+  if (ref == 'passwordRef') passwordRef.value?.openDialog();
 };
 </script>
 

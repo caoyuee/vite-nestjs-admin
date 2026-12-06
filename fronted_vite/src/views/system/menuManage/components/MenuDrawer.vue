@@ -127,15 +127,32 @@
             <el-table-column prop="permission" label="标识" min-width="150" show-overflow-tooltip />
             <el-table-column label="操作" width="70">
               <template #default="scope">
-                <el-button type="danger" link size="small" @click="handleDelBtn(scope.row)">删除</el-button>
+                <el-button type="danger" link size="small" @click="handleDelBtn(scope.row)"
+                  >删除</el-button
+                >
               </template>
             </el-table-column>
           </el-table>
           <div class="btn-perm-add">
-            <el-input v-model="btnForm.name" size="small" placeholder="按钮名称" style="width: 110px" />
-            <el-input v-model="btnForm.permission" size="small" placeholder="标识:模块:实体:动作" style="width: 180px" />
-            <el-button type="primary" size="small" :disabled="!btnForm.name || !btnForm.permission"
-              @click="handleAddBtn">添加</el-button>
+            <el-input
+              v-model="btnForm.name"
+              size="small"
+              placeholder="按钮名称"
+              style="width: 110px"
+            />
+            <el-input
+              v-model="btnForm.permission"
+              size="small"
+              placeholder="标识:模块:实体:动作"
+              style="width: 180px"
+            />
+            <el-button
+              type="primary"
+              size="small"
+              :disabled="!btnForm.name || !btnForm.permission"
+              @click="handleAddBtn"
+              >添加</el-button
+            >
           </div>
         </div>
       </el-form-item>
@@ -268,9 +285,9 @@ const handleSubmit = () => {
       // 导致后端合并 meta 时保留旧值;显式传空串才能把图标清掉
       const meta = drawerProps.value.row.meta;
       if (meta) {
-        meta.icon = meta.icon ?? "";
-        meta.isLink = meta.isLink ?? "";
-        meta.activeMenu = meta.activeMenu ?? "";
+        meta.icon = meta.icon ?? '';
+        meta.isLink = meta.isLink ?? '';
+        meta.activeMenu = meta.activeMenu ?? '';
       }
       // 调用接口
       try {

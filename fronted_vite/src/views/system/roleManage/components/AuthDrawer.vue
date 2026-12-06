@@ -1,12 +1,25 @@
 <template>
   <el-drawer v-model="drawerVisible" size="480px" title="角色授权">
     <div class="trees">
-      <TreeFilter title="菜单列表(多选)" multiple label="nameZH" dataPath="list" :request-api="getAllMenuList"
-        :default-value="treeFilterValue.ids" @change="changeTreeFilter" />
+      <TreeFilter
+        title="菜单列表(多选)"
+        multiple
+        label="nameZH"
+        data-path="list"
+        :request-api="getAllMenuList"
+        :default-value="treeFilterValue.ids"
+        @change="changeTreeFilter"
+      />
       <div class="btn-tree">
         <div class="btn-tree-title">按钮权限(按菜单分组)</div>
-        <el-tree ref="btnTreeRef" :data="btnTreeData" show-checkbox node-key="key" default-expand-all
-          :default-checked-keys="defaultChecked" />
+        <el-tree
+          ref="btnTreeRef"
+          :data="btnTreeData"
+          show-checkbox
+          node-key="key"
+          default-expand-all
+          :default-checked-keys="defaultChecked"
+        />
       </div>
     </div>
     <template #footer>
@@ -37,7 +50,7 @@ interface BtnTreeNode {
 
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
-  row: {}
+  row: {},
 });
 const treeFilterValue = reactive({ ids: [''] });
 
@@ -49,7 +62,7 @@ const defaultChecked = ref<(string | number)[]>([]);
 const loadBtnTree = async (checkedAuthIds: (string | number)[]) => {
   const [menuRes, authRes] = await Promise.all([
     getAllMenuList({ pageNum: 1, pageSize: 500 }),
-    getAuthBtnsList({ type: 'button', pageNum: 1, pageSize: 500 })
+    getAuthBtnsList({ type: 'button', pageNum: 1, pageSize: 500 }),
   ]);
   const menus = menuRes.data.list ?? [];
   const auths = authRes.data.list ?? [];
@@ -60,7 +73,7 @@ const loadBtnTree = async (checkedAuthIds: (string | number)[]) => {
       label: m.meta?.title || m.name,
       children: auths
         .filter((a) => a.menuId === Number(m.id))
-        .map((a) => ({ key: a.id, label: a.name }))
+        .map((a) => ({ key: a.id, label: a.name })),
     }))
     .filter((node) => (node.children ?? []).length > 0);
   // 勾选仅存在于树中的 auth id
@@ -88,9 +101,7 @@ const changeTreeFilter = (val: string[]) => {
 // 提交数据（新增/编辑）
 const handleSubmit = async () => {
   // 只收集按钮权限节点(数字 key);菜单节点 key 为 'm_x' 前缀,由菜单列表单独管理
-  const checked = btnTreeRef
-    .value!.getCheckedKeys()
-    .filter((key) => typeof key === 'number');
+  const checked = btnTreeRef.value!.getCheckedKeys().filter((key) => typeof key === 'number');
   const params = {
     id: drawerProps.value.row.id,
     useMenus: treeFilterValue.ids,

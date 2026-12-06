@@ -39,12 +39,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from "vue";
-import { ElMessage, type FormInstance, type FormRules } from "element-plus";
-import UploadImg from "@/components/Upload/Img.vue";
-import { updateProfile } from "@/api/modules/system";
-import { getStaticFileUrl } from "@/utils";
-import { useUserStore } from "@/stores/modules/user";
+import { ref, reactive, computed } from 'vue';
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus';
+import UploadImg from '@/components/Upload/Img.vue';
+import { updateProfile } from '@/api/modules/system';
+import { getStaticFileUrl } from '@/utils';
+import { useUserStore } from '@/stores/modules/user';
 
 const userStore = useUserStore();
 
@@ -53,38 +53,38 @@ const loading = ref(false);
 const ruleFormRef = ref<FormInstance>();
 
 const profileForm = reactive({
-  name: "",
-  email: "",
-  phone: "",
-  avatar: ""
+  name: '',
+  email: '',
+  phone: '',
+  avatar: '',
 });
 
 // 展示用头像地址（相对路径 resource/upload/... 需拼接 /resource 前缀）
 const avatarDisplay = computed(() => getStaticFileUrl(profileForm.avatar));
 
 const rules = reactive<FormRules>({
-  name: [{ required: true, message: "请输入姓名", trigger: "blur" }],
-  email: [{ type: "email", message: "邮箱格式不正确", trigger: "blur" }]
+  name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+  email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
 });
 
 const openDialog = () => {
   const { name, email, phone, avatar } = userStore.userInfo;
-  profileForm.name = name ?? "";
-  profileForm.email = email ?? "";
-  profileForm.phone = phone ?? "";
-  profileForm.avatar = avatar ?? "";
+  profileForm.name = name ?? '';
+  profileForm.email = email ?? '';
+  profileForm.phone = phone ?? '';
+  profileForm.avatar = avatar ?? '';
   dialogVisible.value = true;
 };
 
 const handleConfirm = () => {
-  ruleFormRef.value?.validate(async valid => {
+  ruleFormRef.value?.validate(async (valid) => {
     if (!valid) return;
     loading.value = true;
     try {
       await updateProfile({ ...profileForm });
       // 同步更新 store 中缓存的用户信息
       userStore.setUserInfo({ ...userStore.userInfo, ...profileForm });
-      ElMessage.success("资料更新成功");
+      ElMessage.success('资料更新成功');
       dialogVisible.value = false;
     } finally {
       loading.value = false;

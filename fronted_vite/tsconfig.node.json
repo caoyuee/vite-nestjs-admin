@@ -1,4 +1,5 @@
-{//node脚本的规范配置
+{
+  //node脚本的规范配置
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "esnext",
@@ -22,6 +23,12 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts","build/**/*.ts","build/**/*.d.ts","scripts/**/*.ts","scripts/**/*.d.ts"],
+  "include": [
+    "vite.config.ts",
+    "build/**/*.ts",
+    "build/**/*.d.ts",
+    "scripts/**/*.ts",
+    "scripts/**/*.d.ts"
+  ],
   "exclude": ["node_modules", "dist", "**/*.js"]
 }

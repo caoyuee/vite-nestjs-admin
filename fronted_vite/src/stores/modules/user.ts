@@ -1,18 +1,18 @@
-import { defineStore } from "pinia";
-import { type UserState } from "@/stores/interface";
-import piniaPersistConfig from "@/stores/helper/persist";
+import { defineStore } from 'pinia';
+import { type UserState } from '@/stores/interface';
+import piniaPersistConfig from '@/stores/helper/persist';
 
-export const useUserStore = defineStore("geeker-user", {
+export const useUserStore = defineStore('geeker-user', {
   // id: "geeker-user",
   state: (): UserState => ({
-    token: "",
+    token: '',
     userInfo: {
-      name: "Geeker",
-      username: "",
-      email: "",
-      phone: "",
-      avatar: "",
-      status: false
+      name: 'Geeker',
+      username: '',
+      email: '',
+      phone: '',
+      avatar: '',
+      status: false,
     },
   }),
   getters: {},
@@ -22,9 +22,9 @@ export const useUserStore = defineStore("geeker-user", {
       this.token = token;
     },
     // Set setUserInfo
-    setUserInfo(userInfo: UserState["userInfo"]) {
+    setUserInfo(userInfo: UserState['userInfo']) {
       this.userInfo = userInfo;
     },
   },
-  persist: piniaPersistConfig("you-guess-user"),
+  persist: piniaPersistConfig('you-guess-user'),
 });

@@ -4,19 +4,16 @@ import axios, {
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
   type AxiosResponse,
-} from "axios";
-import {
-  showFullScreenLoading,
-  tryHideFullScreenLoading,
-} from "@/components/Loading/fullScreen";
-import { LOGIN_URL } from "@/config";
-import { ElMessage } from "element-plus";
-import { type ResultData } from "@/api/interface";
-import { ResultEnum } from "@/enums/httpEnum";
-import { checkStatus } from "./helper/checkStatus";
-import { AxiosCanceler } from "./helper/axiosCancel";
-import { useUserStore } from "@/stores/modules/user";
-import router from "@/routers";
+} from 'axios';
+import { showFullScreenLoading, tryHideFullScreenLoading } from '@/components/Loading/fullScreen';
+import { LOGIN_URL } from '@/config';
+import { ElMessage } from 'element-plus';
+import { type ResultData } from '@/api/interface';
+import { ResultEnum } from '@/enums/httpEnum';
+import { checkStatus } from './helper/checkStatus';
+import { AxiosCanceler } from './helper/axiosCancel';
+import { useUserStore } from '@/stores/modules/user';
+import router from '@/routers';
 
 export interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   loading?: boolean;
@@ -35,9 +32,9 @@ const config = {
 const axiosCanceler = new AxiosCanceler();
 
 const getResponseMessage = (data: unknown) => {
-  if (!data || typeof data !== "object" || !("message" in data)) return "";
+  if (!data || typeof data !== 'object' || !('message' in data)) return '';
   const message = (data as { message?: unknown }).message;
-  return typeof message === "string" ? message : "";
+  return typeof message === 'string' ? message : '';
 };
 
 class RequestHttp {
@@ -60,15 +57,15 @@ class RequestHttp {
         // 当前请求不需要显示 loading，在 api 服务中通过指定的第三个参数: { loading: false } 来控制
         config.loading ??= true;
         config.loading && showFullScreenLoading();
-        if (config.headers && typeof config.headers.set === "function") {
+        if (config.headers && typeof config.headers.set === 'function') {
           // config.headers.set("x-access-token", userStore.token);
-          config.headers.set("Authorization", "Bearer " + userStore.token);
+          config.headers.set('Authorization', 'Bearer ' + userStore.token);
         }
         return config;
       },
       (error: AxiosError) => {
         return Promise.reject(error);
-      }
+      },
     );
 
     /**
@@ -83,17 +80,13 @@ class RequestHttp {
         config.loading && tryHideFullScreenLoading();
         // 登录失效
         if (data.code == ResultEnum.OVERDUE) {
-          userStore.setToken("");
+          userStore.setToken('');
           router.replace(LOGIN_URL);
           ElMessage.error(data.message);
           return Promise.reject(data);
         }
         // 全局错误信息拦截（防止下载文件的时候返回数据流，没有 code 直接报错）
-        if (
-          data.code &&
-          data.code !== ResultEnum.SUCCESS &&
-          data.code !== ResultEnum.CREATED
-        ) {
+        if (data.code && data.code !== ResultEnum.SUCCESS && data.code !== ResultEnum.CREATED) {
           ElMessage.error(data.message);
           return Promise.reject(data);
         }
@@ -104,10 +97,9 @@ class RequestHttp {
         const { response } = error;
         tryHideFullScreenLoading();
         // 请求超时 && 网络错误单独判断，没有 response
-        if (error.message.indexOf("timeout") !== -1)
-          ElMessage.error("请求超时！请您稍后重试");
-        if (error.message.indexOf("Network Error") !== -1)
-          ElMessage.error("网络错误！请您稍后重试");
+        if (error.message.indexOf('timeout') !== -1) ElMessage.error('请求超时！请您稍后重试');
+        if (error.message.indexOf('Network Error') !== -1)
+          ElMessage.error('网络错误！请您稍后重试');
         // 优先展示后端业务错误消息，没有 message 时再按 HTTP 状态码提示
         const responseMessage = getResponseMessage(response?.data);
         if (responseMessage) {
@@ -116,9 +108,9 @@ class RequestHttp {
           checkStatus(response.status);
         }
         // 服务器结果都没有返回(可能服务器错误可能客户端断网)，断网处理:可以跳转到断网页面
-        if (!window.navigator.onLine) router.replace("/500");
+        if (!window.navigator.onLine) router.replace('/500');
         return Promise.reject(error);
-      }
+      },
     );
   }
 
@@ -128,11 +120,7 @@ class RequestHttp {
   get<T>(url: string, params?: object, _object = {}): Promise<ResultData<T>> {
     return this.service.get(url, { params, ..._object });
   }
-  post<T>(
-    url: string,
-    params?: object | string,
-    _object = {}
-  ): Promise<ResultData<T>> {
+  post<T>(url: string, params?: object | string, _object = {}): Promise<ResultData<T>> {
     return this.service.post(url, params, _object);
   }
   put<T>(url: string, params?: object, _object = {}): Promise<ResultData<T>> {
@@ -142,7 +130,7 @@ class RequestHttp {
     return this.service.delete(url, { params, ..._object });
   }
   download(url: string, params?: object, _object = {}): Promise<BlobPart> {
-    return this.service.post(url, params, { ..._object, responseType: "blob" });
+    return this.service.post(url, params, { ..._object, responseType: 'blob' });
   }
 }
 

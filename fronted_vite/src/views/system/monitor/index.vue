@@ -5,7 +5,9 @@
       <div class="monitor-title">系统监控</div>
       <div class="monitor-actions">
         <span v-if="lastRefresh" class="refresh-time">上次刷新：{{ lastRefresh }}</span>
-        <el-button type="primary" :icon="Refresh" :loading="loading" @click="loadAll">刷新</el-button>
+        <el-button type="primary" :icon="Refresh" :loading="loading" @click="loadAll"
+          >刷新</el-button
+        >
       </div>
     </div>
 
@@ -15,17 +17,33 @@
       <div class="metric-grid">
         <div class="metric-card card">
           <div class="metric-label">CPU 使用率</div>
-          <el-progress type="dashboard" :percentage="serverInfo?.cpu.usage ?? 0" :color="getUsageColor" />
+          <el-progress
+            type="dashboard"
+            :percentage="serverInfo?.cpu.usage ?? 0"
+            :color="getUsageColor"
+          />
         </div>
         <div class="metric-card card">
           <div class="metric-label">内存使用率</div>
-          <el-progress type="dashboard" :percentage="serverInfo?.memory.usage ?? 0" :color="getUsageColor" />
-          <div class="metric-detail">{{ formatGB(serverInfo?.memory.used) }} / {{ formatGB(serverInfo?.memory.total) }} GB</div>
+          <el-progress
+            type="dashboard"
+            :percentage="serverInfo?.memory.usage ?? 0"
+            :color="getUsageColor"
+          />
+          <div class="metric-detail">
+            {{ formatGB(serverInfo?.memory.used) }} / {{ formatGB(serverInfo?.memory.total) }} GB
+          </div>
         </div>
         <div class="metric-card card">
           <div class="metric-label">磁盘使用率</div>
-          <el-progress type="dashboard" :percentage="serverInfo?.disk.usage ?? 0" :color="getUsageColor" />
-          <div class="metric-detail">{{ formatGB(serverInfo?.disk.used) }} / {{ formatGB(serverInfo?.disk.total) }} GB</div>
+          <el-progress
+            type="dashboard"
+            :percentage="serverInfo?.disk.usage ?? 0"
+            :color="getUsageColor"
+          />
+          <div class="metric-detail">
+            {{ formatGB(serverInfo?.disk.used) }} / {{ formatGB(serverInfo?.disk.total) }} GB
+          </div>
         </div>
       </div>
 
@@ -33,7 +51,9 @@
         <el-descriptions-item label="操作系统">{{ serverInfo?.platform }}</el-descriptions-item>
         <el-descriptions-item label="架构">{{ serverInfo?.arch }}</el-descriptions-item>
         <el-descriptions-item label="主机名">{{ serverInfo?.hostname }}</el-descriptions-item>
-        <el-descriptions-item label="运行时长">{{ formatUptime(serverInfo?.uptime) }}</el-descriptions-item>
+        <el-descriptions-item label="运行时长">{{
+          formatUptime(serverInfo?.uptime)
+        }}</el-descriptions-item>
         <el-descriptions-item label="负载(1/5/15分钟)" :span="2">
           {{ (serverInfo?.loadAvg || []).join(' / ') }}
         </el-descriptions-item>
@@ -49,7 +69,9 @@
         <el-descriptions-item label="Node 版本">{{ appInfo?.nodeVersion }}</el-descriptions-item>
         <el-descriptions-item label="运行环境">{{ appInfo?.env }}</el-descriptions-item>
         <el-descriptions-item label="服务端口">{{ appInfo?.port }}</el-descriptions-item>
-        <el-descriptions-item label="数据库">{{ appInfo?.dbType }} {{ appInfo?.dbVersion }}</el-descriptions-item>
+        <el-descriptions-item label="数据库"
+          >{{ appInfo?.dbType }} {{ appInfo?.dbVersion }}</el-descriptions-item
+        >
         <el-descriptions-item label="启动时间">{{ appInfo?.startTime }}</el-descriptions-item>
         <el-descriptions-item label="运行时长">{{ appInfo?.runtimeText }}</el-descriptions-item>
       </el-descriptions>
@@ -58,15 +80,15 @@
 </template>
 
 <script setup lang="ts" name="monitor">
-import { ref, onMounted } from "vue";
-import { Refresh } from "@element-plus/icons-vue";
-import { getServerInfo, getAppInfo } from '@/api/modules/system'
-import type { Monitor } from "@/api/interface";
+import { ref, onMounted } from 'vue';
+import { Refresh } from '@element-plus/icons-vue';
+import { getServerInfo, getAppInfo } from '@/api/modules/system';
+import type { Monitor } from '@/api/interface';
 
 const serverInfo = ref<Monitor.ServerInfo | null>(null);
 const appInfo = ref<Monitor.AppInfo | null>(null);
 const loading = ref(false);
-const lastRefresh = ref("");
+const lastRefresh = ref('');
 
 const loadAll = async () => {
   loading.value = true;
@@ -74,7 +96,7 @@ const loadAll = async () => {
     const [server, app] = await Promise.all([getServerInfo(), getAppInfo()]);
     serverInfo.value = server.data;
     appInfo.value = app.data;
-    lastRefresh.value = new Date().toLocaleTimeString("zh-CN");
+    lastRefresh.value = new Date().toLocaleTimeString('zh-CN');
   } catch {
     // 拦截器已提示错误
   } finally {
@@ -83,20 +105,20 @@ const loadAll = async () => {
 };
 
 const getUsageColor = (percentage: number) => {
-  if (percentage < 60) return "#67c23a";
-  if (percentage < 85) return "#e6a23c";
-  return "#f56c6c";
+  if (percentage < 60) return '#67c23a';
+  if (percentage < 85) return '#e6a23c';
+  return '#f56c6c';
 };
 
 const formatGB = (val?: number) => (val ?? 0).toFixed(2);
 
 const formatUptime = (seconds?: number) => {
-  if (seconds == null) return "-";
+  if (seconds == null) return '-';
   const d = Math.floor(seconds / 86400);
   const h = Math.floor((seconds % 86400) / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);
-  return [d && `${d}天`, h && `${h}时`, m && `${m}分`, `${s}秒`].filter(Boolean).join(" ");
+  return [d && `${d}天`, h && `${h}时`, m && `${m}分`, `${s}秒`].filter(Boolean).join(' ');
 };
 
 onMounted(loadAll);

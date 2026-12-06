@@ -1,4 +1,4 @@
-import http from "@/api";
+import http from '@/api';
 
 /**
  * 通用 Excel 导出:POST 下载 blob 并触发浏览器保存
@@ -9,9 +9,9 @@ import http from "@/api";
 export async function exportExcel(filename: string, url: string, params?: object) {
   const data = await http.download(url, params);
   const blob = new Blob([data], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  const link = document.createElement("a");
+  const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = filename;
   link.click();
@@ -20,4 +20,4 @@ export async function exportExcel(filename: string, url: string, params?: object
 
 /** 生成导出文件名:名称_YYYYMMDD.xlsx */
 export const excelFilename = (name: string) =>
-  `${name}_${new Date().toISOString().slice(0, 10).replaceAll("-", "")}.xlsx`;
+  `${name}_${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.xlsx`;

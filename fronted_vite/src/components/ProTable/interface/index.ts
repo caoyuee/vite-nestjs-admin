@@ -1,9 +1,9 @@
-import { type VNode, type ComponentPublicInstance, type Ref } from "vue";
-import type { BreakPoint, Responsive } from "@/components/Grid/interface";
-import { type TableColumnCtx } from "element-plus/es/components/table/src/table-column/defaults";
-import { type ProTableProps } from "@/components/ProTable/index.vue";
-import ProTable from "@/components/ProTable/index.vue";
-import type { DefaultRow } from "element-plus/es/components/table/src/table/defaults.mjs";
+import { type VNode, type ComponentPublicInstance, type Ref } from 'vue';
+import type { BreakPoint, Responsive } from '@/components/Grid/interface';
+import { type TableColumnCtx } from 'element-plus/es/components/table/src/table-column/defaults';
+import { type ProTableProps } from '@/components/ProTable/index.vue';
+import ProTable from '@/components/ProTable/index.vue';
+import type { DefaultRow } from 'element-plus/es/components/table/src/table/defaults.mjs';
 
 export type SearchParam = Record<string, unknown>;
 export type EnumValue = string | number | boolean | unknown[];
@@ -17,20 +17,20 @@ export interface EnumProps {
   [key: string]: unknown;
 }
 
-export type TypeProps = "index" | "selection" | "radio" | "expand" | "sort";
+export type TypeProps = 'index' | 'selection' | 'radio' | 'expand' | 'sort';
 
 export type SearchType =
-  | "input"
-  | "input-number"
-  | "select"
-  | "select-v2"
-  | "tree-select"
-  | "cascader"
-  | "date-picker"
-  | "time-picker"
-  | "time-select"
-  | "switch"
-  | "slider";
+  | 'input'
+  | 'input-number'
+  | 'select'
+  | 'select-v2'
+  | 'tree-select'
+  | 'cascader'
+  | 'date-picker'
+  | 'time-picker'
+  | 'time-select'
+  | 'switch'
+  | 'slider';
 
 export type SearchRenderScope = {
   searchParam: SearchParam;
@@ -72,16 +72,16 @@ export type HeaderRenderScope<T extends DefaultRow> = {
   [key: string]: unknown;
 };
 
-export interface ColumnProps<T extends DefaultRow = DefaultRow>
-  extends Partial<
-    Omit<TableColumnCtx<T>, "type" | "children" | "renderCell" | "renderHeader">
-  > {
+export interface ColumnProps<T extends DefaultRow = DefaultRow> extends Partial<
+  Omit<TableColumnCtx<T>, 'type' | 'children' | 'renderCell' | 'renderHeader'>
+> {
   type?: TypeProps; // 列类型
   tag?: boolean | Ref<boolean>; // 是否是标签展示
   isShow?: boolean | Ref<boolean>; // 是否显示在表格当中
   isSetting?: boolean | Ref<boolean>; // 是否在 ColSetting 中可配置
   search?: SearchProps | undefined; // 搜索项配置
-  enum?: unknown[] | Ref<unknown[]> | ((params?: never) => Promise<{ data: unknown[] } | unknown[]>); // 枚举字典
+  enum?:
+    unknown[] | Ref<unknown[]> | ((params?: never) => Promise<{ data: unknown[] } | unknown[]>); // 枚举字典
   isFilterEnum?: boolean | Ref<boolean>; // 当前单元格值是否根据 enum 格式化（示例：enum 只作为搜索项数据）
   fieldNames?: FieldNamesProps; // 指定 label && value && children 的 key 值
   headerRender?: (scope: HeaderRenderScope<T>) => VNode; // 自定义表头内容渲染（tsx语法）

@@ -4,7 +4,9 @@
     <div class="monitor-header card">
       <div class="monitor-title">缓存监控</div>
       <div class="monitor-actions">
-        <el-button type="primary" :icon="Refresh" :loading="loading" @click="loadInfo">刷新</el-button>
+        <el-button type="primary" :icon="Refresh" :loading="loading" @click="loadInfo"
+          >刷新</el-button
+        >
       </div>
     </div>
 
@@ -14,25 +16,34 @@
       <div class="metric-grid">
         <div class="metric-card card">
           <div class="metric-label">Redis 版本</div>
-          <div class="metric-value">{{ cacheInfo?.redisVersion || "--" }}</div>
+          <div class="metric-value">{{ cacheInfo?.redisVersion || '--' }}</div>
         </div>
         <div class="metric-card card">
           <div class="metric-label">连接客户端</div>
-          <div class="metric-value">{{ cacheInfo?.connectedClients ?? "--" }}</div>
+          <div class="metric-value">{{ cacheInfo?.connectedClients ?? '--' }}</div>
         </div>
         <div class="metric-card card">
           <div class="metric-label">内存使用</div>
-          <div class="metric-value">{{ cacheInfo?.usedMemory || "--" }}</div>
-          <div class="metric-detail">峰值 {{ cacheInfo?.usedMemoryPeak || "--" }} / 上限 {{ cacheInfo?.maxMemory || "无限制" }}</div>
+          <div class="metric-value">{{ cacheInfo?.usedMemory || '--' }}</div>
+          <div class="metric-detail">
+            峰值 {{ cacheInfo?.usedMemoryPeak || '--' }} / 上限
+            {{ cacheInfo?.maxMemory || '无限制' }}
+          </div>
         </div>
         <div class="metric-card card">
           <div class="metric-label">key 总数</div>
-          <div class="metric-value">{{ cacheInfo?.dbSize ?? "--" }}</div>
-          <div class="metric-detail">命中 {{ cacheInfo?.keyspaceHits ?? 0 }} / 未命中 {{ cacheInfo?.keyspaceMisses ?? 0 }}</div>
+          <div class="metric-value">{{ cacheInfo?.dbSize ?? '--' }}</div>
+          <div class="metric-detail">
+            命中 {{ cacheInfo?.keyspaceHits ?? 0 }} / 未命中 {{ cacheInfo?.keyspaceMisses ?? 0 }}
+          </div>
         </div>
         <div class="metric-card card">
           <div class="metric-label">命中率</div>
-          <el-progress type="dashboard" :percentage="cacheInfo?.hitRate ?? 0" :color="getUsageColor" />
+          <el-progress
+            type="dashboard"
+            :percentage="cacheInfo?.hitRate ?? 0"
+            :color="getUsageColor"
+          />
         </div>
       </div>
     </div>
@@ -53,39 +64,51 @@
 
     <!-- key 列表弹窗 -->
     <el-dialog v-model="keysVisible" :title="`缓存 keys - ${activePrefix}`" width="760px">
-      <el-table :data="keyList" border v-loading="keysLoading">
+      <el-table v-loading="keysLoading" :data="keyList" border>
         <el-table-column prop="key" label="key" min-width="200" show-overflow-tooltip />
         <el-table-column prop="type" label="类型" width="90" />
         <el-table-column label="TTL(秒)" width="100">
-          <template #default="scope">{{ scope.row.ttl === -1 ? "永久" : scope.row.ttl }}</template>
+          <template #default="scope">{{ scope.row.ttl === -1 ? '永久' : scope.row.ttl }}</template>
         </el-table-column>
         <el-table-column prop="value" label="值预览" min-width="200" show-overflow-tooltip />
         <el-table-column label="操作" width="90" fixed="right">
           <template #default="scope">
-            <el-button v-auth="'system:cache:delete'" type="danger" link :icon="Delete" @click="handleDeleteKey(scope.row.key)">删除</el-button>
+            <el-button
+              v-auth="'system:cache:delete'"
+              type="danger"
+              link
+              :icon="Delete"
+              @click="handleDeleteKey(scope.row.key)"
+              >删除</el-button
+            >
           </template>
         </el-table-column>
       </el-table>
-      <el-pagination layout="prev, pager, next" :total="keyTotal"
-        :current-page="keyPageNum" :page-size="keyPageSize" @current-change="handlePageChange" />
+      <el-pagination
+        layout="prev, pager, next"
+        :total="keyTotal"
+        :current-page="keyPageNum"
+        :page-size="keyPageSize"
+        @current-change="handlePageChange"
+      />
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts" name="cacheMonitor">
-import { onMounted, ref } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
-import { Refresh, Delete } from "@element-plus/icons-vue";
-import { getCacheInfo, getCacheKeys, deleteCacheKey } from "@/api/modules/system";
-import type { Cache } from "@/api/interface";
+import { onMounted, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Refresh, Delete } from '@element-plus/icons-vue';
+import { getCacheInfo, getCacheKeys, deleteCacheKey } from '@/api/modules/system';
+import type { Cache } from '@/api/interface';
 
 const loading = ref(false);
 const cacheInfo = ref<Cache.CacheInfo>();
 
 const getUsageColor = (percentage: number) => {
-  if (percentage < 60) return "#67c23a";
-  if (percentage < 85) return "#e6a23c";
-  return "#f56c6c";
+  if (percentage < 60) return '#67c23a';
+  if (percentage < 85) return '#e6a23c';
+  return '#f56c6c';
 };
 
 const loadInfo = async () => {
@@ -101,7 +124,7 @@ const loadInfo = async () => {
 // key 列表弹窗
 const keysVisible = ref(false);
 const keysLoading = ref(false);
-const activePrefix = ref("");
+const activePrefix = ref('');
 const keyList = ref<Cache.CacheKeyItem[]>([]);
 const keyTotal = ref(0);
 const keyPageNum = ref(1);
@@ -113,7 +136,7 @@ const loadKeys = async () => {
     const result = await getCacheKeys({
       prefix: activePrefix.value,
       pageNum: keyPageNum.value,
-      pageSize: keyPageSize
+      pageSize: keyPageSize,
     });
     keyList.value = result.data.list;
     keyTotal.value = result.data.total;
@@ -135,9 +158,9 @@ const handlePageChange = (page: number) => {
 };
 
 const handleDeleteKey = async (key: string) => {
-  await ElMessageBox.confirm(`确认删除缓存 key：${key}？`, "警告", { type: "warning" });
+  await ElMessageBox.confirm(`确认删除缓存 key：${key}？`, '警告', { type: 'warning' });
   await deleteCacheKey(key);
-  ElMessage.success("删除成功");
+  ElMessage.success('删除成功');
   loadKeys();
   loadInfo();
 };

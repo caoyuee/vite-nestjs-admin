@@ -1,19 +1,43 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="550px" :title="`${drawerProps.title}配置`">
-    <el-form ref="ruleFormRef" label-width="100px" label-suffix=" :" :rules="rules" :disabled="drawerProps.isView"
-      :model="drawerProps.row" :hide-required-asterisk="drawerProps.isView">
+  <el-drawer
+    v-model="drawerVisible"
+    :destroy-on-close="true"
+    size="550px"
+    :title="`${drawerProps.title}配置`"
+  >
+    <el-form
+      ref="ruleFormRef"
+      label-width="100px"
+      label-suffix=" :"
+      :rules="rules"
+      :disabled="drawerProps.isView"
+      :model="drawerProps.row"
+      :hide-required-asterisk="drawerProps.isView"
+    >
       <el-form-item label="配置名称" prop="name">
         <el-input v-model="drawerProps.row!.name" placeholder="请填写配置名称" clearable></el-input>
       </el-form-item>
       <el-form-item label="配置键" prop="configKey">
-        <el-input v-model="drawerProps.row!.configKey" placeholder="请填写配置键" clearable
-          :disabled="drawerProps.title === '编辑' && drawerProps.row!.isBuiltin" />
+        <el-input
+          v-model="drawerProps.row!.configKey"
+          placeholder="请填写配置键"
+          clearable
+          :disabled="drawerProps.title === '编辑' && drawerProps.row!.isBuiltin"
+        />
       </el-form-item>
       <el-form-item label="配置值" prop="configValue">
-        <el-input v-model="drawerProps.row!.configValue" placeholder="请填写配置值" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.configValue"
+          placeholder="请填写配置值"
+          clearable
+        ></el-input>
       </el-form-item>
       <el-form-item label="类型" prop="configType">
-        <el-select v-model="drawerProps.row!.configType" placeholder="请选择类型" style="width: 100%">
+        <el-select
+          v-model="drawerProps.row!.configType"
+          placeholder="请选择类型"
+          style="width: 100%"
+        >
           <el-option label="字符串" value="string" />
           <el-option label="数字" value="number" />
           <el-option label="布尔" value="boolean" />
@@ -30,7 +54,13 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item label="备注" prop="remark">
-        <el-input v-model="drawerProps.row!.remark" type="textarea" :rows="3" placeholder="请填写备注" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.remark"
+          type="textarea"
+          :rows="3"
+          placeholder="请填写备注"
+          clearable
+        ></el-input>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -41,16 +71,16 @@
 </template>
 
 <script setup lang="ts" name="ConfigDrawer">
-import { ref, reactive } from "vue";
-import { ElMessage, type FormInstance } from "element-plus";
-import type { Config } from "@/api/interface";
+import { ref, reactive } from 'vue';
+import { ElMessage, type FormInstance } from 'element-plus';
+import type { Config } from '@/api/interface';
 
 const rules = reactive({
-  name: [{ required: true, message: "请填写配置名称" }],
-  configKey: [{ required: true, message: "请填写配置键" }],
-  configValue: [{ required: true, message: "请填写配置值" }],
-  configType: [{ required: true, message: "请选择类型" }],
-  status: [{ required: true, message: "请选择状态" }]
+  name: [{ required: true, message: '请填写配置名称' }],
+  configKey: [{ required: true, message: '请填写配置键' }],
+  configValue: [{ required: true, message: '请填写配置值' }],
+  configType: [{ required: true, message: '请选择类型' }],
+  status: [{ required: true, message: '请选择状态' }],
 });
 
 interface DrawerProps {
@@ -64,8 +94,8 @@ interface DrawerProps {
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
   isView: false,
-  title: "",
-  row: {}
+  title: '',
+  row: {},
 });
 
 const acceptParams = (params: DrawerProps) => {
@@ -90,6 +120,6 @@ const handleSubmit = () => {
 };
 
 defineExpose({
-  acceptParams
+  acceptParams,
 });
 </script>

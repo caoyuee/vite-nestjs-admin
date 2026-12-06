@@ -1,4 +1,4 @@
-import type { Menu } from "@/api/interface";
+import type { Menu } from '@/api/interface';
 
 export interface MenuDrawerProps {
   title: string;

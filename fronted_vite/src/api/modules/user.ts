@@ -1,6 +1,6 @@
-import type{ ResPage, User } from "@/api/interface/index";
-import { PORT1 } from "@/api/config/servicePort";
-import http from "@/api";
+import type { ResPage, User } from '@/api/interface/index';
+import { PORT1 } from '@/api/config/servicePort';
+import http from '@/api';
 
 /**
  * @name 用户管理模块
@@ -32,7 +32,7 @@ export const editUser = (params: { id: string }) => {
 
 // 删除用户
 export const deleteUser = (params: { id: string[] }) => {
-  return http.delete(PORT1 + `/demo/users`, { ids: params.id.join(",") });
+  return http.delete(PORT1 + `/demo/users`, { ids: params.id.join(',') });
 };
 
 // 切换用户状态

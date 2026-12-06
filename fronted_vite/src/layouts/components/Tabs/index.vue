@@ -2,7 +2,13 @@
   <div class="tabs-box">
     <div class="tabs-menu">
       <el-tabs v-model="tabsMenuValue" type="card" @tab-click="tabClick" @tab-remove="tabRemove">
-        <el-tab-pane v-for="item in tabsMenuList" :key="item.path" :label="item.title" :name="item.path" :closable="item.close">
+        <el-tab-pane
+          v-for="item in tabsMenuList"
+          :key="item.path"
+          :label="item.title"
+          :name="item.path"
+          :closable="item.close"
+        >
           <template #label>
             <el-icon v-if="item.icon && tabsIcon" class="tabs-icon">
               <component :is="item.icon"></component>
@@ -17,14 +23,14 @@
 </template>
 
 <script setup lang="ts">
-import Sortable from "sortablejs";
-import { ref, computed, watch, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useGlobalStore } from "@/stores/modules/global";
-import { useTabsStore } from "@/stores/modules/tabs";
-import { useAuthStore } from "@/stores/modules/auth";
-import type { TabsPaneContext, TabPaneName } from "element-plus";
-import MoreButton from "./components/MoreButton.vue";
+import Sortable from 'sortablejs';
+import { ref, computed, watch, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useGlobalStore } from '@/stores/modules/global';
+import { useTabsStore } from '@/stores/modules/tabs';
+import { useAuthStore } from '@/stores/modules/auth';
+import type { TabsPaneContext, TabPaneName } from 'element-plus';
+import MoreButton from './components/MoreButton.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -53,16 +59,16 @@ watch(
       path: route.fullPath,
       name: route.name as string,
       close: !route.meta.isAffix,
-      isKeepAlive: route.meta.isKeepAlive as boolean
+      isKeepAlive: route.meta.isKeepAlive as boolean,
     };
     tabStore.addTabs(tabsParams);
   },
-  { immediate: true }
+  { immediate: true },
 );
 
 // 初始化需要固定的 tabs
 const initTabs = () => {
-  authStore.flatMenuListGet.forEach(item => {
+  authStore.flatMenuListGet.forEach((item) => {
     if (item.meta.isAffix && !item.meta.isHide && !item.meta.isFull) {
       const tabsParams = {
         icon: item.meta.icon,
@@ -70,7 +76,7 @@ const initTabs = () => {
         path: item.path,
         name: item.name,
         close: !item.meta.isAffix,
-        isKeepAlive: item.meta.isKeepAlive
+        isKeepAlive: item.meta.isKeepAlive,
       };
       tabStore.addTabs(tabsParams);
     }
@@ -79,15 +85,15 @@ const initTabs = () => {
 
 // tabs 拖拽排序
 const tabsDrop = () => {
-  Sortable.create(document.querySelector(".el-tabs__nav") as HTMLElement, {
-    draggable: ".el-tabs__item",
+  Sortable.create(document.querySelector('.el-tabs__nav') as HTMLElement, {
+    draggable: '.el-tabs__item',
     animation: 300,
     onEnd({ newIndex, oldIndex }) {
       const tabsList = [...tabStore.tabsMenuList];
       const currRow = tabsList.splice(oldIndex as number, 1)[0];
       tabsList.splice(newIndex as number, 0, currRow);
       tabStore.setTabs(tabsList);
-    }
+    },
   });
 };
 
@@ -104,5 +110,5 @@ const tabRemove = (fullPath: TabPaneName) => {
 </script>
 
 <style scoped lang="scss">
-@use "./index.scss";
+@use './index.scss';
 </style>

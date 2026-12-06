@@ -3,16 +3,25 @@
 </template>
 
 <script setup lang="ts" name="ECharts">
-import { ref, onMounted, onBeforeUnmount, watch, computed, markRaw, nextTick, onActivated } from "vue";
-import type{ EChartsType, ECElementEvent } from "echarts/core";
-import echarts, { type ECOption } from "./config";
-import { useDebounceFn } from "@vueuse/core";
-import { useGlobalStore } from "@/stores/modules/global";
-import { storeToRefs } from "pinia";
+import {
+  ref,
+  onMounted,
+  onBeforeUnmount,
+  watch,
+  computed,
+  markRaw,
+  nextTick,
+  onActivated,
+} from 'vue';
+import type { EChartsType, ECElementEvent } from 'echarts/core';
+import echarts, { type ECOption } from './config';
+import { useDebounceFn } from '@vueuse/core';
+import { useGlobalStore } from '@/stores/modules/global';
+import { storeToRefs } from 'pinia';
 
 interface Props {
   option: ECOption;
-  renderer?: "canvas" | "svg";
+  renderer?: 'canvas' | 'svg';
   resize?: boolean;
   theme?: object | string;
   width?: number | string;
@@ -21,14 +30,14 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  renderer: "canvas",
-  resize: true
+  renderer: 'canvas',
+  resize: true,
 });
 
 const echartsStyle = computed(() => {
   return props.width || props.height
-    ? { height: props.height + "px", width: props.width + "px" }
-    : { height: "100%", width: "100%" };
+    ? { height: props.height + 'px', width: props.width + 'px' }
+    : { height: '100%', width: '100%' };
 });
 
 const chartRef = ref<HTMLDivElement | HTMLCanvasElement>();
@@ -53,10 +62,10 @@ const init = () => {
   if (!chartInstance.value) {
     chartInstance.value = markRaw(
       echarts.init(chartRef.value, props.theme, {
-        renderer: props.renderer
-      })
+        renderer: props.renderer,
+      }),
     );
-    chartInstance.value.on("click", handleClick);
+    chartInstance.value.on('click', handleClick);
     draw();
   }
 };
@@ -77,12 +86,12 @@ watch(
   () => {
     debouncedResize();
   },
-  { deep: true }
+  { deep: true },
 );
 
 onMounted(() => {
   nextTick(() => init());
-  window.addEventListener("resize", debouncedResize);
+  window.addEventListener('resize', debouncedResize);
 });
 
 onActivated(() => {
@@ -93,12 +102,12 @@ onActivated(() => {
 
 onBeforeUnmount(() => {
   chartInstance.value?.dispose();
-  window.removeEventListener("resize", debouncedResize);
+  window.removeEventListener('resize', debouncedResize);
 });
 
 defineExpose({
   getInstance: () => chartInstance.value,
   resize,
-  draw
+  draw,
 });
 </script>

@@ -1,5 +1,5 @@
-import { type Table } from "./interface";
-import { reactive, computed, toRefs } from "vue";
+import { type Table } from './interface';
+import { reactive, computed, toRefs } from 'vue';
 
 type TableApiResult = {
   data: unknown;
@@ -17,7 +17,7 @@ export const useTable = (
   initParam: object = {},
   isPageable: boolean = true,
   dataCallBack?: (data: never) => unknown,
-  requestError?: (error: unknown) => void
+  requestError?: (error: unknown) => void,
 ) => {
   const state = reactive<Table.StateProps>({
     // 表格数据
@@ -50,7 +50,7 @@ export const useTable = (
       };
     },
     set: (newVal: unknown) => {
-      console.log("我是分页更新之后的值", newVal);
+      console.log('我是分页更新之后的值', newVal);
     },
   });
 
@@ -62,11 +62,7 @@ export const useTable = (
     if (!api) return;
     try {
       // 先把初始化参数和分页参数放到总参数里面
-      Object.assign(
-        state.totalParam,
-        initParam,
-        isPageable ? pageParam.value : {}
-      );
+      Object.assign(state.totalParam, initParam, isPageable ? pageParam.value : {});
       let { data } = await api({
         ...state.searchInitParam,
         ...state.totalParam,
@@ -74,11 +70,7 @@ export const useTable = (
       dataCallBack && (data = dataCallBack(data as never));
       const tablePayload = data as { list?: unknown[]; total?: number };
       state.tableData = (
-        isPageable
-          ? (tablePayload.list ?? [])
-          : Array.isArray(data)
-            ? data
-            : []
+        isPageable ? (tablePayload.list ?? []) : Array.isArray(data) ? data : []
       ) as Table.TableRow[];
       // 解构后台返回的分页数据 (如果有分页更新分页信息)
       if (isPageable) {
@@ -96,9 +88,9 @@ export const useTable = (
   const updatedTotalParam = () => {
     state.totalParam = {};
     // 处理查询参数，可以给查询参数加自定义前缀操作
-    let nowSearchParam: Table.StateProps["searchParam"] = {};
+    const nowSearchParam: Table.StateProps['searchParam'] = {};
     // 防止手动清空输入框携带参数（这里可以自定义查询参数前缀）
-    for (let key in state.searchParam) {
+    for (const key in state.searchParam) {
       // 某些情况下参数为 false/0 也应该携带参数
       if (
         state.searchParam[key] ||

@@ -1,7 +1,19 @@
 <template>
-  <el-drawer v-model="drawerVisible" :destroy-on-close="true" size="450px" :title="`${drawerProps.title}岗位`">
-    <el-form ref="ruleFormRef" label-width="110px" label-suffix=" :" :rules="rules" :disabled="drawerProps.isView"
-      :model="drawerProps.row" :hide-required-asterisk="drawerProps.isView">
+  <el-drawer
+    v-model="drawerVisible"
+    :destroy-on-close="true"
+    size="450px"
+    :title="`${drawerProps.title}岗位`"
+  >
+    <el-form
+      ref="ruleFormRef"
+      label-width="110px"
+      label-suffix=" :"
+      :rules="rules"
+      :disabled="drawerProps.isView"
+      :model="drawerProps.row"
+      :hide-required-asterisk="drawerProps.isView"
+    >
       <el-form-item label="岗位名称" prop="name">
         <el-input v-model="drawerProps.row!.name" placeholder="请填写岗位名称" clearable></el-input>
       </el-form-item>
@@ -9,7 +21,12 @@
         <el-input v-model="drawerProps.row!.code" placeholder="请填写岗位编码" clearable></el-input>
       </el-form-item>
       <el-form-item label="排序" prop="sort">
-        <el-input-number v-model="drawerProps.row!.sort" :min="0" placeholder="请输入排序" style="width: 100%"></el-input-number>
+        <el-input-number
+          v-model="drawerProps.row!.sort"
+          :min="0"
+          placeholder="请输入排序"
+          style="width: 100%"
+        ></el-input-number>
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-radio-group v-model="drawerProps.row!.status">
@@ -18,7 +35,13 @@
         </el-radio-group>
       </el-form-item>
       <el-form-item label="备注" prop="remark">
-        <el-input v-model="drawerProps.row!.remark" type="textarea" :rows="3" placeholder="请填写备注" clearable></el-input>
+        <el-input
+          v-model="drawerProps.row!.remark"
+          type="textarea"
+          :rows="3"
+          placeholder="请填写备注"
+          clearable
+        ></el-input>
       </el-form-item>
     </el-form>
     <template #footer>
@@ -29,13 +52,13 @@
 </template>
 
 <script setup lang="ts" name="PostDrawer">
-import { ref, reactive } from "vue";
-import { ElMessage, type FormInstance } from "element-plus";
-import type { Post } from "@/api/interface";
+import { ref, reactive } from 'vue';
+import { ElMessage, type FormInstance } from 'element-plus';
+import type { Post } from '@/api/interface';
 
 const rules = reactive({
-  name: [{ required: true, message: "请填写岗位名称" }],
-  code: [{ required: true, message: "请填写岗位编码" }],
+  name: [{ required: true, message: '请填写岗位名称' }],
+  code: [{ required: true, message: '请填写岗位编码' }],
 });
 
 interface DrawerProps {
@@ -49,8 +72,8 @@ interface DrawerProps {
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
   isView: false,
-  title: "",
-  row: {}
+  title: '',
+  row: {},
 });
 
 const acceptParams = (params: DrawerProps) => {
@@ -75,6 +98,6 @@ const handleSubmit = () => {
 };
 
 defineExpose({
-  acceptParams
+  acceptParams,
 });
 </script>
