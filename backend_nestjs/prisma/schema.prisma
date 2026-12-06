@@ -229,6 +229,8 @@ model CronTask {
   taskName    String    @db.VarChar(100)
   cron        String    @db.VarChar(100)
   status      Int       @default(1)
+  actionType  String    @default("clean_operation_log") @map("action_type") @db.VarChar(50)
+  config      Json?
   description String?   @db.VarChar(500)
   createTime  DateTime? @default(now()) @map("create_time") @db.Timestamp(6)
   updateTime  DateTime? @updatedAt @map("update_time") @db.Timestamp(6)
