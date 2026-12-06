@@ -38,6 +38,7 @@ import { NoticeModule } from './modules/notice/notice.module';
 import { ConfigModule as SystemConfigModule } from './modules/config/config.module';
 import { TaskModule } from './modules/task/task.module';
 import { MonitorModule } from './modules/monitor/monitor.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 // 导入全局过滤器、拦截器、守卫
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -76,6 +77,9 @@ import { ExcelModule } from './common/excel.module';
     // 使用 @prisma/adapter-pg 驱动适配器连接 PostgreSQL
     RedisModule,
     PrismaModule,
+
+    // DashboardModule: 仪表盘统计聚合
+    DashboardModule,
 
     // DataScopeModule: 数据权限模块（全局），提供 DataScopeService 供各业务模块注入
     DataScopeModule,
