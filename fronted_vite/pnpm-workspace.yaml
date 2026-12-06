@@ -1,3 +1,8 @@
 allowBuilds:
   '@parcel/watcher': false
   es5-ext: false
+overrides:
+  vite: npm:rolldown-vite@7.3.1
+patchedDependencies:
+  '@echarts-x/custom-liquid-fill@1.0.2': patches/@echarts-x__custom-liquid-fill@1.0.2.patch
+  element-plus@2.14.3: patches/element-plus@2.14.3.patch
